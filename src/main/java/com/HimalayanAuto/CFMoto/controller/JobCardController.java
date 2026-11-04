@@ -1,0 +1,101 @@
+package com.HimalayanAuto.CFMoto.controller;
+
+import com.HimalayanAuto.CFMoto.common.dto.ApiResponse;
+import com.HimalayanAuto.CFMoto.common.dto.PagedResponse;
+import com.HimalayanAuto.CFMoto.common.enums.JobCardStatus;
+import com.HimalayanAuto.CFMoto.dto.service.ServiceDtos;
+import com.HimalayanAuto.CFMoto.security.UserPrincipal;
+import com.HimalayanAuto.CFMoto.service.JobCardService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.UUID;
+
+/**
+ * Job card controller — service workshop job cards.
+ *
+ * Lifecycle: create → diagnose → estimate → approve → in-progress → QC → ready → deliver.
+ * Add parts (auto stock deduction via StockMovement ISSUE).
+ * Add labour operations (FLAT or HOURLY).
+ * Finalize → generates service invoice.
+ */
+@RestController
+@RequestMapping("/api/job-cards")
+@RequiredArgsConstructor
+@PreAuthorize("hasAuthority('job_cards.read')")
+public class JobCardController {
+
+    private final JobCardService jobCardService;
+
+    @GetMapping
+    public ResponseEntity<ApiResponse<PagedResponse<ServiceDtos.JobCardResponse>>> list(
+            @RequestParam(required = false) UUID technicianId,
+            @RequestParam(required = false) UUID advisorId,
+            @RequestParam(required = false) JobCardStatus status,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return ResponseEntity.ok(ApiResponse.ok(jobCardService.list(technicianId, advisorId, status, page, size)));
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<ApiResponse<ServiceDtos.JobCardResponse>> getById(@PathVariable UUID id) {
+        return ResponseEntity.ok(ApiResponse.ok(jobCardService.getById(id)));
+    }
+
+    @PostMapping
+    @PreAuthorize("hasAuthority('job_cards.write')")
+    public ResponseEntity<ApiResponse<ServiceDtos.JobCardResponse>> create(
+            @Valid @RequestBody ServiceDtos.CreateJobCardRequest request,
+            @AuthenticationPrincipal UserPrincipal actor) {
+        return ResponseEntity.ok(ApiResponse.created(jobCardService.create(request, actor)));
+    }
+
+    @PutMapping("/{id}")
+    @PreAuthorize("hasAuthority('job_cards.write')")
+    public ResponseEntity<ApiResponse<ServiceDtos.JobCardResponse>> update(
+            @PathVariable UUID id,
+            @Valid @RequestBody ServiceDtos.UpdateJobCardRequest request,
+            @AuthenticationPrincipal UserPrincipal actor) {
+        return ResponseEntity.ok(ApiResponse.ok(jobCardService.update(id, request, actor)));
+    }
+
+    @PatchMapping("/{id}/status")
+    @PreAuthorize("hasAuthority('job_cards.write')")
+    public ResponseEntity<ApiResponse<ServiceDtos.JobCardResponse>> advanceStatus(
+            @PathVariable UUID id,
+            @Valid @RequestBody ServiceDtos.AdvanceJobCardStatusRequest request,
+            @AuthenticationPrincipal UserPrincipal actor) {
+        return ResponseEntity.ok(ApiResponse.ok(jobCardService.advanceStatus(id, request, actor)));
+    }
+
+    @PostMapping("/{id}/parts")
+    @PreAuthorize("hasAuthority('job_cards.consume_parts')")
+    public ResponseEntity<ApiResponse<ServiceDtos.JobCardResponse>> addPart(
+            @PathVariable UUID id,
+            @Valid @RequestBody ServiceDtos.AddJobCardPartRequest request,
+            @AuthenticationPrincipal UserPrincipal actor) {
+        return ResponseEntity.ok(ApiResponse.ok(jobCardService.addPart(id, request, actor)));
+    }
+
+    @PostMapping("/{id}/labours")
+    @PreAuthorize("hasAuthority('job_cards.write')")
+    public ResponseEntity<ApiResponse<ServiceDtos.JobCardResponse>> addLabour(
+            @PathVariable UUID id,
+            @Valid @RequestBody ServiceDtos.AddJobCardLabourRequest request,
+            @AuthenticationPrincipal UserPrincipal actor) {
+        return ResponseEntity.ok(ApiResponse.ok(jobCardService.addLabour(id, request, actor)));
+    }
+
+    @PostMapping("/{id}/finalize")
+    @PreAuthorize("hasAuthority('job_cards.invoice')")
+    public ResponseEntity<ApiResponse<ServiceDtos.JobCardResponse>> finalize(
+            @PathVariable UUID id,
+            @Valid @RequestBody ServiceDtos.FinalizeJobCardRequest request,
+            @AuthenticationPrincipal UserPrincipal actor) {
+        return ResponseEntity.ok(ApiResponse.ok(jobCardService.finalize(id, request, actor)));
+    }
+}

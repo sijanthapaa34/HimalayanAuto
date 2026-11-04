@@ -1,0 +1,17 @@
+package com.HimalayanAuto.CFMoto.service;
+
+import com.HimalayanAuto.CFMoto.dto.api.PagedResponse;
+import com.HimalayanAuto.CFMoto.dto.purchasing.PurchasingDtos;
+import com.HimalayanAuto.CFMoto.security.UserPrincipal;
+
+import java.util.UUID;
+
+public interface PurchaseOrderService {
+    PurchasingDtos.PurchaseOrderResponse create(PurchasingDtos.CreatePurchaseOrderRequest req, UserPrincipal actor);
+    PurchasingDtos.PurchaseOrderResponse getById(UUID id);
+    PurchasingDtos.PurchaseOrderResponse approve(UUID id, PurchasingDtos.ApprovePurchaseOrderRequest req, UserPrincipal actor);
+    PurchasingDtos.PurchaseOrderResponse order(UUID id, UserPrincipal actor);
+    PurchasingDtos.PurchaseOrderResponse receiveGoods(UUID id, PurchasingDtos.ReceiveGoodsRequest req, UserPrincipal actor);
+    PurchasingDtos.PurchaseOrderResponse close(UUID id, UserPrincipal actor);
+    PagedResponse<PurchasingDtos.PurchaseOrderResponse> list(UUID supplierId, String status, int page, int size);
+}

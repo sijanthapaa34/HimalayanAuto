@@ -1,0 +1,30 @@
+package com.HimalayanAuto.CFMoto.service;
+
+import com.HimalayanAuto.CFMoto.dto.api.PagedResponse;
+import com.HimalayanAuto.CFMoto.dto.inventory.InventoryDtos;
+import com.HimalayanAuto.CFMoto.model.common.enums.InventoryItemType;
+import com.HimalayanAuto.CFMoto.security.UserPrincipal;
+
+import java.util.List;
+import java.util.UUID;
+
+public interface InventoryService {
+    InventoryDtos.InventoryItemResponse create(InventoryDtos.CreateInventoryItemRequest req, UserPrincipal actor);
+    InventoryDtos.InventoryItemResponse getById(UUID id);
+    InventoryDtos.InventoryItemResponse update(UUID id, InventoryDtos.UpdateInventoryItemRequest req, UserPrincipal actor);
+    InventoryDtos.InventoryItemResponse updatePricing(UUID id, InventoryDtos.UpdatePricingRequest req, UserPrincipal actor);
+    InventoryDtos.InventoryItemResponse updateCostPrice(UUID id, InventoryDtos.UpdateCostPriceRequest req, UserPrincipal actor);
+    void delete(UUID id, UserPrincipal actor);
+    PagedResponse<InventoryDtos.InventoryItemResponse> list(InventoryItemType itemType, UUID categoryId,
+                                                            String search, boolean lowStockOnly, int page, int size);
+    List<InventoryDtos.LowStockAlert> getLowStockAlerts();
+
+    // Public
+    List<InventoryDtos.PublicInventoryItemResponse> listPublic(InventoryItemType itemType);
+    List<InventoryDtos.CategoryResponse> listCategories();
+    List<InventoryDtos.CategoryResponse> listCategoriesByType(InventoryItemType itemType);
+
+    // Stock movements
+    InventoryDtos.StockMovementResponse recordMovement(InventoryDtos.StockMovementRequest req, UserPrincipal actor);
+    List<InventoryDtos.StockMovementResponse> getMovements(UUID itemId);
+}

@@ -1,7 +1,7 @@
 package com.HimalayanAuto.CFMoto.controller;
 
 import com.HimalayanAuto.CFMoto.dto.inventory.InventoryDtos;
-import com.HimalayanAuto.CFMoto.security.UserPrincipal;
+import com.HimalayanAuto.CFMoto.model.identity.UserPrincipal;
 import com.HimalayanAuto.CFMoto.service.InventoryService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;

@@ -1,7 +1,7 @@
 package com.HimalayanAuto.CFMoto.service;
 
 import com.HimalayanAuto.CFMoto.dto.auth.AuthDtos;
-import com.HimalayanAuto.CFMoto.security.UserPrincipal;
+import com.HimalayanAuto.CFMoto.model.identity.UserPrincipal;
 
 public interface AuthService {
     AuthDtos.LoginResponse login(AuthDtos.LoginRequest request, String ip, String userAgent);

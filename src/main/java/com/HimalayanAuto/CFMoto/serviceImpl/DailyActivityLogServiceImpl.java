@@ -1,6 +1,8 @@
 package com.HimalayanAuto.CFMoto.serviceImpl;
 
+import com.HimalayanAuto.CFMoto.dto.misc.MiscDtos;
 import com.HimalayanAuto.CFMoto.model.common.enums.DailyLogAction;
+import com.HimalayanAuto.CFMoto.model.identity.UserPrincipal;
 import com.HimalayanAuto.CFMoto.model.operations.DailyActivityLog;
 import com.HimalayanAuto.CFMoto.repository.operations.DailyActivityLogRepository;
 import com.HimalayanAuto.CFMoto.service.DailyActivityLogService;

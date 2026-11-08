@@ -18,6 +18,10 @@ import java.util.Set;
  *  - Failed login attempts tracked; lockout after 5 attempts in 15 min.
  *  - isActive=false soft-disables the account without losing audit history.
  *  - lastLoginAt updated on each successful login.
+ *  - ADDED (auth hardening): tokensRevokedAt — sessions issued BEFORE this
+ *    instant are rejected by JwtAuthenticationFilter. Set by logout,
+ *    password change, refresh-token reuse detection and deactivation;
+ *    cleared on the next successful login.
  *
  * Public-facing customers do NOT have a User account in MVP — they
  * interact through inquiries, test rides, and walk-in. A customer
@@ -59,6 +63,15 @@ public class User extends BaseEntity {
 
     @Column(name = "last_login_at", columnDefinition = "TIMESTAMPTZ")
     private Instant lastLoginAt;
+
+    /**
+     * ADDED (auth hardening). Null = tokens may be used freely.
+     * Non-null = any access token issued BEFORE this instant is rejected.
+     * Lets logout / password change / deactivation kill live sessions
+     * immediately without a token denylist service.
+     */
+    @Column(name = "tokens_revoked_at", columnDefinition = "TIMESTAMPTZ")
+    private Instant tokensRevokedAt;
 
     @ManyToMany(fetch = FetchType.EAGER)
     @JoinTable(

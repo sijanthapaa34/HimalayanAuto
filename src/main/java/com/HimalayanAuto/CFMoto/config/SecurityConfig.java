@@ -1,8 +1,10 @@
 package com.HimalayanAuto.CFMoto.config;
 
 import com.HimalayanAuto.CFMoto.security.JwtAuthenticationFilter;
-import com.HimalayanAuto.CFMoto.security.JwtTokenProvider;
+import com.HimalayanAuto.CFMoto.security.JwtService;
+import com.HimalayanAuto.CFMoto.serviceImpl.MyUserDetailsServiceImpl;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -21,90 +23,126 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import java.util.List;
 
+/**
+ * Security configuration for HimalayanAuto CFMoto (dealership back office).
+ *
+ * REMOVED from the previous version (it belonged to a DIFFERENT application —
+ * barbershop/chat project: MAIN_ADMIN, SHOP_ADMIN, BARBER, CUSTOMER roles,
+ * /api/shops, /api/barbershop, /api/barber, /api/chat, /ws/chat,
+ * /api/applications). None of those roles exist in this system
+ * (RoleSlug: OWNER, MANAGER, SALESPERSON, SERVICEPERSON) and the
+ * catch-all authenticated() made them dead rules; worse,
+ * "/api/users/" + "/api/email/**" + "/api/upload/**" were permitAll —
+ * open exposure of staff endpoints.
+ *
+ * IMPORTANT — authority contract: hasRole("OWNER") requires
+ * UserPrincipal.getAuthorities() to yield "ROLE_OWNER" (Spring prefixes
+ * ROLE_ automatically). UserPrincipal source was not provided for review —
+ * verify it maps RoleSlug.name() to "ROLE_" + slug. If it returns bare
+ * slugs, either fix UserPrincipal or change these rules to hasAuthority.
+ *
+ * Route rules below are TEMPLATES aligned with the domain model — adjust
+ * the marked TODOs to your real controller paths.
+ */
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
 @RequiredArgsConstructor
 public class SecurityConfig {
 
-    private final JwtTokenProvider tokenProvider;
+    private final JwtService jwtService;
+    private final MyUserDetailsServiceImpl userDetailsService;
+
+    /** Comma-separated allowlist, e.g. https://app.himalayanauto.com,http://localhost:3000 */
+    @Value("${app.cors.allowed-origins:http://localhost:3000}")
+    private String[] allowedOrigins;
 
     @Bean
-    public JwtAuthenticationFilter jwtAuthenticationFilter(MyUserDetailsService userDetailsService) {
-        return new JwtAuthenticationFilter(tokenProvider, userDetailsService);
+    public JwtAuthenticationFilter jwtAuthenticationFilter() {
+        return new JwtAuthenticationFilter(jwtService, userDetailsService);
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http, JwtAuthenticationFilter jwtAuthenticationFilter) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http,
+                                                   JwtAuthenticationFilter jwtAuthenticationFilter) throws Exception {
 
         http
-                // Disable CSRF (Required for Login POST to work)
+                // JWT API — no browser session, no CSRF token usage.
                 .csrf(AbstractHttpConfigurer::disable)
 
-                // Enable CORS
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
 
-                // Stateless Session
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 
-                // Authorization Rules
                 .authorizeHttpRequests(auth -> {
                     auth
                             .requestMatchers("/error").permitAll()
-                            // Allow Preflight
                             .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 
-                            // Public Endpoints
+                            // ---- Auth endpoints (unauthenticated by definition) ----
                             .requestMatchers("/api/auth/login").permitAll()
-                            .requestMatchers("/api/auth/customer").permitAll()
-                            .requestMatchers("/api/auth/google").permitAll()
-                            .requestMatchers("/api/email/**").permitAll()
-                            .requestMatchers("/api/upload/**").permitAll()
-                            .requestMatchers(HttpMethod.GET, "/api/applications/**").permitAll()
-                            .requestMatchers(HttpMethod.POST, "/api/applications").permitAll()
-                            .requestMatchers("/api/users/").permitAll()
+                            .requestMatchers("/api/auth/refresh").permitAll()
 
-                            // Public Shop Endpoints
-                            .requestMatchers(HttpMethod.GET, "/api/shops/**").permitAll()
-                            .requestMatchers(HttpMethod.GET, "/api/barbershop/**").permitAll()
+                            // ---- Public website (read-only catalogue & CMS) ----
+                            // TODO: align with your public catalogue controllers
+                            .requestMatchers(HttpMethod.GET, "/api/public/**").permitAll()
+                            .requestMatchers(HttpMethod.GET, "/api/brands/**").permitAll()
+                            .requestMatchers(HttpMethod.GET, "/api/models/**").permitAll()
+                            .requestMatchers(HttpMethod.GET, "/api/variants/**").permitAll()
+                            .requestMatchers(HttpMethod.GET, "/api/cms/**").permitAll()
 
-                            // Chat Endpoints (require authentication)
-                            .requestMatchers("/ws/chat/**").permitAll()
-                            .requestMatchers("/api/chat/**").permitAll()
+                            // ---- Public website FORMS (no auth by design) ----
+                            // TODO: align with your public form controllers
+                            .requestMatchers(HttpMethod.POST, "/api/public/inquiries").permitAll()
+                            .requestMatchers(HttpMethod.POST, "/api/public/test-rides").permitAll()
+                            .requestMatchers(HttpMethod.POST, "/api/public/service-appointments").permitAll()
 
-                            // Role Protected
-                            .requestMatchers("/api/admin/**").hasAnyRole("MAIN_ADMIN", "SHOP_ADMIN")
-                            .requestMatchers("/api/barber/**").hasRole("BARBER")
-                            .requestMatchers("/api/customer/**").hasRole("CUSTOMER")
+                            // ---- Back office: role-protected ----
+                            .requestMatchers("/api/admin/**").hasAnyRole("OWNER", "MANAGER")
+                            .requestMatchers("/api/sales/**").hasAnyRole("OWNER", "MANAGER", "SALESPERSON")
+                            .requestMatchers("/api/inventory/**").hasAnyRole("OWNER", "MANAGER")
+                            .requestMatchers("/api/purchasing/**").hasAnyRole("OWNER", "MANAGER")
+                            .requestMatchers("/api/service/**").hasAnyRole("OWNER", "MANAGER", "SERVICEPERSON")
+                            // Staff management: OWNER only at route level; finer rules via @PreAuthorize
+                            .requestMatchers("/api/users/**").hasRole("OWNER")
 
-                            // Catch-all
                             .anyRequest().authenticated();
                 })
 
-                // Add Filter
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
 
-                // Exception Handling (Returns 401 instead of 403 for missing tokens)
+                // 401 (not 403) for missing/invalid tokens; JSON instead of the default page.
                 .exceptionHandling(e -> e
                         .authenticationEntryPoint((request, response, authException) -> {
-                            response.sendError(401, "Unauthorized");
+                            response.setStatus(401);
+                            response.setContentType("application/json");
+                            response.getWriter().write("{\"code\":\"UNAUTHORIZED\",\"message\":\"Authentication required\"}");
                         })
+                )
+
+                // Baseline headers (stateless JSON API behind a reverse proxy).
+                .headers(headers -> headers
+                        .frameOptions(frame -> frame.sameOrigin())
+                        .httpStrictTransportSecurity(hsts -> {})   // no-op when served over plain HTTP internally
                 );
 
         return http.build();
     }
 
+    /**
+     * CORS: explicit origin allowlist from configuration.
+     * The previous "*" + allowCredentials(true) combination lets ANY site
+     * make credentialed calls — replaced by a strict allowlist.
+     */
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-
-        // Allow your frontend origins
-        configuration.setAllowedOriginPatterns(List.of("*"));
-
-        configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH","DELETE", "OPTIONS"));
-        configuration.setAllowedHeaders(List.of("*"));
+        configuration.setAllowedOriginPatterns(List.of(allowedOrigins));
+        configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
+        configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept"));
         configuration.setExposedHeaders(List.of("Authorization"));
         configuration.setAllowCredentials(true);
+        configuration.setMaxAge(3600L);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);

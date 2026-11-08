@@ -3,7 +3,7 @@ package com.HimalayanAuto.CFMoto.service;
 import com.HimalayanAuto.CFMoto.dto.api.PagedResponse;
 import com.HimalayanAuto.CFMoto.dto.inventory.InventoryDtos;
 import com.HimalayanAuto.CFMoto.model.common.enums.InventoryItemType;
-import com.HimalayanAuto.CFMoto.security.UserPrincipal;
+import com.HimalayanAuto.CFMoto.model.identity.UserPrincipal;
 
 import java.util.List;
 import java.util.UUID;

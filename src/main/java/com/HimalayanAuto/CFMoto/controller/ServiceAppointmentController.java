@@ -3,7 +3,7 @@ package com.HimalayanAuto.CFMoto.controller;
 import com.HimalayanAuto.CFMoto.common.dto.ApiResponse;
 import com.HimalayanAuto.CFMoto.common.enums.ServiceAppointmentStatus;
 import com.HimalayanAuto.CFMoto.dto.service.ServiceDtos;
-import com.HimalayanAuto.CFMoto.security.UserPrincipal;
+import com.HimalayanAuto.CFMoto.model.identity.UserPrincipal;
 import com.HimalayanAuto.CFMoto.service.ServiceAppointmentService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;

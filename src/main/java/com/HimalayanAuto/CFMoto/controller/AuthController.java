@@ -2,7 +2,7 @@ package com.HimalayanAuto.CFMoto.controller;
 
 import com.HimalayanAuto.CFMoto.common.dto.ApiResponse;
 import com.HimalayanAuto.CFMoto.dto.auth.AuthDtos;
-import com.HimalayanAuto.CFMoto.security.UserPrincipal;
+import com.HimalayanAuto.CFMoto.model.identity.UserPrincipal;
 import com.HimalayanAuto.CFMoto.service.AuthService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;

@@ -2,7 +2,7 @@ package com.HimalayanAuto.CFMoto.service;
 
 import com.HimalayanAuto.CFMoto.dto.api.PagedResponse;
 import com.HimalayanAuto.CFMoto.dto.sale.SaleDtos;
-import com.HimalayanAuto.CFMoto.security.UserPrincipal;
+import com.HimalayanAuto.CFMoto.model.identity.UserPrincipal;
 
 import java.time.Instant;
 import java.util.UUID;

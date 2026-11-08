@@ -1,14 +1,19 @@
 package com.HimalayanAuto.CFMoto.serviceImpl;
 
+import com.HimalayanAuto.CFMoto.dto.api.PagedResponse;
 import com.HimalayanAuto.CFMoto.dto.purchasing.PurchasingDtos;
+import com.HimalayanAuto.CFMoto.exception.BusinessException;
 import com.HimalayanAuto.CFMoto.exception.ResourceNotFoundException;
 import com.HimalayanAuto.CFMoto.mapper.PurchasingMapper;
+import com.HimalayanAuto.CFMoto.model.common.enums.StockMovementType;
+import com.HimalayanAuto.CFMoto.model.identity.UserPrincipal;
 import com.HimalayanAuto.CFMoto.model.purchasing.PurchaseOrder;
 import com.HimalayanAuto.CFMoto.model.purchasing.PurchaseOrderItem;
 import com.HimalayanAuto.CFMoto.repository.purchasing.PurchaseOrderItemRepository;
 import com.HimalayanAuto.CFMoto.repository.purchasing.PurchaseOrderRepository;
 import com.HimalayanAuto.CFMoto.repository.purchasing.SupplierRepository;
 import com.HimalayanAuto.CFMoto.service.InventoryService;
+import com.HimalayanAuto.CFMoto.service.PurchaseOrderService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -50,7 +55,7 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
         for (PurchasingDtos.CreatePurchaseOrderItemRequest itemReq : req.items()) {
             PurchaseOrderItem item = new PurchaseOrderItem();
             item.setPurchaseOrder(po);
-            item.setInventoryItemId(itemReq.inventoryItemId());
+//            item.setInventoryItemId(itemReq.inventoryItemId());
             item.setIsMotorcycle(itemReq.isMotorcycle() != null ? itemReq.isMotorcycle() : false);
             item.setVariantId(itemReq.variantId());
             item.setDescription(itemReq.description());
@@ -67,7 +72,7 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
         po.setShippingCost(BigDecimal.ZERO);
         po.setGrandTotal(subtotal.add(po.getTaxAmount()));
         po = poRepo.save(po);
-        log.info("PO created: {} by {}", po.getPoNo(), actor.getEmail());
+        log.info("PO created: {} by {}", po.getPoNo(), actor.getUsername());
         return mapper.toPoResponse(po);
     }
 
@@ -117,15 +122,15 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
         poItemRepo.save(item);
 
         // Auto stock receive + cost price update
-        if (item.getInventoryItemId() != null) {
-            inventoryService.recordMovement(new com.HimalayanAuto.CFMoto.dto.inventory.InventoryDtos.StockMovementRequest(
-                    item.getInventoryItemId(),
-                    com.HimalayanAuto.CFMoto.common.enums.StockMovementType.RECEIVE,
-                    req.qtyReceived(),
-                    null, null, po.getId(), "PURCHASE_ORDER", po.getPoNo()
-            ), actor);
-            // TODO: Update InventoryItem.costPrice = item.unitCost
-        }
+//        if (item.getInventoryItemId() != null) {
+//            inventoryService.recordMovement(new com.HimalayanAuto.CFMoto.dto.inventory.InventoryDtos.StockMovementRequest(
+//                    item.getInventoryItemId(),
+//                    StockMovementType.RECEIVE,
+//                    req.qtyReceived(),
+//                    null, null, po.getId(), "PURCHASE_ORDER", po.getPoNo()
+//            ), actor);
+//            // TODO: Update InventoryItem.costPrice = item.unitCost
+//        }
 
         // Check if all items fully received
         List<PurchaseOrderItem> items = poItemRepo.findByPurchaseOrderId(po.getId());
@@ -137,7 +142,7 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
             po.setStatus("PARTIAL_RECEIVED");
         }
         po = poRepo.save(po);
-        log.info("Goods received: {} {} for PO {} by {}", req.qtyReceived(), item.getDescription(), po.getPoNo(), actor.getEmail());
+        log.info("Goods received: {} {} for PO {} by {}", req.qtyReceived(), item.getDescription(), po.getPoNo(), actor.getUsername());
         return mapper.toPoResponse(po);
     }
 

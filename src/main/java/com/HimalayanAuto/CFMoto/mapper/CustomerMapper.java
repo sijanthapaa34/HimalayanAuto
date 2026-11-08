@@ -1,7 +1,7 @@
 package com.HimalayanAuto.CFMoto.mapper;
 
 import com.HimalayanAuto.CFMoto.dto.customer.CustomerDtos;
-import com.HimalayanAuto.CFMoto.entity.crm.Customer;
+import com.HimalayanAuto.CFMoto.model.crm.Customer;
 import org.mapstruct.Mapper;
 import org.mapstruct.factory.Mappers;
 

@@ -1,9 +1,9 @@
 package com.HimalayanAuto.CFMoto.mapper;
 
 import com.HimalayanAuto.CFMoto.dto.inventory.InventoryDtos;
-import com.HimalayanAuto.CFMoto.entity.inventory.InventoryItem;
-import com.HimalayanAuto.CFMoto.entity.inventory.InventoryItemCategory;
-import com.HimalayanAuto.CFMoto.entity.inventory.StockMovement;
+import com.HimalayanAuto.CFMoto.model.inventory.InventoryItem;
+import com.HimalayanAuto.CFMoto.model.inventory.InventoryItemCategory;
+import com.HimalayanAuto.CFMoto.model.inventory.StockMovement;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.factory.Mappers;

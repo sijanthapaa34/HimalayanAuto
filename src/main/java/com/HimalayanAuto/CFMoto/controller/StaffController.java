@@ -1,7 +1,7 @@
 package com.HimalayanAuto.CFMoto.controller;
 
 import com.HimalayanAuto.CFMoto.common.dto.ApiResponse;
-import com.HimalayanAuto.CFMoto.security.UserPrincipal;
+import com.HimalayanAuto.CFMoto.model.identity.UserPrincipal;
 import com.HimalayanAuto.CFMoto.service.StaffService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;

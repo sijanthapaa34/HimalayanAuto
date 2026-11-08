@@ -4,7 +4,7 @@ import com.HimalayanAuto.CFMoto.dto.auth.AuthDtos;
 import com.HimalayanAuto.CFMoto.dto.misc.MiscDtos;
 import com.HimalayanAuto.CFMoto.model.identity.Role;
 import com.HimalayanAuto.CFMoto.model.identity.User;
-import com.HimalayanAuto.CFMoto.security.UserPrincipal;
+import com.HimalayanAuto.CFMoto.model.identity.UserPrincipal;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.Named;

@@ -1,9 +1,9 @@
 package com.HimalayanAuto.CFMoto.controller;
 
-import com.HimalayanAuto.CFMoto.common.dto.ApiResponse;
-import com.HimalayanAuto.CFMoto.common.dto.PagedResponse;
+import com.HimalayanAuto.CFMoto.dto.api.ApiResponse;
+import com.HimalayanAuto.CFMoto.dto.api.PagedResponse;
 import com.HimalayanAuto.CFMoto.dto.customer.CustomerDtos;
-import com.HimalayanAuto.CFMoto.security.UserPrincipal;
+import com.HimalayanAuto.CFMoto.model.identity.UserPrincipal;
 import com.HimalayanAuto.CFMoto.service.CustomerService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;

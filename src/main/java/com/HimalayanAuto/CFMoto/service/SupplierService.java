@@ -1,7 +1,7 @@
 package com.HimalayanAuto.CFMoto.service;
 
 import com.HimalayanAuto.CFMoto.dto.purchasing.PurchasingDtos;
-import com.HimalayanAuto.CFMoto.security.UserPrincipal;
+import com.HimalayanAuto.CFMoto.model.identity.UserPrincipal;
 
 import java.util.List;
 import java.util.UUID;

@@ -1,6 +1,7 @@
 package com.HimalayanAuto.CFMoto.serviceImpl;
 
 import com.HimalayanAuto.CFMoto.dto.misc.MiscDtos;
+import com.HimalayanAuto.CFMoto.model.identity.UserPrincipal;
 import com.HimalayanAuto.CFMoto.repository.crm.CustomerRepository;
 import com.HimalayanAuto.CFMoto.repository.inventory.InventoryItemRepository;
 import com.HimalayanAuto.CFMoto.repository.inventory.MotorcycleRepository;

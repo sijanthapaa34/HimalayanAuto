@@ -6,7 +6,7 @@ import com.HimalayanAuto.CFMoto.common.enums.JobCardStatus;
 import com.HimalayanAuto.CFMoto.common.enums.ServiceAppointmentStatus;
 import com.HimalayanAuto.CFMoto.dto.report.ReportDtos;
 import com.HimalayanAuto.CFMoto.dto.service.ServiceDtos;
-import com.HimalayanAuto.CFMoto.security.UserPrincipal;
+import com.HimalayanAuto.CFMoto.model.identity.UserPrincipal;
 import com.HimalayanAuto.CFMoto.service.JobCardService;
 import com.HimalayanAuto.CFMoto.service.ReportService;
 import com.HimalayanAuto.CFMoto.service.ServiceAppointmentService;

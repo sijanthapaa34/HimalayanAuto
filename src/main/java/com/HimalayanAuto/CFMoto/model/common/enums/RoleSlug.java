@@ -6,7 +6,6 @@ package com.HimalayanAuto.CFMoto.model.common.enums;
  *
  * Permission assignment is in the RolePermission join table.
  *
- * @see com.HimalayanAuto.CFMoto.identity.Permission for the permission code catalog
  */
 public enum RoleSlug {
 
@@ -16,15 +15,10 @@ public enum RoleSlug {
     /** All operational access except salary and owner-only financials. */
     MANAGER,
 
-    /** Owns inquiries, test rides, customers; no cost visibility. */
+    /** Owns inquiries, test rides, customers;  Generates invoices; records payments; sees financial totals.*/
     SALESPERSON,
 
-    /** Manages motorcycle inventory; sees cost. */
-    INVENTORY_MANAGER,
+    /** Manages motorcycle, inventory; sees and set cost. Can make job card */
+    SERVICEPERSON
 
-    /** Generates invoices; records payments; sees financial totals. */
-    ACCOUNTANT,
-
-    /** Read-only access for audit/review purposes. */
-    AUDITOR
 }

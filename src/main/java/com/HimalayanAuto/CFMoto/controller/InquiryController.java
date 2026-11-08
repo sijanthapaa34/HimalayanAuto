@@ -4,7 +4,7 @@ import com.HimalayanAuto.CFMoto.common.dto.ApiResponse;
 import com.HimalayanAuto.CFMoto.common.dto.PagedResponse;
 import com.HimalayanAuto.CFMoto.common.enums.InquiryStatus;
 import com.HimalayanAuto.CFMoto.dto.inquiry.InquiryDtos;
-import com.HimalayanAuto.CFMoto.security.UserPrincipal;
+import com.HimalayanAuto.CFMoto.model.identity.UserPrincipal;
 import com.HimalayanAuto.CFMoto.service.InquiryService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;

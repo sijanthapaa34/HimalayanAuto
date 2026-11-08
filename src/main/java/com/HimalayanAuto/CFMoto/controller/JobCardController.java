@@ -4,7 +4,7 @@ import com.HimalayanAuto.CFMoto.common.dto.ApiResponse;
 import com.HimalayanAuto.CFMoto.common.dto.PagedResponse;
 import com.HimalayanAuto.CFMoto.common.enums.JobCardStatus;
 import com.HimalayanAuto.CFMoto.dto.service.ServiceDtos;
-import com.HimalayanAuto.CFMoto.security.UserPrincipal;
+import com.HimalayanAuto.CFMoto.model.identity.UserPrincipal;
 import com.HimalayanAuto.CFMoto.service.JobCardService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;

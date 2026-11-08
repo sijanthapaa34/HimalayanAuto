@@ -2,7 +2,7 @@ package com.HimalayanAuto.CFMoto.service;
 
 import com.HimalayanAuto.CFMoto.dto.service.ServiceDtos;
 import com.HimalayanAuto.CFMoto.model.common.enums.TestRideStatus;
-import com.HimalayanAuto.CFMoto.security.UserPrincipal;
+import com.HimalayanAuto.CFMoto.model.identity.UserPrincipal;
 
 import java.time.Instant;
 import java.util.List;

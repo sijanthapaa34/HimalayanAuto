@@ -6,8 +6,10 @@ import com.HimalayanAuto.CFMoto.exception.BusinessException;
 import com.HimalayanAuto.CFMoto.exception.ResourceNotFoundException;
 import com.HimalayanAuto.CFMoto.mapper.InventoryMapper;
 import com.HimalayanAuto.CFMoto.model.common.enums.InventoryItemType;
+import com.HimalayanAuto.CFMoto.model.identity.UserPrincipal;
 import com.HimalayanAuto.CFMoto.model.inventory.InventoryItem;
 import com.HimalayanAuto.CFMoto.model.inventory.StockMovement;
+import com.HimalayanAuto.CFMoto.repository.inventory.InventoryItemCategoryRepository;
 import com.HimalayanAuto.CFMoto.repository.inventory.InventoryItemRepository;
 import com.HimalayanAuto.CFMoto.repository.inventory.StockMovementRepository;
 import com.HimalayanAuto.CFMoto.service.InventoryService;
@@ -18,7 +20,6 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.nio.file.attribute.UserPrincipal;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -71,7 +72,7 @@ public class InventoryServiceImpl implements InventoryService {
         // TODO: Set category + default supplier + compatibilities
 
         item = itemRepo.save(item);
-        log.info("Inventory item created: {} ({}) by {}", item.getSku(), item.getName(), actor.getEmail());
+        log.info("Inventory item created: {} ({}) by {}", item.getSku(), item.getName(), actor.getUsername());
         return mapper.toResponse(item);
     }
 
@@ -107,7 +108,7 @@ public class InventoryServiceImpl implements InventoryService {
         item = itemRepo.save(item);
 
         // TODO: Audit log with reason
-        log.info("Pricing updated for {}: selling={} by {}", item.getSku(), req.sellingPrice(), actor.getEmail());
+        log.info("Pricing updated for {}: selling={} by {}", item.getSku(), req.sellingPrice(), actor.getUsername());
         return mapper.toResponse(item);
     }
 
@@ -119,7 +120,7 @@ public class InventoryServiceImpl implements InventoryService {
         item.setCostPrice(req.costPrice());
         item = itemRepo.save(item);
         // TODO: Audit log (cost price changes are sensitive)
-        log.info("Cost price updated for {}: {} by {}", item.getSku(), req.costPrice(), actor.getEmail());
+        log.info("Cost price updated for {}: {} by {}", item.getSku(), req.costPrice(), actor.getUsername());
         return mapper.toResponse(item);
     }
 
@@ -218,7 +219,7 @@ public class InventoryServiceImpl implements InventoryService {
         itemRepo.save(item);
 
         log.info("Stock movement: {} {} {} (now {}) by {}",
-                req.movementType(), delta, item.getSku(), newQty, actor.getEmail());
+                req.movementType(), delta, item.getSku(), newQty, actor.getUsername());
         return mapper.toMovementResponse(movement);
     }
 

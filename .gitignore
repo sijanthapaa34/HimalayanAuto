@@ -1,20 +1,20 @@
-HELP.md
+### Maven ###
 target/
-.mvn/wrapper/maven-wrapper.jar
+!.mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
 
-### STS ###
+### STS (Spring Tool Suite) ###
 .apt_generated
 .classpath
 .factorypath
 .project
-.settings
+.settings/
 .springBeans
-.sts4-cache
+.sts4-cache/
 
 ### IntelliJ IDEA ###
-.idea
+.idea/
 *.iws
 *.iml
 *.ipr
@@ -25,9 +25,34 @@ target/
 /dist/
 /nbdist/
 /.nb-gradle/
-build/
+/build/
 !**/src/main/**/build/
 !**/src/test/**/build/
 
 ### VS Code ###
 .vscode/
+
+### Logs and temporary files ###
+*.log
+*.tmp
+*.bak
+*.swp
+
+### OS-specific ###
+.DS_Store
+Thumbs.db
+
+### Ignore configuration files (optional) ###
+# If you have sensitive data in application.properties or .env
+src/main/resources/application.properties
+src/main/resources/service-account.json
+src/main/resources/firebase-service-account.json
+src/main/resources/application.yml
+.env
+# Allow example files
+!src/main/resources/application-example.properties
+!src/main/resources/application-example.yml
+
+### Allow .gitignore itself ###
+!.gitignore
+.DS_Store

@@ -7,6 +7,7 @@ import com.HimalayanAuto.CFMoto.repository.identity.RoleRepository;
 import com.HimalayanAuto.CFMoto.repository.identity.UserRepository;
 import com.HimalayanAuto.CFMoto.security.PasswordPolicy;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -72,6 +73,14 @@ public class DataInitializer {
      */
     private static final int BCRYPT_MAX_BYTES = 72;
 
+    @Value("${BOOTSTRAP_ADMIN_EMAIL:}")
+    private String bootstrapEmail;
+
+    @Value("${BOOTSTRAP_ADMIN_PASSWORD:}")
+    private String bootstrapPassword;
+
+    @Value("${BOOTSTRAP_ADMIN_NAME:System Owner}")
+    private String bootstrapName;
     @Bean
     ApplicationRunner initializeAdmin(
             UserRepository userRepository,
@@ -81,9 +90,9 @@ public class DataInitializer {
 
         return args -> {
 
-            String email = envOrNull("BOOTSTRAP_ADMIN_EMAIL");
-            String password = envOrNull("BOOTSTRAP_ADMIN_PASSWORD");
-            String fullName = envOrNull("BOOTSTRAP_ADMIN_NAME");
+            String email = normalizeOrNull(bootstrapEmail);
+            String password = normalizeOrNull(bootstrapPassword);
+            String fullName = normalizeOrNull(bootstrapName);
 
             // ---- Not requested: normal path in dev and after first boot ----
             if (email == null && password == null) {
@@ -235,5 +244,8 @@ public class DataInitializer {
             default:
                 throw new IllegalArgumentException("Unknown role slug: " + slug);
         }
+    }
+    private static String normalizeOrNull(String value) {
+        return (value == null || value.isBlank()) ? null : value.trim();
     }
 }

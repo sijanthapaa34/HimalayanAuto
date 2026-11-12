@@ -22,29 +22,36 @@ import java.util.UUID;
  * The `diff` column captures before/after state as JSONB.
  * Example: {"before": {"sell_price": 1200000}, "after": {"sell_price": 1150000}}
  */
+
 @Entity
 @Table(name = "audit_logs")
 @Getter
 @Setter
 public class AuditLog extends BaseEntity {
 
-    @Column(name = "user_id", columnDefinition = "UUID")
+    @Column(name = "user_id")
     private UUID userId;
 
-    /** e.g. 'motorcycle.update', 'sale.refund', 'customer.export'. */
+    /**
+     * e.g. 'motorcycle.update', 'sale.refund', 'customer.export'.
+     */
     @Column(nullable = false, length = 80)
     private String action;
 
-    /** e.g. 'Motorcycle', 'Sale', 'Customer'. */
+    /**
+     * e.g. 'Motorcycle', 'Sale', 'Customer'.
+     */
     @Column(name = "entity_type", nullable = false, length = 40)
     private String entityType;
 
-    @Column(name = "entity_id", columnDefinition = "UUID")
+    @Column(name = "entity_id")
     private UUID entityId;
 
-    /** JSONB: {"before": {...}, "after": {...}}. */
+    /**
+     * JSON containing before/after state.
+     */
     @JdbcTypeCode(SqlTypes.JSON)
-    @Column(columnDefinition = "jsonb")
+    @Column(name = "diff")
     private String diff;
 
     @Column(length = 45)
@@ -53,7 +60,9 @@ public class AuditLog extends BaseEntity {
     @Column(name = "user_agent", length = 255)
     private String userAgent;
 
-    /** Optional free-text reason (required for refunds, deletions, price edits). */
+    /**
+     * Optional free-text reason.
+     */
     @Column(length = 500)
     private String reason;
 }

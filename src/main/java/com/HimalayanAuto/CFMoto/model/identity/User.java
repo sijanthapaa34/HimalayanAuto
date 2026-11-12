@@ -58,10 +58,10 @@ public class User extends BaseEntity {
     @Column(name = "failed_login_count", nullable = false)
     private Integer failedLoginCount = 0;
 
-    @Column(name = "locked_until", columnDefinition = "TIMESTAMPTZ")
+    @Column(name = "locked_until")
     private Instant lockedUntil;
 
-    @Column(name = "last_login_at", columnDefinition = "TIMESTAMPTZ")
+    @Column(name = "last_login_at")
     private Instant lastLoginAt;
 
     /**
@@ -70,7 +70,7 @@ public class User extends BaseEntity {
      * Lets logout / password change / deactivation kill live sessions
      * immediately without a token denylist service.
      */
-    @Column(name = "tokens_revoked_at", columnDefinition = "TIMESTAMPTZ")
+    @Column(name = "tokens_revoked_at")
     private Instant tokensRevokedAt;
 
     @ManyToMany(fetch = FetchType.EAGER)

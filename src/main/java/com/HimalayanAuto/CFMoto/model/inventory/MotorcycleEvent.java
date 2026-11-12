@@ -1,7 +1,7 @@
 package com.HimalayanAuto.CFMoto.model.inventory;
 
-import com.HimalayanAuto.CFMoto.common.BaseEntity;
-import com.HimalayanAuto.CFMoto.common.enums.MotorcycleStatus;
+import com.HimalayanAuto.CFMoto.model.common.BaseEntity;
+import com.HimalayanAuto.CFMoto.model.common.enums.MotorcycleStatus;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -44,22 +44,20 @@ public class MotorcycleEvent extends BaseEntity {
     @Column(name = "event_type", nullable = false, length = 20)
     private MotorcycleStatus eventType;
 
-    /** Optional reference to the new status (usually equals eventType). */
     @Enumerated(EnumType.STRING)
     @Column(name = "to_status", length = 20)
     private MotorcycleStatus toStatus;
 
-    @Column(nullable = false, columnDefinition = "TIMESTAMPTZ")
+    @Column(nullable = false)
     private Instant occurredAt;
 
-    @Column(name = "user_id", columnDefinition = "UUID")
+    @Column(name = "user_id")
     private UUID userId;
 
-    /** JSONB. Example for SOLD: {"sale_id": "...", "invoice_no": "CFM-PKH-2026-0001"}. */
     @JdbcTypeCode(SqlTypes.JSON)
-    @Column(columnDefinition = "jsonb")
+    @Column(columnDefinition = "json")
     private String payload;
 
     @Column(length = 500)
-    private String reason;  // Required for DAMAGED, RETURNED, WRITTEN_OFF
+    private String reason;
 }

@@ -69,7 +69,7 @@ public class StockMovement extends BaseEntity {
     private String refType;
 
     /** Source document ID (PO id, sale id, job card id, etc.). */
-    @Column(name = "ref_id", columnDefinition = "UUID")
+    @Column(name = "ref_id")
     private UUID refId;
 
     /** Human-readable reference for display: 'PO-2026-0089', 'INV-CFM-PKH-2026-0001', 'JC-2026-0042'. */
@@ -77,7 +77,7 @@ public class StockMovement extends BaseEntity {
     private String refDisplay;
 
     /** Staff who recorded the movement. */
-    @Column(name = "user_id", columnDefinition = "UUID")
+    @Column(name = "user_id")
     private UUID userId;
 
     /** For TRANSFER: from location. For ADJUST: reason. For DAMAGE: cause. */

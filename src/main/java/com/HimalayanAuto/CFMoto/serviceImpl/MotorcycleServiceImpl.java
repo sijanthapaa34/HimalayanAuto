@@ -1,6 +1,7 @@
 package com.HimalayanAuto.CFMoto.serviceImpl;
 
 
+import com.HimalayanAuto.CFMoto.dto.api.PagedResponse;
 import com.HimalayanAuto.CFMoto.dto.motorcycle.MotorcycleDtos;
 import com.HimalayanAuto.CFMoto.exception.BusinessException;
 import com.HimalayanAuto.CFMoto.exception.ResourceNotFoundException;
@@ -8,7 +9,9 @@ import com.HimalayanAuto.CFMoto.mapper.MotorcycleMapper;
 import com.HimalayanAuto.CFMoto.model.catalog.MotorcycleModel;
 import com.HimalayanAuto.CFMoto.model.catalog.Variant;
 import com.HimalayanAuto.CFMoto.model.common.enums.MotorcycleStatus;
+import com.HimalayanAuto.CFMoto.model.identity.UserPrincipal;
 import com.HimalayanAuto.CFMoto.model.inventory.Motorcycle;
+import com.HimalayanAuto.CFMoto.model.inventory.MotorcycleEvent;
 import com.HimalayanAuto.CFMoto.model.inventory.Reservation;
 import com.HimalayanAuto.CFMoto.repository.catalog.MotorcycleModelRepository;
 import com.HimalayanAuto.CFMoto.repository.catalog.SpecificationRepository;
@@ -82,7 +85,7 @@ public class MotorcycleServiceImpl implements MotorcycleService {
         // Emit lifecycle event
         emitEvent(motorcycle, MotorcycleStatus.PURCHASED, actor, "Motorcycle created");
 
-        log.info("Motorcycle created: {} ({}) by {}", motorcycle.getStockId(), motorcycle.getEngineNo(), actor.getEmail());
+        log.info("Motorcycle created: {} ({}) by {}", motorcycle.getStockId(), motorcycle.getEngineNo(), actor.getUsername());
         return mapper.toResponse(motorcycle);
     }
 
@@ -120,7 +123,7 @@ public class MotorcycleServiceImpl implements MotorcycleService {
 
         // TODO: Audit log entry with before/after + reason
         log.info("Sell price updated for {}: {} → {} by {} (reason: {})",
-                m.getStockId(), m.getSellPrice(), req.sellPrice(), actor.getEmail(), req.reason());
+                m.getStockId(), m.getSellPrice(), req.sellPrice(), actor.getUsername(), req.reason());
 
         return mapper.toResponse(m);
     }
@@ -137,7 +140,7 @@ public class MotorcycleServiceImpl implements MotorcycleService {
 
         m.setDeletedAt(Instant.now());
         motorcycleRepo.save(m);
-        log.info("Motorcycle soft-deleted: {} by {}", m.getStockId(), actor.getEmail());
+        log.info("Motorcycle soft-deleted: {} by {}", m.getStockId(), actor.getUsername());
     }
 
     @Override
@@ -167,7 +170,7 @@ public class MotorcycleServiceImpl implements MotorcycleService {
         m = motorcycleRepo.save(m);
 
         emitEvent(m, req.newStatus(), actor, req.reason());
-        log.info("Motorcycle {} status: {} → {} by {}", m.getStockId(), oldStatus, req.newStatus(), actor.getEmail());
+        log.info("Motorcycle {} status: {} → {} by {}", m.getStockId(), oldStatus, req.newStatus(), actor.getUsername());
 
         return mapper.toResponse(m);
     }

@@ -48,17 +48,17 @@ public class PurchaseOrder extends BaseEntity {
     private Supplier supplier;
 
     /** Staff who created the PO. */
-    @Column(name = "created_by", nullable = false, columnDefinition = "UUID")
+    @Column(name = "created_by", nullable = false)
     private UUID createdBy;
 
     /** Staff who approved (MANAGER or OWNER). Required to move to APPROVED. */
-    @Column(name = "approved_by", columnDefinition = "UUID")
+    @Column(name = "approved_by")
     private UUID approvedBy;
 
-    @Column(name = "po_date", nullable = false, columnDefinition = "TIMESTAMPTZ")
+    @Column(name = "po_date", nullable = false)
     private Instant poDate;
 
-    @Column(name = "expected_delivery", columnDefinition = "TIMESTAMPTZ")
+    @Column(name = "expected_delivery")
     private Instant expectedDelivery;
 
     /** DRAFT, SUBMITTED, APPROVED, ORDERED, PARTIAL_RECEIVED, RECEIVED, CLOSED, CANCELLED. */
@@ -85,13 +85,13 @@ public class PurchaseOrder extends BaseEntity {
     @Column(name = "paid_amount", nullable = false, precision = 14, scale = 2)
     private BigDecimal paidAmount = BigDecimal.ZERO;
 
-    @Column(name = "ordered_at", columnDefinition = "TIMESTAMPTZ")
+    @Column(name = "ordered_at")
     private Instant orderedAt;
 
-    @Column(name = "received_at", columnDefinition = "TIMESTAMPTZ")
+    @Column(name = "received_at")
     private Instant receivedAt;
 
-    @Column(name = "closed_at", columnDefinition = "TIMESTAMPTZ")
+    @Column(name = "closed_at")
     private Instant closedAt;
 
     @Column(columnDefinition = "TEXT")

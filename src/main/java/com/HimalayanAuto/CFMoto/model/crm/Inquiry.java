@@ -30,11 +30,11 @@ import java.util.UUID;
 @Setter
 public class Inquiry extends BaseEntity {
 
-    @Column(name = "customer_id", nullable = false, columnDefinition = "UUID")
+    @Column(name = "customer_id", nullable = false)
     private UUID customerId;
 
     /** Salesperson assigned (round-robin on creation). */
-    @Column(name = "assigned_to", columnDefinition = "UUID")
+    @Column(name = "assigned_to")
     private UUID assignedTo;
 
     @Enumerated(EnumType.STRING)
@@ -46,11 +46,11 @@ public class Inquiry extends BaseEntity {
     private String subjectType;
 
     /** Optional: which motorcycle variant the inquiry is about. */
-    @Column(name = "variant_id", columnDefinition = "UUID")
+    @Column(name = "variant_id")
     private UUID variantId;
 
     /** Optional: which specific motorcycle unit (if asking about stock). */
-    @Column(name = "motorcycle_id", columnDefinition = "UUID")
+    @Column(name = "motorcycle_id")
     private UUID motorcycleId;
 
     @Column(nullable = false, columnDefinition = "TEXT")
@@ -61,11 +61,11 @@ public class Inquiry extends BaseEntity {
     private InquiryStatus status = InquiryStatus.NEW;
 
     /** When the assigned salesperson first acknowledged. */
-    @Column(name = "acknowledged_at", columnDefinition = "TIMESTAMPTZ")
+    @Column(name = "acknowledged_at")
     private Instant acknowledgedAt;
 
     /** Next follow-up scheduled for. Drives the salesperson's task list. */
-    @Column(name = "follow_up_at", columnDefinition = "TIMESTAMPTZ")
+    @Column(name = "follow_up_at")
     private Instant followUpAt;
 
     /** Free-text outcome notes from the salesperson. */

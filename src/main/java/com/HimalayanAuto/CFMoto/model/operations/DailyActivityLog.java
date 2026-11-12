@@ -11,6 +11,8 @@ import jakarta.persistence.Index;
 import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -39,63 +41,56 @@ import java.util.UUID;
  * The `logDate` column (date only, no time) enables fast "show me today"
  * queries via a partial index.
  */
+
+
 @Entity
 @Table(
-    name = "daily_activity_logs",
-    indexes = {
-        @Index(name = "idx_daily_log_date", columnList = "log_date"),
-        @Index(name = "idx_daily_log_action_date", columnList = "action, log_date"),
-        @Index(name = "idx_daily_log_user", columnList = "user_id, log_date")
-    }
+        name = "daily_activity_logs",
+        indexes = {
+                @Index(name = "idx_daily_log_date", columnList = "log_date"),
+                @Index(name = "idx_daily_log_action_date", columnList = "action, log_date"),
+                @Index(name = "idx_daily_log_user", columnList = "user_id, log_date")
+        }
 )
 @Getter
 @Setter
 public class DailyActivityLog extends BaseEntity {
 
-    /** Date-only (no time) for fast daily grouping queries. */
     @Column(name = "log_date", nullable = false)
     private LocalDate logDate;
 
-    /** Full timestamp of the event. */
-    @Column(name = "occurred_at", nullable = false, columnDefinition = "TIMESTAMPTZ")
+    @Column(name = "occurred_at", nullable = false)
     private Instant occurredAt;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
     private DailyLogAction action;
 
-    /** Entity type the action relates to: 'Sale', 'Motorcycle', 'InventoryItem', 'JobCard', etc. */
     @Column(name = "entity_type", length = 40)
     private String entityType;
 
-    @Column(name = "entity_id", columnDefinition = "UUID")
+    @Column(name = "entity_id")
     private UUID entityId;
 
-    /** Human-readable summary for the feed display. */
     @Column(nullable = false, length = 500)
     private String summary;
 
-    /** Optional: monetary amount involved (sale total, payment amount, etc.). */
     @Column(precision = 14, scale = 2)
     private BigDecimal amount;
 
-    /** Optional: customer name (denormalized for fast display). */
     @Column(name = "customer_name", length = 100)
     private String customerName;
 
-    /** Optional: invoice/JC/PO reference number (denormalized). */
     @Column(name = "reference_no", length = 30)
     private String referenceNo;
 
-    /** Staff who triggered the action. */
-    @Column(name = "user_id", columnDefinition = "UUID")
+    @Column(name = "user_id")
     private UUID userId;
 
     @Column(name = "user_name", length = 100)
     private String userName;
 
-    /** Optional: JSONB with additional context (item details, payment method, etc.). */
-    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.JSON)
-    @Column(columnDefinition = "jsonb")
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "json")
     private String details;
 }

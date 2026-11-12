@@ -6,9 +6,7 @@ import com.HimalayanAuto.CFMoto.model.inventory.InventoryItemCategory;
 import com.HimalayanAuto.CFMoto.model.inventory.StockMovement;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
-import org.mapstruct.factory.Mappers;
 
-import java.util.List;
 
 /**
  * Maps between InventoryItem (parts + accessories) entities and DTOs.
@@ -16,7 +14,6 @@ import java.util.List;
 @Mapper(componentModel = "spring")
 public interface InventoryMapper {
 
-    InventoryMapper INSTANCE = Mappers.getMapper(InventoryMapper.class);
 
     @Mapping(target = "categoryName", source = "category.name")
     @Mapping(target = "defaultSupplierName", source = "defaultSupplier.name")

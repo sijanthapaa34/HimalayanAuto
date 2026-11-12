@@ -19,4 +19,6 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     Optional<User> findByIdWithRoles(@Param("id") UUID id);
 
     boolean existsByEmailAndDeletedAtIsNull(String email);
+
+    boolean existsByEmail(String normalizedEmail);
 }

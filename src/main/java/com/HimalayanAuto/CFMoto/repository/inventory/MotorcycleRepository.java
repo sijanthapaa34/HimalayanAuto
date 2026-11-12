@@ -24,7 +24,7 @@ public interface MotorcycleRepository extends JpaRepository<Motorcycle, UUID> {
 
     @Query("SELECT m FROM Motorcycle m WHERE m.deletedAt IS NULL " +
            "AND (:status IS NULL OR m.status = :status) " +
-           "AND (:variantId IS NULL OR m.variantId = :variantId) " +
+            "AND (:variantId IS NULL OR m.variant.id = :variantId) "+
            "ORDER BY m.createdAt DESC")
     Page<Motorcycle> findByFilters(@Param("status") String status,
                                    @Param("variantId") UUID variantId,

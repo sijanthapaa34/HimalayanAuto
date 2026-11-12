@@ -28,9 +28,15 @@ import lombok.Setter;
  *   - Translation of keys without duplicating values
  */
 @Entity
-@Table(name = "specifications", uniqueConstraints = {
-    @UniqueConstraint(name = "uk_specs_variant_key", columnNames = {"variant_id", "key"})
-})
+@Table(
+        name = "specifications",
+        uniqueConstraints = {
+                @UniqueConstraint(
+                        name = "uk_specs_variant_key",
+                        columnNames = {"variant_id", "spec_key"}
+                )
+        }
+)
 @Getter
 @Setter
 public class Specification extends BaseEntity {
@@ -39,18 +45,16 @@ public class Specification extends BaseEntity {
     @JoinColumn(name = "variant_id", nullable = false)
     private Variant variant;
 
-    /** Snake_case key: 'engine_type', 'max_power', 'fuel_capacity'. */
-    @Column(nullable = false, length = 60)
+    @Column(name = "spec_key", nullable = false, length = 60)
     private String key;
 
-    @Column(nullable = false, length = 120)
+    @Column(name = "value", nullable = false, length = 120)
     private String value;
 
     @Column(length = 30)
     private String unit;
 
-    /** Grouping for display: 'Engine', 'Transmission', 'Chassis', 'Dimensions'. */
-    @Column(nullable = false, length = 30)
+    @Column(name = "spec_group", nullable = false, length = 30)
     private String group;
 
     @Column(name = "display_order", nullable = false)

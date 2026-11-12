@@ -5,6 +5,7 @@ import com.HimalayanAuto.CFMoto.exception.ResourceNotFoundException;
 import com.HimalayanAuto.CFMoto.mapper.ServiceMapper;
 import com.HimalayanAuto.CFMoto.model.common.enums.TestRideStatus;
 import com.HimalayanAuto.CFMoto.model.crm.Customer;
+import com.HimalayanAuto.CFMoto.model.identity.UserPrincipal;
 import com.HimalayanAuto.CFMoto.model.service.TestRide;
 import com.HimalayanAuto.CFMoto.repository.crm.CustomerRepository;
 import com.HimalayanAuto.CFMoto.repository.service.TestRideRepository;

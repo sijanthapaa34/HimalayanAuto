@@ -67,7 +67,7 @@ public class Counter extends BaseEntity {
     private Integer padWidth = 4;
 
     /** When this counter last issued a number (housekeeping / stale-year audit). */
-    @Column(name = "last_used_at", columnDefinition = "TIMESTAMPTZ")
+    @Column(name = "last_used_at")
     private Instant lastUsedAt;
 
     /** Optional admin-facing label: 'Sale invoice numbers (per year)'. */

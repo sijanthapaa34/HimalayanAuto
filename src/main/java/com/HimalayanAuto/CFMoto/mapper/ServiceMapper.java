@@ -2,6 +2,9 @@ package com.HimalayanAuto.CFMoto.mapper;
 
 import com.HimalayanAuto.CFMoto.dto.service.ServiceDtos;
 
+import com.HimalayanAuto.CFMoto.model.service.JobCard;
+import com.HimalayanAuto.CFMoto.model.service.JobCardPart;
+import com.HimalayanAuto.CFMoto.model.service.ServiceAppointment;
 import com.HimalayanAuto.CFMoto.model.service.TestRide;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
@@ -42,7 +45,7 @@ public interface ServiceMapper {
 
     @Mapping(target = "consumedByName", ignore = true)
     ServiceDtos.JobCardPartResponse toJobCardPartResponse(JobCardPart part);
-
-    @Mapping(target = "technicianName", ignore = true)
-    ServiceDtos.JobCardLabourResponse toJobCardLabourResponse(JobCardLabour labour);
+//
+//    @Mapping(target = "technicianName", ignore = true)
+//    ServiceDtos.JobCardLabourResponse toJobCardLabourResponse(JobCardLabour labour);
 }

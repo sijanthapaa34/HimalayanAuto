@@ -44,7 +44,7 @@ import java.util.UUID;
 public class RefreshToken extends BaseEntity {
 
     /** Owning user. No JPA FK by model convention — UUID logical reference. */
-    @Column(name = "user_id", nullable = false, columnDefinition = "UUID")
+    @Column(name = "user_id", nullable = false)
     private UUID userId;
 
     /** SHA-256 hex of the raw refresh token. UK. Raw token is never stored. */
@@ -52,11 +52,11 @@ public class RefreshToken extends BaseEntity {
     private String tokenHash;
 
     /** Authoritative expiry (matches the JWT exp claim). */
-    @Column(name = "expires_at", nullable = false, columnDefinition = "TIMESTAMPTZ")
+    @Column(name = "expires_at", nullable = false)
     private Instant expiresAt;
 
     /** NULL = active. Set on rotation, logout, password change, reuse detection. */
-    @Column(name = "revoked_at", columnDefinition = "TIMESTAMPTZ")
+    @Column(name = "revoked_at")
     private Instant revokedAt;
 
     /** Rotation chain: hash of the token that replaced this one. */

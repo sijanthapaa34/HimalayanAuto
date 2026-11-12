@@ -52,7 +52,7 @@ public class VehicleOwnership extends BaseEntity {
     private Motorcycle motorcycle;
 
     /** Owner (current or historical). */
-    @Column(name = "customer_id", nullable = false, columnDefinition = "UUID")
+    @Column(name = "customer_id", nullable = false)
     private UUID customerId;
 
     /** Denormalized owner name (history survives customer merge/rename). */

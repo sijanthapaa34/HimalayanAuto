@@ -68,11 +68,11 @@ public class Payment extends BaseEntity {
     @Column(name = "instrument_date")
     private LocalDate instrumentDate;
 
-    @Column(name = "cleared_at", columnDefinition = "TIMESTAMPTZ")
+    @Column(name = "cleared_at")
     private Instant clearedAt;
 
     /** Staff who recorded the payment. */
-    @Column(name = "recorded_by", columnDefinition = "UUID")
+    @Column(name = "recorded_by")
     private UUID recordedBy;
 
     @Column(name = "is_reconciled", nullable = false)

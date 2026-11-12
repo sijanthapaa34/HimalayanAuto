@@ -1,6 +1,6 @@
 package com.HimalayanAuto.CFMoto.controller;
 
-import com.HimalayanAuto.CFMoto.common.dto.ApiResponse;
+import com.HimalayanAuto.CFMoto.dto.api.ApiResponse;
 import com.HimalayanAuto.CFMoto.dto.auth.AuthDtos;
 import com.HimalayanAuto.CFMoto.model.identity.UserPrincipal;
 import com.HimalayanAuto.CFMoto.service.AuthService;

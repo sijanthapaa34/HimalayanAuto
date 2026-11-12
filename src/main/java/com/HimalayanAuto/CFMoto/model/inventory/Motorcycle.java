@@ -102,16 +102,16 @@ public class Motorcycle extends BaseEntity {
     private String notes;
 
     /** Set when status transitions to SOLD or DELIVERED. */
-    @Column(name = "customer_id", columnDefinition = "UUID")
+    @Column(name = "customer_id")
     private UUID customerId;
     // NOTE: We store UUID only (no FK constraint to Customer) to allow
     // soft-delete of Customer without breaking Motorcycle history.
     // The relationship is fetched lazily via service layer, not JPA.
 
     /** Set when assigned to a salesperson for tracking. */
-    @Column(name = "salesperson_id", columnDefinition = "UUID")
+    @Column(name = "salesperson_id")
     private UUID salespersonId;
 
-    @Column(name = "delivered_at", columnDefinition = "TIMESTAMPTZ")
+    @Column(name = "delivered_at")
     private Instant deliveredAt;
 }

@@ -1,5 +1,6 @@
 package com.HimalayanAuto.CFMoto.repository.service;
 
+import com.HimalayanAuto.CFMoto.model.service.JobCardPart;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;

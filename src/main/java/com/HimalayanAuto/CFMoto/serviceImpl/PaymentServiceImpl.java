@@ -6,6 +6,7 @@ import com.HimalayanAuto.CFMoto.exception.ResourceNotFoundException;
 import com.HimalayanAuto.CFMoto.mapper.SaleMapper;
 import com.HimalayanAuto.CFMoto.model.common.enums.PaymentStatus;
 import com.HimalayanAuto.CFMoto.model.common.enums.SaleStatus;
+import com.HimalayanAuto.CFMoto.model.identity.UserPrincipal;
 import com.HimalayanAuto.CFMoto.model.sales.Payment;
 import com.HimalayanAuto.CFMoto.model.sales.Sale;
 import com.HimalayanAuto.CFMoto.repository.sales.PaymentRepository;
@@ -21,6 +22,8 @@ import java.time.Instant;
 import java.util.UUID;
 
 import static com.HimalayanAuto.CFMoto.model.common.enums.PaymentMethod.*;
+import static com.HimalayanAuto.CFMoto.model.common.enums.SaleStatus.PAID;
+import static com.HimalayanAuto.CFMoto.model.common.enums.SaleStatus.PARTIAL;
 
 @Slf4j
 @Service
@@ -57,10 +60,10 @@ public class PaymentServiceImpl implements PaymentService {
             // Update sale paid amount
             sale.setPaidAmount(sale.getPaidAmount().add(req.amount()));
             if (sale.getPaidAmount().compareTo(sale.getGrandTotal()) >= 0) {
-                sale.setStatus(com.HimalayanAuto.CFMoto.common.enums.SaleStatus.PAID);
+                sale.setStatus(PAID);
                 sale.setPaidAt(Instant.now());
             } else {
-                sale.setStatus(com.HimalayanAuto.CFMoto.common.enums.SaleStatus.PARTIAL);
+                sale.setStatus(PARTIAL);
             }
             saleRepo.save(sale);
         } else {
@@ -69,7 +72,7 @@ public class PaymentServiceImpl implements PaymentService {
 
         payment = paymentRepo.save(payment);
         log.info("Payment recorded: {} NPR {} via {} for sale {} by {}",
-                payment.getId(), payment.getAmount(), payment.getMethod(), sale.getInvoiceNo(), actor.getEmail());
+                payment.getId(), payment.getAmount(), payment.getMethod(), sale.getInvoiceNo(), actor.getUsername());
         return mapper.toPaymentResponse(payment);
     }
 
@@ -87,13 +90,13 @@ public class PaymentServiceImpl implements PaymentService {
         Sale sale = payment.getSale();
         sale.setPaidAmount(sale.getPaidAmount().add(payment.getAmount()));
         if (sale.getPaidAmount().compareTo(sale.getGrandTotal()) >= 0) {
-            sale.setStatus(SaleStatus.PAID);
+            sale.setStatus(PAID);
             sale.setPaidAt(Instant.now());
         } else {
-            sale.setStatus(SaleStatus.PARTIAL);
+            sale.setStatus(PARTIAL);
         }
         saleRepo.save(sale);
-        log.info("Cheque cleared: {} by {}", paymentId, actor.getEmail());
+        log.info("Cheque cleared: {} by {}", paymentId, actor.getUsername());
         return mapper.toPaymentResponse(payment);
     }
 
@@ -103,7 +106,7 @@ public class PaymentServiceImpl implements PaymentService {
                 .orElseThrow(() -> new ResourceNotFoundException("Payment", paymentId));
         payment.setStatus(PaymentStatus.BOUNCED);
         payment = paymentRepo.save(payment);
-        log.info("Cheque bounced: {} (reason: {}) by {}", paymentId, reason, actor.getEmail());
+        log.info("Cheque bounced: {} (reason: {}) by {}", paymentId, reason, actor.getUsername());
         return mapper.toPaymentResponse(payment);
     }
 }

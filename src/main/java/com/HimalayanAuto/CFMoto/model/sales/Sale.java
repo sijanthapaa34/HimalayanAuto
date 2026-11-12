@@ -41,10 +41,10 @@ public class Sale extends BaseEntity {
     @Column(name = "invoice_no", unique = true, length = 20)
     private String invoiceNo;
 
-    @Column(name = "customer_id", nullable = false, columnDefinition = "UUID")
+    @Column(name = "customer_id", nullable = false)
     private UUID customerId;
 
-    @Column(name = "salesperson_id", nullable = false, columnDefinition = "UUID")
+    @Column(name = "salesperson_id", nullable = false)
     private UUID salespersonId;
 
     /**
@@ -78,13 +78,13 @@ public class Sale extends BaseEntity {
     @Column(name = "paid_amount", nullable = false, precision = 14, scale = 2)
     private BigDecimal paidAmount = BigDecimal.ZERO;
 
-    @Column(name = "invoiced_at", columnDefinition = "TIMESTAMPTZ")
+    @Column(name = "invoiced_at")
     private Instant invoicedAt;
 
-    @Column(name = "paid_at", columnDefinition = "TIMESTAMPTZ")
+    @Column(name = "paid_at")
     private Instant paidAt;
 
-    @Column(name = "cancelled_at", columnDefinition = "TIMESTAMPTZ")
+    @Column(name = "cancelled_at")
     private Instant cancelledAt;
 
     @Column(name = "cancellation_reason", length = 200)
@@ -95,7 +95,7 @@ public class Sale extends BaseEntity {
     private String notes;
 
     // ---- Phase 2: IRD CBMS integration fields (do not populate in MVP) ----
-    @Column(name = "ird_uuid", columnDefinition = "UUID")
+    @Column(name = "ird_uuid")
     private UUID irdUuid;
 
     @Column(name = "cbms_status", length = 20)

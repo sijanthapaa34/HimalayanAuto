@@ -33,13 +33,13 @@ public class Reservation extends BaseEntity {
     @JoinColumn(name = "motorcycle_id", nullable = false)
     private Motorcycle motorcycle;
 
-    @Column(name = "customer_id", nullable = false, columnDefinition = "UUID")
+    @Column(name = "customer_id", nullable = false)
     private UUID customerId;
 
-    @Column(name = "salesperson_id", columnDefinition = "UUID")
+    @Column(name = "salesperson_id")
     private UUID salespersonId;
 
-    @Column(nullable = false, columnDefinition = "TIMESTAMPTZ")
+    @Column(nullable = false)
     private Instant expiresAt;
 
     /** Deposit amount in NPR. Default 0 if no deposit required. */
@@ -57,7 +57,7 @@ public class Reservation extends BaseEntity {
     @Column(nullable = false, length = 20)
     private String status = "ACTIVE";
 
-    @Column(name = "released_at", columnDefinition = "TIMESTAMPTZ")
+    @Column(name = "released_at")
     private Instant releasedAt;
 
     @Column(name = "released_reason", length = 200)

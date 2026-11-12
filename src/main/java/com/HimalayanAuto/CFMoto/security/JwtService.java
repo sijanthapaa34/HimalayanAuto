@@ -1,5 +1,6 @@
 package com.HimalayanAuto.CFMoto.security;
 
+import com.HimalayanAuto.CFMoto.model.identity.UserPrincipal;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;

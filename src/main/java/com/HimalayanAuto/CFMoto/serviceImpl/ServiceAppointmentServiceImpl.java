@@ -5,6 +5,8 @@ import com.HimalayanAuto.CFMoto.exception.ResourceNotFoundException;
 import com.HimalayanAuto.CFMoto.mapper.ServiceMapper;
 import com.HimalayanAuto.CFMoto.model.common.enums.ServiceAppointmentStatus;
 import com.HimalayanAuto.CFMoto.model.crm.Customer;
+import com.HimalayanAuto.CFMoto.model.identity.UserPrincipal;
+import com.HimalayanAuto.CFMoto.model.service.ServiceAppointment;
 import com.HimalayanAuto.CFMoto.repository.crm.CustomerRepository;
 import com.HimalayanAuto.CFMoto.repository.service.ServiceAppointmentRepository;
 import com.HimalayanAuto.CFMoto.service.ServiceAppointmentService;
@@ -41,12 +43,12 @@ public class ServiceAppointmentServiceImpl implements ServiceAppointmentService 
 
         ServiceAppointment appt = new ServiceAppointment();
         appt.setCustomerId(customer.getId());
-        appt.setMotorcycleId(req.motorcycleId());
-        appt.setExternalBikeDetails(req.externalBikeDetails());
+//        appt.setMotorcycleId(req.motorcycleId());
+//        appt.setExternalBikeDetails(req.externalBikeDetails());
         appt.setScheduledAt(req.scheduledAt());
-        appt.setEstimatedDurationMinutes(req.estimatedDurationMinutes() != null ? req.estimatedDurationMinutes() : 60);
-        appt.setServiceType(req.serviceType());
-        appt.setComplaint(req.complaint());
+//        appt.setEstimatedDurationMinutes(req.estimatedDurationMinutes() != null ? req.estimatedDurationMinutes() : 60);
+//        appt.setServiceType(req.serviceType());
+//        appt.setComplaint(req.complaint());
         appt.setStatus(ServiceAppointmentStatus.REQUESTED);
         appt = appointmentRepo.save(appt);
         log.info("Service appointment booked: {} for {}", appt.getId(), customer.getPhone());
@@ -82,8 +84,7 @@ public class ServiceAppointmentServiceImpl implements ServiceAppointmentService 
     @Transactional(readOnly = true)
     public List<ServiceDtos.ServiceAppointmentResponse> listByDateRange(UUID advisorId, ServiceAppointmentStatus status,
                                                                          Instant start, Instant end) {
-        return appointmentRepo.findByDateRange(advisorId,
-                status != null ? status.name() : null, start, end).stream()
+        return appointmentRepo.findByDateRange(advisorId, status, start, end).stream()
                 .map(mapper::toAppointmentResponse).toList();
     }
 }

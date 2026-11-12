@@ -1,6 +1,6 @@
 package com.HimalayanAuto.CFMoto.controller;
 
-import com.HimalayanAuto.CFMoto.common.dto.ApiResponse;
+import com.HimalayanAuto.CFMoto.dto.api.ApiResponse;
 import com.HimalayanAuto.CFMoto.dto.report.ReportDtos;
 import com.HimalayanAuto.CFMoto.service.ReportService;
 import lombok.RequiredArgsConstructor;

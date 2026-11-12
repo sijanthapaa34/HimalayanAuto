@@ -54,11 +54,11 @@ public class SaleItem extends BaseEntity {
     private Sale sale;
 
     /** Set if this line item is a motorcycle unit. */
-    @Column(name = "motorcycle_id", columnDefinition = "UUID")
+    @Column(name = "motorcycle_id")
     private UUID motorcycleId;
 
     /** Set if this line item is an accessory or spare part. */
-    @Column(name = "inventory_item_id", columnDefinition = "UUID")
+    @Column(name = "inventory_item_id")
     private UUID inventoryItemId;
 
     /** Convenience link to InventoryItem (nullable; for JPA queries). */
@@ -90,6 +90,6 @@ public class SaleItem extends BaseEntity {
     private BigDecimal lineTotal;
 
     /** Staff who added this line (for salesperson attribution on mixed sales). */
-    @Column(name = "added_by", columnDefinition = "UUID")
+    @Column(name = "added_by")
     private UUID addedBy;
 }

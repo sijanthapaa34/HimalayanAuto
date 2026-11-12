@@ -13,6 +13,7 @@ import com.HimalayanAuto.CFMoto.repository.identity.RoleRepository;
 import com.HimalayanAuto.CFMoto.repository.identity.UserRepository;
 import com.HimalayanAuto.CFMoto.security.PasswordPolicy;
 import com.HimalayanAuto.CFMoto.service.UserManagementService;
+import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -33,8 +34,12 @@ import java.util.stream.Collectors;
  *
  * Authorization model (roles = RoleSlug: OWNER, MANAGER, SALESPERSON,
  * SERVICEPERSON; fine-grained checks stay in method security):
- *  - an actor may only GRANT roles the actor holds themselves
- *    (you cannot create an OWNER unless you are an OWNER)
+ *  - an actor holding OWNER may grant ANY role; any other actor may only
+ *    GRANT roles the actor holds themselves (you cannot create an OWNER
+ *    unless you are an OWNER). CHANGED (bootstrap round): previously even
+ *    an OWNER could only grant roles they held, which made an OWNER who
+ *    holds only the OWNER role — e.g. the bootstrap admin — unable to
+ *    create any other staff, although /api/users/** is OWNER-only anyway.
  *  - modifying or deactivating a user who holds OWNER requires the actor
  *    to be an OWNER
  *  - the dealership must always keep at least one ACTIVE owner — the last
@@ -60,7 +65,7 @@ public class UserManagementServiceImpl implements UserManagementService {
     private final PasswordPolicy passwordPolicy;
     private final AuthAuditLogger audit;
 
-    private final jakarta.persistence.EntityManager em;
+    private final EntityManager em;
 
     // ---------------------------------------------------------------- create
 
@@ -74,7 +79,10 @@ public class UserManagementServiceImpl implements UserManagementService {
         passwordPolicy.validate(req.password(), email);
 
         User actorEntity = requireActor(actor);
-        Set<Role> roles = resolveRoles(req.roleIds());
+        Set<Role> roles = resolveRoles(req.roleIds() == null
+                ? Set.of()
+                : new HashSet<>(req.roleIds())
+        );
         assertActorMayGrant(actorEntity, roles);
 
         User user = new User();
@@ -127,6 +135,7 @@ public class UserManagementServiceImpl implements UserManagementService {
         User user = findActive(id);
 
         boolean isSelf = user.getId().equals(actor.getId());
+        boolean wasActive = Boolean.TRUE.equals(user.getIsActive()); // ADDED (bootstrap round)
 
         // Only an OWNER may modify a user who holds OWNER (escalation guard).
         if (!isSelf && user.hasRole(RoleSlug.OWNER) && !actorEntity.hasRole(RoleSlug.OWNER)) {
@@ -145,6 +154,9 @@ public class UserManagementServiceImpl implements UserManagementService {
         if (req.isActive() != null) {
             user.setIsActive(req.isActive());
         }
+        // ADDED (bootstrap round): deactivating through update() must behave
+        // like deactivate() — the target loses live sessions.
+        boolean deactivating = wasActive && Boolean.FALSE.equals(req.isActive());
 
         // Self role change — blocked (cannot grant yourself OWNER, cannot
         // lock yourself out of admin capabilities by accident or malice).
@@ -154,7 +166,10 @@ public class UserManagementServiceImpl implements UserManagementService {
         }
 
         if (req.roleIds() != null) {
-            Set<Role> requested = resolveRoles(req.roleIds());
+            Set<Role> requested = resolveRoles(req.roleIds() == null
+                    ? Set.of()
+                    : new HashSet<>(req.roleIds())
+            );
             assertActorMayGrant(actorEntity, requested);
 
             // Last-active-OWNER protection: demoting the final owner is denied.
@@ -170,12 +185,16 @@ public class UserManagementServiceImpl implements UserManagementService {
 
             // Role changes revoke live sessions so new roles apply on the
             // target's next request (and demotions bite immediately).
-            revokeTargetSessions(user.getId());
+            revokeTargetSessions(user); // CHANGED (bootstrap round): pass the entity
 
             audit.userEvent(actor.getId(), "user.update", user.getId(),
                     (roleChangeMakesOwner ? "Granted OWNER; " : "") + "roles changed", null, null);
         } else {
-            audit.userEvent(actor.getId(), "user.update", user.getId(), "Profile updated", null, null);
+            if (deactivating) {
+                revokeTargetSessions(user);
+            }
+            audit.userEvent(actor.getId(), "user.update", user.getId(),
+                    (deactivating ? "Deactivated via update; " : "") + "Profile updated", null, null);
         }
 
         user = userRepo.save(user);
@@ -210,7 +229,7 @@ public class UserManagementServiceImpl implements UserManagementService {
         userRepo.save(user);
 
         // Kill live sessions of the deactivated account immediately.
-        revokeTargetSessions(user.getId());
+        revokeTargetSessions(user); // CHANGED (bootstrap round): pass the entity
 
         log.info("User deactivated: {} by {}", user.getEmail(), actor.getUsername());
         audit.userEvent(actor.getId(), "user.deactivate", user.getId(),
@@ -245,8 +264,22 @@ public class UserManagementServiceImpl implements UserManagementService {
         return roles;
     }
 
-    /** Privilege-escalation guard: you can only grant roles you hold yourself. */
+    /**
+     * Privilege-escalation guard.
+     *
+     * CHANGED (bootstrap round): an actor holding OWNER may grant ANY role.
+     * /api/users/** is OWNER-only at the route level (SecurityConfig), so
+     * without this bypass an OWNER who holds only the OWNER role — e.g. the
+     * freshly bootstrapped admin — could not create any MANAGER /
+     * SALESPERSON / SERVICEPERSON staff at all. Non-OWNER actors (possible
+     * only if method security later opens these endpoints to them) still may
+     * only grant roles they hold themselves, and the OWNER-target guards in
+     * update()/deactivate() remain in force.
+     */
     private void assertActorMayGrant(User actorEntity, Set<Role> requested) {
+        if (actorEntity.hasRole(RoleSlug.OWNER)) {
+            return;
+        }
         Set<RoleSlug> actorSlugs = actorEntity.getRoles().stream()
                 .map(Role::getSlug).collect(Collectors.toSet());
         for (Role r : requested) {
@@ -262,18 +295,29 @@ public class UserManagementServiceImpl implements UserManagementService {
     private long countActiveOwners() {
         return em.createQuery(
                         "SELECT COUNT(u) FROM User u JOIN u.roles r " +
-                        "WHERE r.slug = :slug AND u.deletedAt IS NULL AND u.isActive = true",
+                                "WHERE r.slug = :slug AND u.deletedAt IS NULL AND u.isActive = true",
                         Long.class)
                 .setParameter("slug", RoleSlug.OWNER)
                 .getSingleResult();
     }
 
-    private void revokeTargetSessions(UUID userId) {
-        refreshTokenRepo.revokeAllByUserId(userId, Instant.now());
-        em.createQuery("UPDATE User u SET u.tokensRevokedAt = :now WHERE u.id = :id")
-                .setParameter("now", Instant.now())
-                .setParameter("id", userId)
-                .executeUpdate();
+    /**
+     * Kills every live session of the target: refresh tokens are revoked in
+     * the repository and the user's tokensRevokedAt stamp is set so the JWT
+     * filter rejects access tokens issued before it.
+     *
+     * CHANGED (bootstrap round): tokensRevokedAt is now set on the managed
+     * entity instead of a bulk JPQL UPDATE. A bulk update bypasses the
+     * persistence context, and the flush of the managed User later in the
+     * same transaction (userRepo.save + commit-time dirty check) rewrote the
+     * row from the stale in-memory snapshot — silently UNDOING the
+     * revocation (tokens_revoked_at back to NULL). Writing the field through
+     * the entity is flush-safe with or without @DynamicUpdate.
+     */
+    private void revokeTargetSessions(User user) {
+        Instant now = Instant.now();
+        user.setTokensRevokedAt(now);
+        refreshTokenRepo.revokeAllByUserId(user.getId(), now);
     }
 
     private String normalizeEmail(String email) {

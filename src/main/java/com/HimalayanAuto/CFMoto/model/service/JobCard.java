@@ -84,7 +84,7 @@ public class JobCard extends BaseEntity {
     private String jobCardNo;
 
     /** Owning customer. Always set — walk-ins are registered as Customer first. */
-    @Column(name = "customer_id", nullable = false, columnDefinition = "UUID")
+    @Column(name = "customer_id", nullable = false)
     private UUID customerId;
 
     /** Denormalized customer name (printed job sheet survives customer edits). */
@@ -96,7 +96,7 @@ public class JobCard extends BaseEntity {
     private String customerPhone;
 
     /** Set if the bike is a tracked unit in motorcycles (bought/serviced here). */
-    @Column(name = "motorcycle_id", columnDefinition = "UUID")
+    @Column(name = "motorcycle_id")
     private UUID motorcycleId;
 
     // ---- Bike snapshot (ALWAYS filled; required for walk-in bikes not in inventory) ----
@@ -120,8 +120,13 @@ public class JobCard extends BaseEntity {
     private String bikeEngineNo;
 
     /** Service appointment this job card was converted from (NULL for walk-ins). */
-    @Column(name = "appointment_id", columnDefinition = "UUID")
+    @Column(name = "appointment_id")
     private UUID appointmentId;
+    /**
+     * Service advisor who created the job card.
+     */
+    @Column(name = "service_advisor_id")
+    private UUID serviceAdvisorId;
 
     /** Odometer reading at drop-off (km). */
     @Column(name = "odometer_km")
@@ -134,7 +139,7 @@ public class JobCard extends BaseEntity {
     // ---- Technician assignment ----
 
     /** Assigned technician = User with role SERVICEPERSON. */
-    @Column(name = "technician_id", columnDefinition = "UUID")
+    @Column(name = "technician_id")
     private UUID technicianId;
 
     /** Denormalized technician name for the printed job sheet. */
@@ -142,7 +147,7 @@ public class JobCard extends BaseEntity {
     private String technicianName;
 
     /** When the card was assigned to the technician. */
-    @Column(name = "assigned_at", columnDefinition = "TIMESTAMPTZ")
+    @Column(name = "assigned_at")
     private Instant assignedAt;
 
     // ---- Complaints / diagnosis / work ----
@@ -152,7 +157,7 @@ public class JobCard extends BaseEntity {
      * ["Engine rattles above 5000 rpm","Front brake lever feels spongy"].
      */
     @JdbcTypeCode(SqlTypes.JSON)
-    @Column(name = "complaints", columnDefinition = "jsonb")
+    @Column(name = "complaints")
     private String complaints;
 
     /** Technician's findings after diagnosis (shown to customer with the estimate). */
@@ -164,7 +169,7 @@ public class JobCard extends BaseEntity {
      * ["Replaced front brake pads","Adjusted chain slack","Oil + filter change"].
      */
     @JdbcTypeCode(SqlTypes.JSON)
-    @Column(name = "work_performed", columnDefinition = "jsonb")
+    @Column(name = "work_performed")
     private String workPerformed;
 
     /** Labor line description on the job sheet: 'Periodic service (labor)'. */
@@ -203,14 +208,14 @@ public class JobCard extends BaseEntity {
     @Column(nullable = false, length = 30)
     private JobCardStatus status = JobCardStatus.CREATED;
 
-    @Column(name = "completed_at", columnDefinition = "TIMESTAMPTZ")
+    @Column(name = "completed_at")
     private Instant completedAt;
 
-    @Column(name = "delivered_at", columnDefinition = "TIMESTAMPTZ")
+    @Column(name = "delivered_at")
     private Instant deliveredAt;
 
     /** Set when the invoice for this job is generated (Sale with labor + billable parts). */
-    @Column(name = "sale_id", columnDefinition = "UUID")
+    @Column(name = "sale_id")
     private UUID saleId;
 
     /** Internal notes (warranty claim reference, insurance details, etc.). */

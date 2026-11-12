@@ -54,7 +54,7 @@ public class JobCardPart extends BaseEntity {
     private JobCard jobCard;
 
     /** Consumed item from inventory. NULL for externally sourced parts (rare). */
-    @Column(name = "inventory_item_id", columnDefinition = "UUID")
+    @Column(name = "inventory_item_id")
     private UUID inventoryItemId;
 
     /** Convenience link to InventoryItem (nullable; for JPA queries). */
@@ -96,6 +96,6 @@ public class JobCardPart extends BaseEntity {
     private Boolean isWarrantyPart = false;
 
     /** Staff who added this line (accountability). */
-    @Column(name = "added_by", columnDefinition = "UUID")
+    @Column(name = "added_by")
     private UUID addedBy;
 }

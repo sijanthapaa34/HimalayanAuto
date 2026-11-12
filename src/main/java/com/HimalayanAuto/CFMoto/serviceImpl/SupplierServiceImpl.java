@@ -3,6 +3,7 @@ package com.HimalayanAuto.CFMoto.serviceImpl;
 import com.HimalayanAuto.CFMoto.dto.purchasing.PurchasingDtos;
 import com.HimalayanAuto.CFMoto.exception.ResourceNotFoundException;
 import com.HimalayanAuto.CFMoto.mapper.PurchasingMapper;
+import com.HimalayanAuto.CFMoto.model.identity.UserPrincipal;
 import com.HimalayanAuto.CFMoto.model.purchasing.Supplier;
 import com.HimalayanAuto.CFMoto.repository.purchasing.SupplierRepository;
 import com.HimalayanAuto.CFMoto.service.SupplierService;
@@ -37,7 +38,7 @@ public class SupplierServiceImpl implements SupplierService {
         supplier.setNotes(req.notes());
         supplier.setIsActive(true);
         supplier = supplierRepo.save(supplier);
-        log.info("Supplier created: {} by {}", supplier.getName(), actor.getEmail());
+        log.info("Supplier created: {} by {}", supplier.getName(), actor.getUsername());
         return mapper.toSupplierResponse(supplier);
     }
 

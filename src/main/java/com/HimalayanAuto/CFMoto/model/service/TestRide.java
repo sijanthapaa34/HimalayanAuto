@@ -35,21 +35,21 @@ import java.util.UUID;
 @Setter
 public class TestRide extends BaseEntity {
 
-    @Column(name = "customer_id", nullable = false, columnDefinition = "UUID")
+    @Column(name = "customer_id", nullable = false)
     private UUID customerId;
 
     /** The DEMO motorcycle used for the ride (not the unit the customer may buy). */
-    @Column(name = "motorcycle_id", nullable = false, columnDefinition = "UUID")
+    @Column(name = "motorcycle_id", nullable = false)
     private UUID motorcycleId;
 
     /** Optional: which variant the customer is considering buying. */
-    @Column(name = "interested_variant_id", columnDefinition = "UUID")
+    @Column(name = "interested_variant_id")
     private UUID interestedVariantId;
 
-    @Column(name = "salesperson_id", columnDefinition = "UUID")
+    @Column(name = "salesperson_id")
     private UUID salespersonId;
 
-    @Column(name = "scheduled_at", nullable = false, columnDefinition = "TIMESTAMPTZ")
+    @Column(name = "scheduled_at", nullable = false)
     private Instant scheduledAt;
 
     @Column(name = "duration_minutes")
@@ -75,10 +75,10 @@ public class TestRide extends BaseEntity {
     @Column(name = "customer_rating")
     private Integer customerRating;
 
-    @Column(name = "completed_at", columnDefinition = "TIMESTAMPTZ")
+    @Column(name = "completed_at")
     private Instant completedAt;
 
-    @Column(name = "cancelled_at", columnDefinition = "TIMESTAMPTZ")
+    @Column(name = "cancelled_at")
     private Instant cancelledAt;
 
     @Column(name = "cancellation_reason", length = 200)

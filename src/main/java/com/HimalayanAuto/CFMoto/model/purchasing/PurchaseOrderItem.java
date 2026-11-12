@@ -44,7 +44,7 @@ public class PurchaseOrderItem extends BaseEntity {
     private Boolean isMotorcycle = false;
 
     /** For motorcycle orders: which variant. For parts: denormalized name. */
-    @Column(name = "variant_id", columnDefinition = "UUID")
+    @Column(name = "variant_id")
     private java.util.UUID variantId;
 
     /** Display name (denormalized for PO history). */

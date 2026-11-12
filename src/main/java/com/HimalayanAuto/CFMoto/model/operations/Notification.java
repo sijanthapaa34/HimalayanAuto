@@ -65,7 +65,7 @@ public class Notification extends BaseEntity {
     private String targetRoleSlug = "ALL";
 
     /** Specific recipient (overrides role routing when set). */
-    @Column(name = "user_id", columnDefinition = "UUID")
+    @Column(name = "user_id")
     private UUID userId;
 
     /** Screen to open on click: 'JobCard', 'Inquiry', 'InventoryItem', ... */
@@ -73,13 +73,13 @@ public class Notification extends BaseEntity {
     private String entityType;
 
     /** ID of the entity behind the notification (click-through target). */
-    @Column(name = "entity_id", columnDefinition = "UUID")
+    @Column(name = "entity_id")
     private UUID entityId;
 
     @Column(name = "is_read", nullable = false)
     private Boolean isRead = false;
 
     /** Set when any recipient with this routing target marks it read (shared state per row). */
-    @Column(name = "read_at", columnDefinition = "TIMESTAMPTZ")
+    @Column(name = "read_at")
     private Instant readAt;
 }

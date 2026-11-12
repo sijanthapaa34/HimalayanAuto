@@ -65,6 +65,6 @@ public class Setting extends BaseEntity {
     private String description;
 
     /** Last staff member who changed this value. */
-    @Column(name = "updated_by", columnDefinition = "UUID")
+    @Column(name = "updated_by")
     private UUID updatedBy;
 }

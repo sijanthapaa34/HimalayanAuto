@@ -1,12 +1,13 @@
 package com.HimalayanAuto.CFMoto.controller;
 
-import com.HimalayanAuto.CFMoto.common.dto.ApiResponse;
-import com.HimalayanAuto.CFMoto.common.enums.InventoryItemType;
+
+import com.HimalayanAuto.CFMoto.dto.api.ApiResponse;
 import com.HimalayanAuto.CFMoto.dto.inquiry.InquiryDtos;
 import com.HimalayanAuto.CFMoto.dto.misc.MiscDtos;
 import com.HimalayanAuto.CFMoto.dto.motorcycle.MotorcycleDtos;
 import com.HimalayanAuto.CFMoto.dto.inventory.InventoryDtos;
 import com.HimalayanAuto.CFMoto.dto.service.ServiceDtos;
+import com.HimalayanAuto.CFMoto.model.common.enums.InventoryItemType;
 import com.HimalayanAuto.CFMoto.service.AdvancedService;
 import com.HimalayanAuto.CFMoto.service.CmsService;
 import com.HimalayanAuto.CFMoto.service.InquiryService;

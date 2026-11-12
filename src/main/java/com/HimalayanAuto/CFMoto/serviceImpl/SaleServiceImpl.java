@@ -8,6 +8,7 @@ import com.HimalayanAuto.CFMoto.exception.ResourceNotFoundException;
 import com.HimalayanAuto.CFMoto.mapper.SaleMapper;
 import com.HimalayanAuto.CFMoto.model.common.enums.SaleStatus;
 import com.HimalayanAuto.CFMoto.model.common.enums.StockMovementType;
+import com.HimalayanAuto.CFMoto.model.identity.UserPrincipal;
 import com.HimalayanAuto.CFMoto.model.sales.Sale;
 import com.HimalayanAuto.CFMoto.model.sales.SaleItem;
 import com.HimalayanAuto.CFMoto.repository.sales.SaleItemRepository;
@@ -53,7 +54,7 @@ public class SaleServiceImpl implements SaleService {
         }
         recalculate(sale);
         sale = saleRepo.save(sale);
-        log.info("Sale created: {} by {}", sale.getInvoiceNo(), actor.getEmail());
+        log.info("Sale created: {} by {}", sale.getInvoiceNo(), actor.getUsername());
         return mapper.toResponse(sale);
     }
 
@@ -122,7 +123,7 @@ public class SaleServiceImpl implements SaleService {
         sale.setInvoicedAt(Instant.now());
         sale = saleRepo.save(sale);
         // TODO: DailyActivityLog entry
-        log.info("Sale finalized: {} by {}", sale.getInvoiceNo(), actor.getEmail());
+        log.info("Sale finalized: {} by {}", sale.getInvoiceNo(), actor.getUsername());
         return mapper.toResponse(sale);
     }
 
@@ -133,7 +134,7 @@ public class SaleServiceImpl implements SaleService {
         // TODO: Create credit note — separate document referencing this sale
         sale.setStatus(SaleStatus.REFUNDED);
         sale = saleRepo.save(sale);
-        log.info("Sale {} refunded by {} (reason: {})", sale.getInvoiceNo(), actor.getEmail(), req.reason());
+        log.info("Sale {} refunded by {} (reason: {})", sale.getInvoiceNo(), actor.getUsername(), req.reason());
         return mapper.toResponse(sale);
     }
 

@@ -1,12 +1,7 @@
 package com.HimalayanAuto.CFMoto.controller;
 
-import com.HimalayanAuto.CFMoto.common.dto.ApiResponse;
-import com.HimalayanAuto.CFMoto.common.dto.PagedResponse;
-import com.HimalayanAuto.CFMoto.common.enums.JobCardStatus;
-import com.HimalayanAuto.CFMoto.common.enums.ServiceAppointmentStatus;
+import com.HimalayanAuto.CFMoto.dto.api.ApiResponse;
 import com.HimalayanAuto.CFMoto.dto.report.ReportDtos;
-import com.HimalayanAuto.CFMoto.dto.service.ServiceDtos;
-import com.HimalayanAuto.CFMoto.model.identity.UserPrincipal;
 import com.HimalayanAuto.CFMoto.service.JobCardService;
 import com.HimalayanAuto.CFMoto.service.ReportService;
 import com.HimalayanAuto.CFMoto.service.ServiceAppointmentService;
@@ -33,20 +28,20 @@ import java.util.Map;
 public class ServiceController {
 
     private final ServiceAppointmentService appointmentService;
-    private final JobCardService jobCardService;
+//    private final JobCardService jobCardService;
     private final ReportService reportService;
 
     /** GET /api/service/dashboard — service module dashboard. */
-    @GetMapping("/dashboard")
-    public ResponseEntity<ApiResponse<Map<String, Object>>> dashboard() {
-        Instant todayStart = java.time.LocalDate.now()
-                .atStartOfDay(java.time.ZoneOffset.UTC).toInstant();
-        Instant tomorrowStart = todayStart.plusSeconds(86400);
-        return ResponseEntity.ok(ApiResponse.ok(Map.of(
-            "appointmentsToday", appointmentService.listByDateRange(null, null, todayStart, tomorrowStart).size(),
-            "activeJobCards", jobCardService.list(null, null, null, 0, 1000).getTotalElements()
-        )));
-    }
+//    @GetMapping("/dashboard")
+//    public ResponseEntity<ApiResponse<Map<String, Object>>> dashboard() {
+//        Instant todayStart = java.time.LocalDate.now()
+//                .atStartOfDay(java.time.ZoneOffset.UTC).toInstant();
+//        Instant tomorrowStart = todayStart.plusSeconds(86400);
+//        return ResponseEntity.ok(ApiResponse.ok(Map.of(
+//            "appointmentsToday", appointmentService.listByDateRange(null, null, todayStart, tomorrowStart).size(),
+//            "activeJobCards", jobCardService.list(null, null, null, 0, 1000).getTotalElements()
+//        )));
+//    }
 
     /** GET /api/service/performance?start=&end= — service performance report. */
     @GetMapping("/performance")

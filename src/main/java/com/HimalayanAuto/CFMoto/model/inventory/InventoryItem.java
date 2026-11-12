@@ -62,14 +62,13 @@ import java.math.BigDecimal;
  */
 @Entity
 @Table(name = "inventory_items", uniqueConstraints = {
-    @UniqueConstraint(name = "uk_inv_items_sku", columnNames = "sku"),
-    @UniqueConstraint(name = "uk_inv_items_barcode", columnNames = "barcode")
+        @UniqueConstraint(name = "uk_inv_items_sku", columnNames = "sku"),
+        @UniqueConstraint(name = "uk_inv_items_barcode", columnNames = "barcode")
 })
 @Getter
 @Setter
 public class InventoryItem extends BaseEntity {
 
-    /** SPARE_PART or ACCESSORY. */
     @Enumerated(EnumType.STRING)
     @Column(name = "item_type", nullable = false, length = 15)
     private InventoryItemType itemType;
@@ -78,67 +77,45 @@ public class InventoryItem extends BaseEntity {
     @JoinColumn(name = "category_id")
     private InventoryItemCategory category;
 
-    /** Unique SKU: 'CFM-450MT-BRAKE-PAD-FRONT', 'HELMET-LS2-FF800-BLK-L'. */
     @Column(nullable = false, unique = true, length = 48)
     private String sku;
 
-    /** Barcode (EAN/UPC) for Phase 3 barcode scanning. Nullable. */
     @Column(unique = true, length = 48)
     private String barcode;
 
     @Column(nullable = false, length = 200)
     private String name;
 
-    /** Manufacturer brand: 'Brembo', 'LS2', 'Alpinestars', 'CFMoto OEM'. */
     @Column(length = 60)
     private String brand;
 
-    /** Model/part number from manufacturer: 'Brembo 07BB012', 'LS2 FF800'. */
     @Column(name = "manufacturer_part_no", length = 60)
     private String manufacturerPartNo;
 
-    /**
-     * REAL cost from supplier. Staff-entered on goods receipt.
-     * NEVER expose via public API. Audit-logged on change.
-     */
     @Column(name = "cost_price", nullable = false, precision = 14, scale = 2)
     private BigDecimal costPrice;
 
-    /**
-     * Retail selling price. Editable by staff + admin.
-     * This is the LIST price; per-sale discounts may reduce it.
-     */
     @Column(name = "selling_price", nullable = false, precision = 14, scale = 2)
     private BigDecimal sellingPrice;
 
-    /**
-     * Floor price. Per-sale discounts cannot push below this.
-     * Set by MANAGER/OWNER. Default = cost_price (no below-cost selling).
-     */
     @Column(name = "min_price", precision = 14, scale = 2)
     private BigDecimal minPrice;
 
-    /** Current quantity in store. DERIVED from stock_movements. */
     @Column(name = "qty_on_hand", nullable = false)
     private Integer qtyOnHand = 0;
 
-    /** Reorder threshold. */
     @Column(name = "min_stock", nullable = false)
     private Integer minStock = 0;
 
-    /** Optimal ceiling. */
     @Column(name = "max_stock")
     private Integer maxStock;
 
-    /** Physical location: 'A-12-3' (shelf/rack/bin). */
     @Column(length = 40)
     private String location;
 
-    /** Secondary location for transfers. */
     @Column(name = "secondary_location", length = 40)
     private String secondaryLocation;
 
-    /** Warranty in months (for accessories + some parts). */
     @Column(name = "warranty_months")
     private Integer warrantyMonths;
 
@@ -151,23 +128,10 @@ public class InventoryItem extends BaseEntity {
     @Column(name = "is_published", nullable = false)
     private Boolean isPublished = true;
 
-    /**
-     * Type-specific attributes as JSONB.
-     *
-     * For ACCESSORIES:
-     *   {"size": "L", "color": "Black", "gender": "M", "material": "Leather"}
-     *
-     * For SPARE_PARTS:
-     *   {"oem": true, "weight_g": 250, "material": "Ceramic"}
-     *
-     * Compatible motorcycle models are NOT stored here — they are in the
-     * separate inventory_item_compatibilities join table for query efficiency.
-     */
     @JdbcTypeCode(SqlTypes.JSON)
-    @Column(columnDefinition = "jsonb")
+    @Column(columnDefinition = "json")
     private String attributes;
 
-    /** Default supplier for reorder suggestions. */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "default_supplier_id")
     private Supplier defaultSupplier;

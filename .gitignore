@@ -44,7 +44,6 @@ Thumbs.db
 
 ### Ignore configuration files (optional) ###
 # If you have sensitive data in application.properties or .env
-src/main/resources/application.properties
 src/main/resources/service-account.json
 src/main/resources/firebase-service-account.json
 src/main/resources/application.yml
@@ -55,4 +54,3 @@ src/main/resources/application.yml
 
 ### Allow .gitignore itself ###
 !.gitignore
-.DS_Store

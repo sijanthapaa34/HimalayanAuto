@@ -28,6 +28,9 @@ public interface UserMapper {
     @Mapping(target = "roles", expression = "java(extractRoleSlugs(user.getRoles()))")
     MiscDtos.UserManagementResponse toManagementResponse(User user);
 
+    @Mapping(target = "roles", expression = "java(extractRoleSlugs(user.getRoles()))")
+    MiscDtos.UserManagementResponseSummary toManagementResponseSummary(User user);
+
     @Mapping(
             target = "permissions",
             expression = "java(extractPermissionCodes(role.getPermissions()))"

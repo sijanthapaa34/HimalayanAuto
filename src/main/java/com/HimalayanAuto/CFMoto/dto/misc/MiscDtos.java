@@ -83,6 +83,14 @@ public record MiscDtos() {
             String userName
     ) {}
 
+    //summary for the list of users for management.
+    public record UserManagementResponseSummary(
+            UUID id,
+            String fullName,
+            Boolean isActive
+    ) {}
+
+    //elaborated version of user details used for specific users.
     public record UserManagementResponse(
             UUID id,
             String email,

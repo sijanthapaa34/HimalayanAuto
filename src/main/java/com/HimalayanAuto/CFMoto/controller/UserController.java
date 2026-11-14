@@ -26,13 +26,12 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/users")
 @RequiredArgsConstructor
-@PreAuthorize("hasRole('OWNER')")
 public class UserController {
 
     private final UserManagementService userManagementService;
 
     @GetMapping
-    public ResponseEntity<ApiResponse<List<MiscDtos.UserManagementResponse>>> list() {
+    public ResponseEntity<ApiResponse<List<MiscDtos.UserManagementResponseSummary>>> list() {
         return ResponseEntity.ok(ApiResponse.ok(userManagementService.list()));
     }
 

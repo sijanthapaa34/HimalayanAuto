@@ -31,6 +31,7 @@ public class ApiResponse<T> {
     @NoArgsConstructor
     @AllArgsConstructor
     public static class ErrorDetail {
+        private int status;
         private String code;
         private String message;
         private String field;
@@ -60,18 +61,18 @@ public class ApiResponse<T> {
                 .build();
     }
 
-    public static <T> ApiResponse<T> error(String code, String message) {
+    public static <T> ApiResponse<T> error(int status, String code, String message) {
         return ApiResponse.<T>builder()
                 .success(false)
-                .error(ErrorDetail.builder().code(code).message(message).build())
+                .error(ErrorDetail.builder().status(status).code(code).message(message).build())
                 .timestamp(Instant.now())
                 .build();
     }
 
-    public static <T> ApiResponse<T> error(String code, String message, String field) {
+    public static <T> ApiResponse<T> error(int status, String code, String message, String field) {
         return ApiResponse.<T>builder()
                 .success(false)
-                .error(ErrorDetail.builder().code(code).message(message).field(field).build())
+                .error(ErrorDetail.builder().status(status).code(code).message(message).field(field).build())
                 .timestamp(Instant.now())
                 .build();
     }

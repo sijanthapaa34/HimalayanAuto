@@ -46,6 +46,12 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.FORBIDDEN, "EMAIL_DUPLICATE", ex.getMessage());
     }
 
+    @ExceptionHandler(ActorNotFoundException.class)
+    public ResponseEntity<ApiResponse<Void>> handleActorNotFound(ActorNotFoundException ex, WebRequest req) {
+        log.warn("Actor not found: {}",ex.getMessage());
+        return build(HttpStatus.NOT_FOUND, "ACTOR_NOT_FOUND", ex.getMessage());
+    }
+
     //added the too_many_reqeust as a if condition to handle loginratelimiter as it throws business exception
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<ApiResponse<Void>> handleBusiness(BusinessException ex) {

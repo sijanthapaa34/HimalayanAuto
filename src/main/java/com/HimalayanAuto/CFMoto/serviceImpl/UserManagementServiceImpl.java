@@ -3,6 +3,7 @@ package com.HimalayanAuto.CFMoto.serviceImpl;
 import com.HimalayanAuto.CFMoto.dto.misc.MiscDtos;
 import com.HimalayanAuto.CFMoto.exception.BusinessException;
 import com.HimalayanAuto.CFMoto.exception.ResourceNotFoundException;
+import com.HimalayanAuto.CFMoto.exception.UserNotActiveException;
 import com.HimalayanAuto.CFMoto.mapper.UserMapper;
 import com.HimalayanAuto.CFMoto.model.common.enums.RoleSlug;
 import com.HimalayanAuto.CFMoto.model.identity.Role;
@@ -241,7 +242,7 @@ public class UserManagementServiceImpl implements UserManagementService {
     private User findActive(UUID id) {
         return userRepo.findById(id)
                 .filter(u -> u.getDeletedAt() == null)
-                .orElseThrow(() -> new ResourceNotFoundException("User", id));
+                .orElseThrow(() -> new UserNotActiveException("User not active with id "+ id));
     }
 
     private User requireActor(UserPrincipal actor) {

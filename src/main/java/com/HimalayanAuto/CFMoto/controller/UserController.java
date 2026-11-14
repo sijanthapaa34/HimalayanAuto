@@ -42,6 +42,7 @@ public class UserController {
         return ResponseEntity.ok(ApiResponse.ok(userManagementService.listRoles()));
     }
 
+    //fixed error thrown from resource not found to user not active
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<MiscDtos.UserManagementResponse>> getById(@PathVariable UUID id) {
         return ResponseEntity.ok(ApiResponse.ok(userManagementService.getById(id)));

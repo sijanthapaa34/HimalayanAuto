@@ -125,67 +125,42 @@ public class UserManagementServiceImpl implements UserManagementService {
     // ---------------------------------------------------------------- update
 
     @Override
+    @Transactional
     public MiscDtos.UserManagementResponse update(UUID id, MiscDtos.UpdateUserRequest req, UserPrincipal actor) {
         User actorEntity = requireActor(actor);
         User user = findActive(id);
-
         boolean isSelf = user.getId().equals(actor.getId());
-        boolean wasActive = Boolean.TRUE.equals(user.getIsActive()); // ADDED (bootstrap round)
 
         // Only an OWNER may modify a user who holds OWNER (escalation guard).
-        if (!isSelf && user.hasRole(RoleSlug.OWNER) && !actorEntity.hasRole(RoleSlug.OWNER)) {
+        if (user.hasRole(RoleSlug.OWNER) && !actorEntity.hasRole(RoleSlug.OWNER)) {
             throw new BusinessException("OWNER_TARGET_REQUIRES_OWNER",
                     "Only an OWNER can modify a user holding the OWNER role");
         }
 
-        // Self-deactivation bypass via update() — blocked.
-        if (isSelf && Boolean.FALSE.equals(req.isActive())) {
-            throw new BusinessException("CANNOT_DEACTIVATE_SELF",
-                    "You cannot deactivate your own account. Ask another OWNER/MANAGER.");
-        }
-
-        // Self role change — blocked (cannot grant yourself OWNER, cannot
-        // lock yourself out of admin capabilities by accident or malice).
-        if (req.roleIds() != null && isSelf) {
+        // Self role change blocked (no self-escalation, no accidental lockout).
+        if (isSelf && req.roleIds() != null) {
             throw new BusinessException("CANNOT_CHANGE_OWN_ROLES",
                     "Roles cannot be changed on your own account. Ask another admin.");
         }
 
-        Set<Role> requested= null;
+        Set<Role> requested = null;
         if (req.roleIds() != null) {
-            requested = resolveRoles(new HashSet<>(req.roleIds())
-            );
+            requested = resolveRoles(new HashSet<>(req.roleIds()));
             assertActorMayGrant(actorEntity, requested);
-
-            // Last-active-OWNER protection: demoting the final owner is denied.
-            if (user.hasRole(RoleSlug.OWNER)
-                    && requested.stream().noneMatch(r -> r.getSlug() == RoleSlug.OWNER)
-                    && countActiveOwners() <= 1) {
-                throw new BusinessException("LAST_OWNER",
-                        "Cannot remove the OWNER role from the last active owner");
-            }
         }
-
-        // ADDED (bootstrap round): deactivating through update() must behave
-        // like deactivate() — the target loses live sessions.
-        boolean deactivating = wasActive && Boolean.FALSE.equals(req.isActive());
 
         if (req.fullName() != null) user.setFullName(req.fullName());
         if (req.phone() != null)    user.setPhone(req.phone());
-        if (req.isActive() != null) user.setIsActive(req.isActive());
-        if (requested != null)       user.setRoles(requested);
-
-        if (requested != null || deactivating) {
-            revokeTargetSessions(user);   // new roles / deactivation apply immediately
-        }
 
         List<String> changes = new ArrayList<>();
         if (requested != null) {
+            user.setRoles(requested);
+            revokeTargetSessions(user);   // new roles apply on the target's next request
             if (requested.stream().anyMatch(r -> r.getSlug() == RoleSlug.OWNER)) changes.add("Granted OWNER");
             changes.add("roles changed");
         }
-        if (deactivating) changes.add("deactivated");
         if (changes.isEmpty()) changes.add("profile updated");
+
         audit.userEvent(actor.getId(), "user.update", user.getId(),
                 String.join("; ", changes), null, null);
 
@@ -225,6 +200,30 @@ public class UserManagementServiceImpl implements UserManagementService {
         log.info("User deactivated: {} by {}", user.getEmail(), actor.getUsername());
         audit.userEvent(actor.getId(), "user.deactivate", user.getId(),
                 "Deactivated user " + user.getEmail(), null, null);
+    }
+
+    @Override
+    @Transactional
+    public void activate(UUID id, UserPrincipal actor) {
+        User actorEntity = requireActor(actor);
+        User user = userRepo.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("User", id));
+
+        if (Boolean.TRUE.equals(user.getIsActive()) && user.getDeletedAt() == null) {
+            throw new BusinessException("ALREADY_ACTIVE", "User is already active");
+        }
+        if (user.hasRole(RoleSlug.OWNER) && !actorEntity.hasRole(RoleSlug.OWNER)) {
+            throw new BusinessException("OWNER_TARGET_REQUIRES_OWNER",
+                    "Only an OWNER can activate a user holding the OWNER role");
+        }
+
+        user.setIsActive(true);
+        user.setDeletedAt(null);
+        userRepo.save(user);
+
+        log.info("User activated: {} by {}", user.getEmail(), actor.getUsername());
+        audit.userEvent(actor.getId(), "user.activate", user.getId(),
+                "Activated user " + user.getEmail(), null, null);
     }
 
     // ---------------------------------------------------------------- helpers

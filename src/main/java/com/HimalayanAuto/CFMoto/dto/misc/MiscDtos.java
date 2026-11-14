@@ -113,7 +113,6 @@ public record MiscDtos() {
     public record UpdateUserRequest(
             String fullName,
             String phone,
-            Boolean isActive,
             List<UUID> roleIds
     ) {}
 

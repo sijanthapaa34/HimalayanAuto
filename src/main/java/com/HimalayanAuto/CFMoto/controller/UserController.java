@@ -55,7 +55,7 @@ public class UserController {
         return ResponseEntity.ok(ApiResponse.created(userManagementService.create(request, actor)));
     }
 
-    //changed the service implementation needs check.
+    //changed the service implementation needs check. remove the deactivate and activate freature from update
     @PutMapping("/{id}")
     public ResponseEntity<ApiResponse<MiscDtos.UserManagementResponse>> update(
             @PathVariable UUID id,
@@ -64,11 +64,20 @@ public class UserController {
         return ResponseEntity.ok(ApiResponse.ok(userManagementService.update(id, request, actor)));
     }
 
+    //this can only deactivate
     @DeleteMapping("/{id}")
     public ResponseEntity<ApiResponse<Void>> deactivate(
             @PathVariable UUID id,
             @AuthenticationPrincipal UserPrincipal actor) {
         userManagementService.deactivate(id, actor);
+        return ResponseEntity.ok(ApiResponse.ok());
+    }
+
+    //this endpoint can only activate
+    @PostMapping("/{id}/activate")
+    public ResponseEntity<ApiResponse<Void>> activate(@PathVariable UUID id,
+                                                      @AuthenticationPrincipal UserPrincipal actor) {
+        userManagementService.activate(id, actor);
         return ResponseEntity.ok(ApiResponse.ok());
     }
 }

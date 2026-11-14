@@ -11,6 +11,7 @@ public interface UserManagementService {
     MiscDtos.UserManagementResponse getById(UUID id);
     MiscDtos.UserManagementResponse update(UUID id, MiscDtos.UpdateUserRequest req, UserPrincipal actor);
     void deactivate(UUID id, UserPrincipal actor);
+    void activate(UUID id, UserPrincipal actor);
     List<MiscDtos.UserManagementResponseSummary> list();
     List<MiscDtos.RoleResponse> listRoles();
 }

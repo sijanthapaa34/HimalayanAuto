@@ -1,9 +1,7 @@
 package com.HimalayanAuto.CFMoto.serviceImpl;
 
 import com.HimalayanAuto.CFMoto.dto.misc.MiscDtos;
-import com.HimalayanAuto.CFMoto.exception.BusinessException;
-import com.HimalayanAuto.CFMoto.exception.ResourceNotFoundException;
-import com.HimalayanAuto.CFMoto.exception.UserNotActiveException;
+import com.HimalayanAuto.CFMoto.exception.*;
 import com.HimalayanAuto.CFMoto.mapper.UserMapper;
 import com.HimalayanAuto.CFMoto.model.common.enums.RoleSlug;
 import com.HimalayanAuto.CFMoto.model.identity.Role;
@@ -23,11 +21,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Locale;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -75,7 +69,7 @@ public class UserManagementServiceImpl implements UserManagementService {
         String email = normalizeEmail(req.email());
 
         if (userRepo.existsByEmailAndDeletedAtIsNull(email)) {
-            throw new BusinessException("DUPLICATE_EMAIL", "Email already in use: " + email);
+            throw new DuplicateEmailException("Email already in use: " + email);
         }
         passwordPolicy.validate(req.password(), email);
 
@@ -98,7 +92,7 @@ public class UserManagementServiceImpl implements UserManagementService {
             user = userRepo.save(user);
         } catch (DataIntegrityViolationException e) {
             // uk_users_email — the pre-check above can race with a parallel create.
-            throw new BusinessException("DUPLICATE_EMAIL", "Email already in use: " + email);
+            throw new DuplicateEmailException("Email already in use: " + email);
         }
         log.info("User created: {} by {}", user.getEmail(), actor.getUsername());
         audit.userEvent(actor.getId(), "user.create", user.getId(), "Created user " + user.getEmail(), null, null);
@@ -144,20 +138,11 @@ public class UserManagementServiceImpl implements UserManagementService {
                     "Only an OWNER can modify a user holding the OWNER role");
         }
 
-        if (req.fullName() != null) user.setFullName(req.fullName());
-        if (req.phone() != null) user.setPhone(req.phone());
-
         // Self-deactivation bypass via update() — blocked.
         if (isSelf && Boolean.FALSE.equals(req.isActive())) {
             throw new BusinessException("CANNOT_DEACTIVATE_SELF",
                     "You cannot deactivate your own account. Ask another OWNER/MANAGER.");
         }
-        if (req.isActive() != null) {
-            user.setIsActive(req.isActive());
-        }
-        // ADDED (bootstrap round): deactivating through update() must behave
-        // like deactivate() — the target loses live sessions.
-        boolean deactivating = wasActive && Boolean.FALSE.equals(req.isActive());
 
         // Self role change — blocked (cannot grant yourself OWNER, cannot
         // lock yourself out of admin capabilities by accident or malice).
@@ -166,10 +151,9 @@ public class UserManagementServiceImpl implements UserManagementService {
                     "Roles cannot be changed on your own account. Ask another admin.");
         }
 
+        Set<Role> requested= null;
         if (req.roleIds() != null) {
-            Set<Role> requested = resolveRoles(req.roleIds() == null
-                    ? Set.of()
-                    : new HashSet<>(req.roleIds())
+            requested = resolveRoles(new HashSet<>(req.roleIds())
             );
             assertActorMayGrant(actorEntity, requested);
 
@@ -180,26 +164,32 @@ public class UserManagementServiceImpl implements UserManagementService {
                 throw new BusinessException("LAST_OWNER",
                         "Cannot remove the OWNER role from the last active owner");
             }
-
-            boolean roleChangeMakesOwner = requested.stream().anyMatch(r -> r.getSlug() == RoleSlug.OWNER);
-            user.setRoles(requested);
-
-            // Role changes revoke live sessions so new roles apply on the
-            // target's next request (and demotions bite immediately).
-            revokeTargetSessions(user); // CHANGED (bootstrap round): pass the entity
-
-            audit.userEvent(actor.getId(), "user.update", user.getId(),
-                    (roleChangeMakesOwner ? "Granted OWNER; " : "") + "roles changed", null, null);
-        } else {
-            if (deactivating) {
-                revokeTargetSessions(user);
-            }
-            audit.userEvent(actor.getId(), "user.update", user.getId(),
-                    (deactivating ? "Deactivated via update; " : "") + "Profile updated", null, null);
         }
 
-        user = userRepo.save(user);
-        return mapper.toManagementResponse(user);
+        // ADDED (bootstrap round): deactivating through update() must behave
+        // like deactivate() — the target loses live sessions.
+        boolean deactivating = wasActive && Boolean.FALSE.equals(req.isActive());
+
+        if (req.fullName() != null) user.setFullName(req.fullName());
+        if (req.phone() != null)    user.setPhone(req.phone());
+        if (req.isActive() != null) user.setIsActive(req.isActive());
+        if (requested != null)       user.setRoles(requested);
+
+        if (requested != null || deactivating) {
+            revokeTargetSessions(user);   // new roles / deactivation apply immediately
+        }
+
+        List<String> changes = new ArrayList<>();
+        if (requested != null) {
+            if (requested.stream().anyMatch(r -> r.getSlug() == RoleSlug.OWNER)) changes.add("Granted OWNER");
+            changes.add("roles changed");
+        }
+        if (deactivating) changes.add("deactivated");
+        if (changes.isEmpty()) changes.add("profile updated");
+        audit.userEvent(actor.getId(), "user.update", user.getId(),
+                String.join("; ", changes), null, null);
+
+        return mapper.toManagementResponse(userRepo.save(user));
     }
 
     // ------------------------------------------------------------ deactivate
@@ -248,8 +238,7 @@ public class UserManagementServiceImpl implements UserManagementService {
     private User requireActor(UserPrincipal actor) {
         return userRepo.findById(actor.getId())
                 .filter(u -> u.getDeletedAt() == null && Boolean.TRUE.equals(u.getIsActive()))
-                .orElseThrow(() -> new BusinessException("ACTOR_NOT_FOUND",
-                        "Acting user not found or inactive"));
+                .orElseThrow(() -> new ActorNotFoundException("Acting user not found or inactive"));
     }
 
     /** Resolve role ids → Role rows; unknown/empty sets are rejected (never silently dropped). */

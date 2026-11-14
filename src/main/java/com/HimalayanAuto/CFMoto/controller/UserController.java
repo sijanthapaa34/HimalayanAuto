@@ -30,11 +30,13 @@ public class UserController {
 
     private final UserManagementService userManagementService;
 
+    //updated check needed.
     @GetMapping
     public ResponseEntity<ApiResponse<List<MiscDtos.UserManagementResponseSummary>>> list() {
         return ResponseEntity.ok(ApiResponse.ok(userManagementService.list()));
     }
 
+    //no update done.
     @GetMapping("/roles")
     public ResponseEntity<ApiResponse<List<MiscDtos.RoleResponse>>> listRoles() {
         return ResponseEntity.ok(ApiResponse.ok(userManagementService.listRoles()));

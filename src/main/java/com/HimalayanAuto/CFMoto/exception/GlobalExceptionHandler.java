@@ -34,6 +34,12 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.NOT_FOUND, "NOT_FOUND", ex.getMessage());
     }
 
+    @ExceptionHandler(UserNotActiveException.class)
+    public ResponseEntity<ApiResponse<Void>> handleUserNotActive(UserNotActiveException ex, WebRequest req) {
+        log.warn("User not active: {}",ex.getMessage());
+        return build(HttpStatus.FORBIDDEN, "NOT_ACTIVE", ex.getMessage());
+    }
+
     //added the too_many_reqeust as a if condition to handle loginratelimiter as it throws business exception
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<ApiResponse<Void>> handleBusiness(BusinessException ex) {

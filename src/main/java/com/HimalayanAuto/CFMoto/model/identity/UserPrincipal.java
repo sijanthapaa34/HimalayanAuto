@@ -27,7 +27,7 @@ public class UserPrincipal implements UserDetails {
         return user.getRoles().stream()
                 .flatMap(role -> {
                     RoleSlug slug = role.getSlug();
-                    Stream<GrantedAuthority> roleAuthorities = Stream.of(slug, slug.canonical())
+                    Stream<GrantedAuthority> roleAuthorities = Stream.of(slug)
                             .map(value -> new SimpleGrantedAuthority("ROLE_" + value.name()));
                     Stream<GrantedAuthority> permissionAuthorities = role.getPermissions().stream()
                             .map(Permission::getCode)

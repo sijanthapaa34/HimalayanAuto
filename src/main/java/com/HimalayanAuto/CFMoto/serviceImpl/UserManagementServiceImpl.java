@@ -27,18 +27,18 @@ import java.util.stream.Collectors;
 /**
  * Staff user administration with privilege-escalation guards.
  *
- * Authorization model (roles = RoleSlug: OWNER, MANAGER, SALESPERSON,
+ * Authorization model (roles = RoleSlug: ADMIN, MANAGER, SALESPERSON,
  * SERVICEPERSON; fine-grained checks stay in method security):
- *  - an actor holding OWNER may grant ANY role; any other actor may only
- *    GRANT roles the actor holds themselves (you cannot create an OWNER
- *    unless you are an OWNER). CHANGED (bootstrap round): previously even
- *    an OWNER could only grant roles they held, which made an OWNER who
- *    holds only the OWNER role — e.g. the bootstrap admin — unable to
- *    create any other staff, although /api/users/** is OWNER-only anyway.
- *  - modifying or deactivating a user who holds OWNER requires the actor
- *    to be an OWNER
+ *  - an actor holding ADMIN may grant ANY role; any other actor may only
+ *    GRANT roles the actor holds themselves (you cannot create an ADMIN
+ *    unless you are an ADMIN). CHANGED (bootstrap round): previously even
+ *    an ADMIN could only grant roles they held, which made an ADMIN who
+ *    holds only the ADMIN role — e.g. the bootstrap admin — unable to
+ *    create any other staff, although /api/users/** is ADMIN-only anyway.
+ *  - modifying or deactivating a user who holds ADMIN requires the actor
+ *    to be an ADMIN
  *  - the dealership must always keep at least one ACTIVE owner — the last
- *    active OWNER cannot be demoted, deactivated or stripped of the role
+ *    active ADMIN cannot be demoted, deactivated or stripped of the role
  *  - you cannot deactivate yourself and you cannot change your own roles
  *    (self-serve escalation/deactivation bypass, incl. via update())
  *
@@ -131,10 +131,10 @@ public class UserManagementServiceImpl implements UserManagementService {
         User user = findActive(id);
         boolean isSelf = user.getId().equals(actor.getId());
 
-        // Only an OWNER may modify a user who holds OWNER (escalation guard).
-        if (user.hasRole(RoleSlug.OWNER) && !actorEntity.hasRole(RoleSlug.OWNER)) {
-            throw new BusinessException("OWNER_TARGET_REQUIRES_OWNER",
-                    "Only an OWNER can modify a user holding the OWNER role");
+        // Only an ADMIN may modify a user who holds ADMIN (escalation guard).
+        if (user.hasRole(RoleSlug.ADMIN) && !actorEntity.hasRole(RoleSlug.ADMIN)) {
+            throw new BusinessException("ADMIN_TARGET_REQUIRES_ADMIN",
+                    "Only an ADMIN can modify a user holding the ADMIN role");
         }
 
         // Self role change blocked (no self-escalation, no accidental lockout).
@@ -156,7 +156,7 @@ public class UserManagementServiceImpl implements UserManagementService {
         if (requested != null) {
             user.setRoles(requested);
             revokeTargetSessions(user);   // new roles apply on the target's next request
-            if (requested.stream().anyMatch(r -> r.getSlug() == RoleSlug.OWNER)) changes.add("Granted OWNER");
+            if (requested.stream().anyMatch(r -> r.getSlug() == RoleSlug.ADMIN)) changes.add("Granted ADMIN");
             changes.add("roles changed");
         }
         if (changes.isEmpty()) changes.add("profile updated");
@@ -181,12 +181,12 @@ public class UserManagementServiceImpl implements UserManagementService {
         if (user.getDeletedAt() != null) {
             throw new ResourceNotFoundException("User", id);
         }
-        if (user.hasRole(RoleSlug.OWNER) && !actorEntity.hasRole(RoleSlug.OWNER)) {
-            throw new BusinessException("OWNER_TARGET_REQUIRES_OWNER",
-                    "Only an OWNER can deactivate a user holding the OWNER role");
+        if (user.hasRole(RoleSlug.ADMIN) && !actorEntity.hasRole(RoleSlug.ADMIN)) {
+            throw new BusinessException("ADMIN_TARGET_REQUIRES_ADMIN",
+                    "Only an ADMIN can deactivate a user holding the ADMIN role");
         }
-        if (user.hasRole(RoleSlug.OWNER) && countActiveOwners() <= 1) {
-            throw new BusinessException("LAST_OWNER",
+        if (user.hasRole(RoleSlug.ADMIN) && countActiveOwners() <= 1) {
+            throw new BusinessException("LAST_ADMIN",
                     "Cannot deactivate the last active owner");
         }
 
@@ -212,9 +212,9 @@ public class UserManagementServiceImpl implements UserManagementService {
         if (Boolean.TRUE.equals(user.getIsActive()) && user.getDeletedAt() == null) {
             throw new BusinessException("ALREADY_ACTIVE", "User is already active");
         }
-        if (user.hasRole(RoleSlug.OWNER) && !actorEntity.hasRole(RoleSlug.OWNER)) {
-            throw new BusinessException("OWNER_TARGET_REQUIRES_OWNER",
-                    "Only an OWNER can activate a user holding the OWNER role");
+        if (user.hasRole(RoleSlug.ADMIN) && !actorEntity.hasRole(RoleSlug.ADMIN)) {
+            throw new BusinessException("ADMIN_TARGET_REQUIRES_ADMIN",
+                    "Only an ADMIN can activate a user holding the ADMIN role");
         }
 
         user.setIsActive(true);
@@ -256,17 +256,17 @@ public class UserManagementServiceImpl implements UserManagementService {
     /**
      * Privilege-escalation guard.
      *
-     * CHANGED (bootstrap round): an actor holding OWNER may grant ANY role.
-     * /api/users/** is OWNER-only at the route level (SecurityConfig), so
-     * without this bypass an OWNER who holds only the OWNER role — e.g. the
+     * CHANGED (bootstrap round): an actor holding ADMIN may grant ANY role.
+     * /api/users/** is ADMIN-only at the route level (SecurityConfig), so
+     * without this bypass an ADMIN who holds only the ADMIN role — e.g. the
      * freshly bootstrapped admin — could not create any MANAGER /
-     * SALESPERSON / SERVICEPERSON staff at all. Non-OWNER actors (possible
+     * SALESPERSON / SERVICEPERSON staff at all. Non-ADMIN actors (possible
      * only if method security later opens these endpoints to them) still may
-     * only grant roles they hold themselves, and the OWNER-target guards in
+     * only grant roles they hold themselves, and the ADMIN-target guards in
      * update()/deactivate() remain in force.
      */
     private void assertActorMayGrant(User actorEntity, Set<Role> requested) {
-        if (actorEntity.hasRole(RoleSlug.OWNER)) {
+        if (actorEntity.hasRole(RoleSlug.ADMIN)) {
             return;
         }
         Set<RoleSlug> actorSlugs = actorEntity.getRoles().stream()
@@ -280,13 +280,13 @@ public class UserManagementServiceImpl implements UserManagementService {
         }
     }
 
-    /** Number of active, non-deleted users holding the OWNER role. */
+    /** Number of active, non-deleted users holding the ADMIN role. */
     private long countActiveOwners() {
         return em.createQuery(
                         "SELECT COUNT(u) FROM User u JOIN u.roles r " +
                                 "WHERE r.slug = :slug AND u.deletedAt IS NULL AND u.isActive = true",
                         Long.class)
-                .setParameter("slug", RoleSlug.OWNER)
+                .setParameter("slug", RoleSlug.ADMIN)
                 .getSingleResult();
     }
 

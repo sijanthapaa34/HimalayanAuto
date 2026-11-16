@@ -36,7 +36,6 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/job-cards")
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyRole('OWNER','MANAGER','SERVICEPERSON')")
 public class JobCardController {
 
     private final JobCardService jobCardService;
@@ -57,7 +56,6 @@ public class JobCardController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('OWNER','MANAGER','SERVICEPERSON')")
     public ResponseEntity<ApiResponse<ServiceDtos.JobCardResponse>> create(
             @Valid @RequestBody ServiceDtos.CreateJobCardRequest request,
             @AuthenticationPrincipal UserPrincipal actor) {
@@ -65,7 +63,6 @@ public class JobCardController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasAnyRole('OWNER','MANAGER','SERVICEPERSON')")
     public ResponseEntity<ApiResponse<ServiceDtos.JobCardResponse>> update(
             @PathVariable UUID id,
             @Valid @RequestBody ServiceDtos.UpdateJobCardRequest request,
@@ -74,7 +71,6 @@ public class JobCardController {
     }
 
     @PatchMapping("/{id}/status")
-    @PreAuthorize("hasAnyRole('OWNER','MANAGER','SERVICEPERSON')")
     public ResponseEntity<ApiResponse<ServiceDtos.JobCardResponse>> advanceStatus(
             @PathVariable UUID id,
             @Valid @RequestBody ServiceDtos.AdvanceJobCardStatusRequest request,
@@ -83,7 +79,6 @@ public class JobCardController {
     }
 
     @PostMapping("/{id}/parts")
-    @PreAuthorize("hasAnyRole('OWNER','MANAGER','SERVICEPERSON')")
     public ResponseEntity<ApiResponse<ServiceDtos.JobCardResponse>> addPart(
             @PathVariable UUID id,
             @Valid @RequestBody ServiceDtos.AddJobCardPartRequest request,
@@ -92,7 +87,6 @@ public class JobCardController {
     }
 
     @PostMapping("/{id}/labours")
-    @PreAuthorize("hasAnyRole('OWNER','MANAGER','SERVICEPERSON')")
     public ResponseEntity<ApiResponse<ServiceDtos.JobCardResponse>> addLabour(
             @PathVariable UUID id,
             @Valid @RequestBody ServiceDtos.AddJobCardLabourRequest request,
@@ -101,7 +95,6 @@ public class JobCardController {
     }
 
     @PostMapping("/{id}/finalize")
-    @PreAuthorize("hasAnyRole('OWNER','MANAGER','SERVICEPERSON')")
     public ResponseEntity<ApiResponse<ServiceDtos.JobCardResponse>> finalize(
             @PathVariable UUID id,
             @Valid @RequestBody ServiceDtos.FinalizeJobCardRequest request,

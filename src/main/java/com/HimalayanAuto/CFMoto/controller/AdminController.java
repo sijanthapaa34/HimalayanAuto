@@ -24,7 +24,6 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/admin")
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyRole('OWNER','MANAGER')")
 public class AdminController {
 
     /** GET /api/admin/system-info — system status (uptime, DB, cache). */

@@ -21,34 +21,4 @@ public enum RoleSlug {
     /** Sales and customer management; can manage sales, customers, reservations, and test rides. */
     SALES,
 
-    // Legacy roles - maintained for backward compatibility
-    /** @deprecated Use ADMIN instead. Full access; can manage users and roles. */
-    @Deprecated
-    OWNER,
-
-    /** @deprecated Use ADMIN instead. All operational access except salary and owner-only financials. */
-    @Deprecated
-    MANAGER,
-
-    /** @deprecated Use SALES instead. Inquiries, test rides, customers, invoices, payments. */
-    @Deprecated
-    SALESPERSON,
-
-    /** @deprecated Use SERVICE instead. Manages motorcycle, inventory; sees and set cost. Can make job card. */
-    @Deprecated
-    SERVICEPERSON;
-
-    /**
-     * Maps persisted legacy slugs to the role names used by current API guards.
-     * The original slug remains available for compatibility with existing guards.
-     */
-    public RoleSlug canonical() {
-        return switch (this) {
-            case OWNER, MANAGER -> ADMIN;
-            case SALESPERSON -> SALES;
-            case SERVICEPERSON -> SERVICE;
-            default -> this;
-        };
-    }
-
 }

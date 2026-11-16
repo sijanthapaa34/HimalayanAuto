@@ -21,4 +21,7 @@ public interface MotorcycleService {
     // Public
     java.util.List<MotorcycleDtos.PublicMotorcycleResponse> listPublic();
     MotorcycleDtos.ModelDetailResponse getModelBySlug(String slug);
+    
+    // Statistics
+    MotorcycleDtos.StatisticsResponse getStatistics();
 }

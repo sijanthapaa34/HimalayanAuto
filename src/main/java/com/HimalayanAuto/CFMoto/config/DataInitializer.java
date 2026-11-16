@@ -90,6 +90,8 @@ public class DataInitializer {
 
         return args -> {
 
+            Map<RoleSlug, Role> systemRoles = loadOrCreateSystemRoles(roleRepository);
+
             String email = normalizeOrNull(bootstrapEmail);
             String password = normalizeOrNull(bootstrapPassword);
             String fullName = normalizeOrNull(bootstrapName);
@@ -150,7 +152,6 @@ public class DataInitializer {
             //      (/api/users/** is OWNER-only in SecurityConfig, and with the
             //      OWNER grant bypass in UserManagementServiceImpl an OWNER can
             //      assign any role afterwards.) ----
-            Map<RoleSlug, Role> systemRoles = loadOrCreateSystemRoles(roleRepository);
             Role ownerRole = systemRoles.get(RoleSlug.OWNER);
 
             User admin = new User();
@@ -222,6 +223,9 @@ public class DataInitializer {
 
     private static String prettyName(RoleSlug slug) {
         switch (slug) {
+            case ADMIN:         return "Admin";
+            case SERVICE:       return "Service";
+            case SALES:         return "Sales";
             case OWNER:         return "Owner";
             case MANAGER:       return "Manager";
             case SALESPERSON:   return "Salesperson";
@@ -232,6 +236,12 @@ public class DataInitializer {
 
     private static String systemRoleDescription(RoleSlug slug) {
         switch (slug) {
+            case ADMIN:
+                return "Full administrative access across the system.";
+            case SERVICE:
+                return "Service and inventory management.";
+            case SALES:
+                return "Sales and customer management.";
             case OWNER:
                 return "Full access; can manage users and roles.";
             case MANAGER:

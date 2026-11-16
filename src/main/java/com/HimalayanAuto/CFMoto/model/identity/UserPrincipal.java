@@ -9,6 +9,7 @@ import java.time.Instant;
 import java.util.Collection;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 import java.util.stream.Collectors;
 
 public class UserPrincipal implements UserDetails {
@@ -19,15 +20,20 @@ public class UserPrincipal implements UserDetails {
         this.user = user;
     }
 
-    // Convert all assigned roles into Spring Security authorities.
+    // Keep persisted role authorities for compatibility and add canonical role
+    // and permission authorities for current endpoint guards.
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-
-        return user.getRoles()
-                .stream()
-                .map(Role::getSlug)
-                .map(RoleSlug::name)
-                .map(role -> new SimpleGrantedAuthority("ROLE_" + role))
+        return user.getRoles().stream()
+                .flatMap(role -> {
+                    RoleSlug slug = role.getSlug();
+                    Stream<GrantedAuthority> roleAuthorities = Stream.of(slug, slug.canonical())
+                            .map(value -> new SimpleGrantedAuthority("ROLE_" + value.name()));
+                    Stream<GrantedAuthority> permissionAuthorities = role.getPermissions().stream()
+                            .map(Permission::getCode)
+                            .map(SimpleGrantedAuthority::new);
+                    return Stream.concat(roleAuthorities, permissionAuthorities);
+                })
                 .collect(Collectors.toSet());
     }
 

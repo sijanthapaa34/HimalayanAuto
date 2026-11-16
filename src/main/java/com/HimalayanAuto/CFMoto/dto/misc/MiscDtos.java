@@ -87,7 +87,8 @@ public record MiscDtos() {
     public record UserManagementResponseSummary(
             UUID id,
             String fullName,
-            Boolean isActive
+            Boolean isActive,
+            List<String> roles
     ) {}
 
     //elaborated version of user details used for specific users.

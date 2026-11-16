@@ -24,28 +24,28 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/service")
 @RequiredArgsConstructor
-@PreAuthorize("hasAuthority('service.read')")
+@PreAuthorize("hasAnyRole('OWNER','MANAGER','SERVICEPERSON')")
 public class ServiceController {
 
     private final ServiceAppointmentService appointmentService;
-//    private final JobCardService jobCardService;
+    private final JobCardService jobCardService;
     private final ReportService reportService;
 
     /** GET /api/service/dashboard — service module dashboard. */
-//    @GetMapping("/dashboard")
-//    public ResponseEntity<ApiResponse<Map<String, Object>>> dashboard() {
-//        Instant todayStart = java.time.LocalDate.now()
-//                .atStartOfDay(java.time.ZoneOffset.UTC).toInstant();
-//        Instant tomorrowStart = todayStart.plusSeconds(86400);
-//        return ResponseEntity.ok(ApiResponse.ok(Map.of(
-//            "appointmentsToday", appointmentService.listByDateRange(null, null, todayStart, tomorrowStart).size(),
-//            "activeJobCards", jobCardService.list(null, null, null, 0, 1000).getTotalElements()
-//        )));
-//    }
+    @GetMapping("/dashboard")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> dashboard() {
+        Instant todayStart = java.time.LocalDate.now()
+                .atStartOfDay(java.time.ZoneOffset.UTC).toInstant();
+        Instant tomorrowStart = todayStart.plusSeconds(86400);
+        return ResponseEntity.ok(ApiResponse.ok(Map.of(
+            "appointmentsToday", appointmentService.listByDateRange(null, null, todayStart, tomorrowStart).size(),
+            "activeJobCards", jobCardService.list(null, null, null, 0, 1000).getTotalElements()
+        )));
+    }
 
     /** GET /api/service/performance?start=&end= — service performance report. */
     @GetMapping("/performance")
-    @PreAuthorize("hasAuthority('reports.view_operational')")
+    @PreAuthorize("hasAnyRole('OWNER','MANAGER')")
     public ResponseEntity<ApiResponse<ReportDtos.ServicePerformanceReport>> performance(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant start,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant end) {

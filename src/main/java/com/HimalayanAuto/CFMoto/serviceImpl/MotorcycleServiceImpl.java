@@ -245,6 +245,30 @@ public class MotorcycleServiceImpl implements MotorcycleService {
         return detail;
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public MotorcycleDtos.StatisticsResponse getStatistics() {
+        // Count all non-deleted motorcycles
+        long totalUnits = motorcycleRepo.count();
+        
+        // Count by specific statuses
+        long reserved = motorcycleRepo.countByStatusAndDeletedAtIsNull(MotorcycleStatus.RESERVED);
+        long sold = motorcycleRepo.countByStatusAndDeletedAtIsNull(MotorcycleStatus.SOLD);
+        long delivered = motorcycleRepo.countByStatusAndDeletedAtIsNull(MotorcycleStatus.DELIVERED);
+        
+        // InStock = all statuses that represent available inventory
+        // (PURCHASED, RECEIVED, INSPECTED, AVAILABLE, DAMAGED, RETURNED, DISCONTINUED)
+        long inStock = motorcycleRepo.countByStatusAndDeletedAtIsNull(MotorcycleStatus.PURCHASED)
+                + motorcycleRepo.countByStatusAndDeletedAtIsNull(MotorcycleStatus.RECEIVED)
+                + motorcycleRepo.countByStatusAndDeletedAtIsNull(MotorcycleStatus.INSPECTED)
+                + motorcycleRepo.countByStatusAndDeletedAtIsNull(MotorcycleStatus.AVAILABLE)
+                + motorcycleRepo.countByStatusAndDeletedAtIsNull(MotorcycleStatus.DAMAGED)
+                + motorcycleRepo.countByStatusAndDeletedAtIsNull(MotorcycleStatus.RETURNED)
+                + motorcycleRepo.countByStatusAndDeletedAtIsNull(MotorcycleStatus.DISCONTINUED);
+        
+        return new MotorcycleDtos.StatisticsResponse(totalUnits, inStock, reserved, sold, delivered);
+    }
+
     // ===== Helpers =====
 
     private String generateStockId() {

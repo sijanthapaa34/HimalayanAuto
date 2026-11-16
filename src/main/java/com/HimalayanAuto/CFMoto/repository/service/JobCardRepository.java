@@ -1,46 +1,27 @@
-
 package com.HimalayanAuto.CFMoto.repository.service;
 
 import com.HimalayanAuto.CFMoto.model.common.enums.JobCardStatus;
 import com.HimalayanAuto.CFMoto.model.service.JobCard;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
 import java.util.List;
 import java.util.UUID;
 
-public interface JobCardRepository extends JpaRepository<JobCard, UUID> {
+/**
+ * Job card queries.
+ *
+ * The old findByFilters @Query used the "(:x IS NULL OR j.x = :x)" pattern
+ * for three optional filters — Hibernate 7 fails BOOT on that (parameter
+ * nullability can't be determined during query validation), so filtering now
+ * goes through JpaSpecificationExecutor: the service composes predicates
+ * with plain null checks, which boots fine and pages for free.
+ */
+public interface JobCardRepository extends JpaRepository<JobCard, UUID>, JpaSpecificationExecutor<JobCard> {
 
-    @Query("""
-        SELECT j FROM JobCard j
-        WHERE j.deletedAt IS NULL
-        AND (:technicianId IS NULL OR j.technicianId = :technicianId)
-        AND (:advisorId IS NULL OR j.serviceAdvisorId = :advisorId)
-        AND (:status IS NULL OR j.status = :status)
-        ORDER BY j.createdAt DESC
-        """)
-    Page<JobCard> findByFilters(
-            @Param("technicianId") UUID technicianId,
-            @Param("advisorId") UUID advisorId,
-            @Param("status") JobCardStatus status,
-            Pageable pageable
-    );
+    /** Workshop view: every card not yet in a terminal state. */
+    List<JobCard> findByStatusInAndDeletedAtIsNullOrderByCreatedAtDesc(List<JobCardStatus> statuses);
 
-    @Query("""
-        SELECT j FROM JobCard j
-        WHERE j.deletedAt IS NULL
-        AND j.status IN (
-            'CREATED',
-            'DIAGNOSING',
-            'AWAITING_APPROVAL',
-            'APPROVED',
-            'IN_PROGRESS',
-            'QUALITY_CHECK'
-        )
-        ORDER BY j.createdAt DESC
-        """)
-    List<JobCard> findActive();
+    /** Sequence base for 'JC-<year>-####' numbering (the unique constraint on job_card_no is the hard safety net). */
+    long countByJobCardNoStartingWith(String prefix);
 }

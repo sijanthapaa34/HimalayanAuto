@@ -26,9 +26,9 @@ import java.util.UUID;
  * Admin endpoints (JWT + RBAC) for staff dashboard.
  */
 @RestController
-@RequestMapping("/api/motorbikes")
+@RequestMapping("/api/motorcycles")
 @RequiredArgsConstructor
-public class MotorbikeController {
+public class MotorcycleController {
 
     private final MotorcycleService motorcycleService;
 
@@ -46,8 +46,14 @@ public class MotorbikeController {
 
     // ===== Admin endpoints (JWT + RBAC) =====
 
+    @GetMapping("/statistics")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SERVICE', 'SALES')")
+    public ResponseEntity<ApiResponse<MotorcycleDtos.StatisticsResponse>> getStatistics() {
+        return ResponseEntity.ok(ApiResponse.ok(motorcycleService.getStatistics()));
+    }
+
     @GetMapping
-    @PreAuthorize("hasAuthority('motorcycles.read') or hasAuthority('motorcycles.read_public')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SERVICE', 'SALES')")
     public ResponseEntity<ApiResponse<PagedResponse<MotorcycleDtos.MotorcycleResponse>>> list(
             @RequestParam(required = false) MotorcycleStatus status,
             @RequestParam(required = false) UUID variantId,
@@ -57,13 +63,13 @@ public class MotorbikeController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAuthority('motorcycles.read') or hasAuthority('motorcycles.read_public')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SERVICE', 'SALES')")
     public ResponseEntity<ApiResponse<MotorcycleDtos.MotorcycleResponse>> getById(@PathVariable UUID id) {
         return ResponseEntity.ok(ApiResponse.ok(motorcycleService.getById(id)));
     }
 
     @PostMapping
-    @PreAuthorize("hasAuthority('motorcycles.create')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SERVICE')")
     public ResponseEntity<ApiResponse<MotorcycleDtos.MotorcycleResponse>> create(
             @Valid @RequestBody MotorcycleDtos.CreateMotorcycleRequest request,
             @AuthenticationPrincipal UserPrincipal actor) {
@@ -71,7 +77,7 @@ public class MotorbikeController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasAuthority('motorcycles.update')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SERVICE')")
     public ResponseEntity<ApiResponse<MotorcycleDtos.MotorcycleResponse>> update(
             @PathVariable UUID id,
             @Valid @RequestBody MotorcycleDtos.UpdateMotorcycleRequest request,
@@ -80,7 +86,7 @@ public class MotorbikeController {
     }
 
     @PatchMapping("/{id}/sell-price")
-    @PreAuthorize("hasAuthority('motorcycles.update_price')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SERVICE')")
     public ResponseEntity<ApiResponse<MotorcycleDtos.MotorcycleResponse>> updateSellPrice(
             @PathVariable UUID id,
             @Valid @RequestBody MotorcycleDtos.UpdateSellPriceRequest request,
@@ -89,7 +95,7 @@ public class MotorbikeController {
     }
 
     @PatchMapping("/{id}/status")
-    @PreAuthorize("hasAuthority('motorcycles.update')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SERVICE')")
     public ResponseEntity<ApiResponse<MotorcycleDtos.MotorcycleResponse>> updateStatus(
             @PathVariable UUID id,
             @Valid @RequestBody MotorcycleDtos.MotorcycleStatusUpdateRequest request,
@@ -98,7 +104,7 @@ public class MotorbikeController {
     }
 
     @PostMapping("/{id}/reserve")
-    @PreAuthorize("hasAuthority('motorcycles.reserve')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SALES')")
     public ResponseEntity<ApiResponse<MotorcycleDtos.MotorcycleResponse>> reserve(
             @PathVariable UUID id,
             @Valid @RequestBody MotorcycleDtos.ReserveMotorcycleRequest request,
@@ -107,7 +113,7 @@ public class MotorbikeController {
     }
 
     @DeleteMapping("/{id}/reservation")
-    @PreAuthorize("hasAuthority('motorcycles.reserve')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SALES')")
     public ResponseEntity<ApiResponse<MotorcycleDtos.MotorcycleResponse>> releaseReservation(
             @PathVariable UUID id,
             @RequestParam(required = false) String reason,
@@ -116,7 +122,7 @@ public class MotorbikeController {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAuthority('motorcycles.delete')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SERVICE')")
     public ResponseEntity<ApiResponse<Void>> delete(
             @PathVariable UUID id,
             @AuthenticationPrincipal UserPrincipal actor) {

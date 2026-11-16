@@ -53,7 +53,7 @@ public class InventoryController {
     // ===== Admin =====
 
     @GetMapping
-    @PreAuthorize("hasAuthority('inventory.read') or hasAuthority('inventory.read_cost')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SERVICE', 'SALES')")
     public ResponseEntity<ApiResponse<PagedResponse<InventoryDtos.InventoryItemResponse>>> list(
             @RequestParam(required = false) InventoryItemType itemType,
             @RequestParam(required = false) UUID categoryId,
@@ -66,25 +66,25 @@ public class InventoryController {
     }
 
     @GetMapping("/low-stock")
-    @PreAuthorize("hasAuthority('inventory.read')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SERVICE')")
     public ResponseEntity<ApiResponse<List<InventoryDtos.LowStockAlert>>> lowStock() {
         return ResponseEntity.ok(ApiResponse.ok(inventoryService.getLowStockAlerts()));
     }
 
     @GetMapping("/categories")
-    @PreAuthorize("hasAuthority('inventory.read')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SERVICE', 'SALES')")
     public ResponseEntity<ApiResponse<List<InventoryDtos.CategoryResponse>>> listCategories() {
         return ResponseEntity.ok(ApiResponse.ok(inventoryService.listCategories()));
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAuthority('inventory.read') or hasAuthority('inventory.read_cost')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SERVICE', 'SALES')")
     public ResponseEntity<ApiResponse<InventoryDtos.InventoryItemResponse>> getById(@PathVariable UUID id) {
         return ResponseEntity.ok(ApiResponse.ok(inventoryService.getById(id)));
     }
 
     @PostMapping
-    @PreAuthorize("hasAuthority('inventory.write')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SERVICE')")
     public ResponseEntity<ApiResponse<InventoryDtos.InventoryItemResponse>> create(
             @Valid @RequestBody InventoryDtos.CreateInventoryItemRequest request,
             @AuthenticationPrincipal UserPrincipal actor) {
@@ -92,7 +92,7 @@ public class InventoryController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasAuthority('inventory.write')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SERVICE')")
     public ResponseEntity<ApiResponse<InventoryDtos.InventoryItemResponse>> update(
             @PathVariable UUID id,
             @Valid @RequestBody InventoryDtos.UpdateInventoryItemRequest request,
@@ -101,7 +101,7 @@ public class InventoryController {
     }
 
     @PatchMapping("/{id}/pricing")
-    @PreAuthorize("hasAuthority('inventory.set_selling')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SERVICE')")
     public ResponseEntity<ApiResponse<InventoryDtos.InventoryItemResponse>> updatePricing(
             @PathVariable UUID id,
             @Valid @RequestBody InventoryDtos.UpdatePricingRequest request,
@@ -110,7 +110,7 @@ public class InventoryController {
     }
 
     @PatchMapping("/{id}/cost-price")
-    @PreAuthorize("hasAuthority('inventory.set_cost')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SERVICE')")
     public ResponseEntity<ApiResponse<InventoryDtos.InventoryItemResponse>> updateCostPrice(
             @PathVariable UUID id,
             @Valid @RequestBody InventoryDtos.UpdateCostPriceRequest request,
@@ -119,7 +119,7 @@ public class InventoryController {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAuthority('inventory.write')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SERVICE')")
     public ResponseEntity<ApiResponse<Void>> delete(
             @PathVariable UUID id,
             @AuthenticationPrincipal UserPrincipal actor) {

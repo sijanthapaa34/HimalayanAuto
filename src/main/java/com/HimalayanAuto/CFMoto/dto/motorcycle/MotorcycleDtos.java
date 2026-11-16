@@ -27,6 +27,14 @@ public record MotorcycleDtos() {
             String imageUrl
     ) {}
 
+    public record StatisticsResponse(
+            long totalUnits,
+            long inStock,
+            long reserved,
+            long sold,
+            long delivered
+    ) {}
+
     public record MotorcycleResponse(
             UUID id,
             String stockId,

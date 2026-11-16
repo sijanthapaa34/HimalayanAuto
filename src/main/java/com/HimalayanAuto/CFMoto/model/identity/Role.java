@@ -21,8 +21,8 @@ import java.util.Set;
 /**
  * Role bundle. A user has one or more roles; each role grants a set of permissions.
  *
- * Six system-defined roles exist (see RoleSlug). Custom roles can be created
- * by the OWNER via the admin UI; `isSystem=true` prevents deletion of the six.
+ * Built-in roles are defined by RoleSlug. Custom roles can be created by an
+ * administrator via the admin UI; `isSystem=true` prevents deleting built-ins.
  */
 @Entity
 @Table(name = "roles", uniqueConstraints = {

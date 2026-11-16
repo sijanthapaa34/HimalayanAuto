@@ -30,6 +30,7 @@ public class AuthController {
             HttpServletRequest httpRequest) {
         String ip = httpRequest.getRemoteAddr();
         String userAgent = httpRequest.getHeader("User-Agent");
+        System.out.println("hanyo hai hanyo hanyo");
         return ResponseEntity.ok(ApiResponse.ok(authService.login(request, ip, userAgent)));
     }
 

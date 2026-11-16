@@ -30,13 +30,13 @@ import java.util.List;
  * barbershop/chat project: MAIN_ADMIN, SHOP_ADMIN, BARBER, CUSTOMER roles,
  * /api/shops, /api/barbershop, /api/barber, /api/chat, /ws/chat,
  * /api/applications). None of those roles exist in this system
- * (RoleSlug: OWNER, MANAGER, SALESPERSON, SERVICEPERSON) and the
+ * (RoleSlug: ADMIN, , SALES, SERVICE) and the
  * catch-all authenticated() made them dead rules; worse,
  * "/api/users/" + "/api/email/**" + "/api/upload/**" were permitAll —
  * open exposure of staff endpoints.
  *
- * IMPORTANT — authority contract: hasRole("OWNER") requires
- * UserPrincipal.getAuthorities() to yield "ROLE_OWNER" (Spring prefixes
+ * IMPORTANT — authority contract: hasRole("ADMIN") requires
+ * UserPrincipal.getAuthorities() to yield "ROLE_ADMIN" (Spring prefixes
  * ROLE_ automatically). UserPrincipal source was not provided for review —
  * verify it maps RoleSlug.name() to "ROLE_" + slug. If it returns bare
  * slugs, either fix UserPrincipal or change these rules to hasAuthority.
@@ -82,6 +82,7 @@ public class SecurityConfig {
                             // ---- Auth endpoints (unauthenticated by definition) ----
                             .requestMatchers("/api/auth/login").permitAll()
                             .requestMatchers("/api/auth/refresh").permitAll()
+                            .requestMatchers("/api/customers").permitAll()
 
                             // ---- Public website (read-only catalogue & CMS) ----
                             // TODO: align with your public catalogue controllers
@@ -98,13 +99,13 @@ public class SecurityConfig {
                             .requestMatchers(HttpMethod.POST, "/api/public/service-appointments").permitAll()
 
                             // ---- Back office: role-protected ----
-                            .requestMatchers("/api/admin/**").hasAnyRole("OWNER", "MANAGER")
-                            .requestMatchers("/api/sales/**").hasAnyRole("OWNER", "MANAGER", "SALESPERSON")
-                            .requestMatchers("/api/inventory/**").hasAnyRole("OWNER", "MANAGER")
-                            .requestMatchers("/api/purchasing/**").hasAnyRole("OWNER", "MANAGER")
-                            .requestMatchers("/api/service/**").hasAnyRole("OWNER", "MANAGER", "SERVICEPERSON")
-                            // Staff management: OWNER only at route level; finer rules via @PreAuthorize
-                            .requestMatchers("/api/users/**").hasRole("OWNER")
+                            .requestMatchers("/api/admin/**").hasAnyRole("ADMIN")
+                            .requestMatchers("/api/sales/**").hasAnyRole("ADMIN", "SALES")
+                            .requestMatchers("/api/inventory/**").hasAnyRole("ADMIN")
+                            .requestMatchers("/api/purchasing/**").hasAnyRole("ADMIN")
+                            .requestMatchers("/api/service/**").hasAnyRole("ADMIN", "SERVICE")
+                            // Staff management: ADMIN only at route level; finer rules via @PreAuthorize
+                            .requestMatchers("/api/users/**").hasRole("ADMIN")
 
                             .anyRequest().authenticated();
                 })

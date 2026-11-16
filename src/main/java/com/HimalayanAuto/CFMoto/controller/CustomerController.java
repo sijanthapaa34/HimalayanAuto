@@ -24,7 +24,6 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/customers")
 @RequiredArgsConstructor
-@PreAuthorize("hasAuthority('customers.read')")
 public class CustomerController {
 
     private final CustomerService customerService;
@@ -43,14 +42,12 @@ public class CustomerController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAuthority('customers.write')")
     public ResponseEntity<ApiResponse<CustomerDtos.CustomerResponse>> create(
             @Valid @RequestBody CustomerDtos.CreateCustomerRequest request) {
         return ResponseEntity.ok(ApiResponse.created(customerService.create(request)));
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasAuthority('customers.write')")
     public ResponseEntity<ApiResponse<CustomerDtos.CustomerResponse>> update(
             @PathVariable UUID id,
             @Valid @RequestBody CustomerDtos.UpdateCustomerRequest request,
@@ -59,7 +56,6 @@ public class CustomerController {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAuthority('customers.write')")
     public ResponseEntity<ApiResponse<Void>> delete(
             @PathVariable UUID id,
             @AuthenticationPrincipal UserPrincipal actor) {

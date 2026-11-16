@@ -41,7 +41,7 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(DuplicateEmailException.class)
-    public ResponseEntity<ApiResponse<Void>> handleUserNotActive(DuplicateEmailException ex, WebRequest req) {
+    public ResponseEntity<ApiResponse<Void>> handleDuplicateEmail(DuplicateEmailException ex, WebRequest req) {
         log.warn("Email is duplicate: {}",ex.getMessage());
         return build(HttpStatus.FORBIDDEN, "EMAIL_DUPLICATE", ex.getMessage());
     }

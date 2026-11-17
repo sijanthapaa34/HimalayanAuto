@@ -83,6 +83,7 @@ public class SecurityConfig {
                             .requestMatchers("/api/auth/login").permitAll()
                             .requestMatchers("/api/auth/refresh").permitAll()
                             .requestMatchers("/api/customers").permitAll()
+                            .requestMatchers("/api/suppliers").permitAll()
 
                             // ---- Public website (read-only catalogue & CMS) ----
                             // TODO: align with your public catalogue controllers

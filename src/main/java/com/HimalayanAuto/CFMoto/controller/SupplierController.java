@@ -23,7 +23,7 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/suppliers")
 @RequiredArgsConstructor
-@PreAuthorize("hasAuthority('suppliers.manage')")
+@PreAuthorize("hasAnyRole('ADMIN', 'SALES', 'SERVICE')")
 public class SupplierController {
 
     private final SupplierService supplierService;

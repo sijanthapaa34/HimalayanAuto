@@ -6,8 +6,11 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Size;
+import jakarta.validation.Valid;
 
 import java.math.BigDecimal;
+import java.util.Map;
 import java.util.List;
 import java.util.UUID;
 
@@ -87,6 +90,33 @@ public record InventoryDtos() {
             UUID defaultSupplierId,
             Boolean isPublished,
             List<UUID> compatibleModelIds
+    ) {}
+
+    public record CreateInventoryVariantsRequest(
+            @NotNull InventoryItemType itemType,
+            UUID categoryId,
+            @NotBlank @Size(max = 48) String skuPrefix,
+            @NotBlank @Size(max = 200) String name,
+            @Size(max = 60) String brand,
+            String description,
+            @Size(max = 255) String imageUrl,
+            UUID defaultSupplierId,
+            @PositiveOrZero Integer minStock,
+            @Size(max = 40) String location,
+            @Size(max = 60) String size,
+            @Size(max = 100) String material,
+            @PositiveOrZero Integer warrantyMonths,
+            Boolean isPublished,
+            Map<String, Object> attributes,
+            @NotNull @Size(min = 1) List<@Valid InventoryVariantRequest> variants
+    ) {}
+
+    public record InventoryVariantRequest(
+            @NotBlank @Size(max = 60) String color,
+            @NotNull @PositiveOrZero Integer quantity,
+            @NotNull @PositiveOrZero BigDecimal costPrice,
+            @NotNull @PositiveOrZero BigDecimal sellingPrice,
+            BigDecimal minPrice
     ) {}
 
     public record UpdateInventoryItemRequest(

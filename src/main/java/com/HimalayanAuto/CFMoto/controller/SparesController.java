@@ -44,7 +44,6 @@ public class SparesController {
     // ===== Admin =====
 
     @GetMapping
-    @PreAuthorize("hasAuthority('inventory.read') or hasAuthority('inventory.read_cost')")
     public ResponseEntity<ApiResponse<PagedResponse<InventoryDtos.InventoryItemResponse>>> list(
             @RequestParam(required = false) UUID categoryId,
             @RequestParam(required = false) String search,
@@ -52,11 +51,11 @@ public class SparesController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
         return ResponseEntity.ok(ApiResponse.ok(
-            inventoryService.list(InventoryItemType.SPARE_PART, categoryId, search, lowStockOnly, page, size)));
+            inventoryService.list(InventoryItemType.SPARE_PART, categoryId, null, null, search,
+                    lowStockOnly, false, false, page, size)));
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAuthority('inventory.read') or hasAuthority('inventory.read_cost')")
     public ResponseEntity<ApiResponse<InventoryDtos.InventoryItemResponse>> getById(@PathVariable UUID id) {
         return ResponseEntity.ok(ApiResponse.ok(inventoryService.getById(id)));
     }
@@ -80,7 +79,6 @@ public class SparesController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasAuthority('inventory.write')")
     public ResponseEntity<ApiResponse<InventoryDtos.InventoryItemResponse>> update(
             @PathVariable UUID id,
             @Valid @RequestBody InventoryDtos.UpdateInventoryItemRequest request,
@@ -89,7 +87,6 @@ public class SparesController {
     }
 
     @PatchMapping("/{id}/cost-price")
-    @PreAuthorize("hasAuthority('inventory.set_cost')")
     public ResponseEntity<ApiResponse<InventoryDtos.InventoryItemResponse>> updateCostPrice(
             @PathVariable UUID id,
             @Valid @RequestBody InventoryDtos.UpdateCostPriceRequest request,
@@ -98,7 +95,6 @@ public class SparesController {
     }
 
     @PatchMapping("/{id}/pricing")
-    @PreAuthorize("hasAuthority('inventory.set_selling')")
     public ResponseEntity<ApiResponse<InventoryDtos.InventoryItemResponse>> updatePricing(
             @PathVariable UUID id,
             @Valid @RequestBody InventoryDtos.UpdatePricingRequest request,
@@ -107,7 +103,6 @@ public class SparesController {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAuthority('inventory.write')")
     public ResponseEntity<ApiResponse<Void>> delete(
             @PathVariable UUID id,
             @AuthenticationPrincipal UserPrincipal actor) {

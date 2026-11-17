@@ -45,6 +45,6 @@ public class PurchaseController {
     public ResponseEntity<ApiResponse<PagedResponse<PurchasingDtos.PurchaseOrderResponse>>> recentReceipts(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
-        return ResponseEntity.ok(ApiResponse.ok(purchaseOrderService.list(null, "RECEIVED", page, size)));
+        return ResponseEntity.ok(ApiResponse.ok(purchaseOrderService.list(null, "RECEIVED", null, page, size)));
     }
 }

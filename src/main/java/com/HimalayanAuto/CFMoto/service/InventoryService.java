@@ -10,13 +10,18 @@ import java.util.UUID;
 
 public interface InventoryService {
     InventoryDtos.InventoryItemResponse create(InventoryDtos.CreateInventoryItemRequest req, UserPrincipal actor);
+    List<InventoryDtos.InventoryItemResponse> createVariants(
+            InventoryDtos.CreateInventoryVariantsRequest req, UserPrincipal actor);
     InventoryDtos.InventoryItemResponse getById(UUID id);
     InventoryDtos.InventoryItemResponse update(UUID id, InventoryDtos.UpdateInventoryItemRequest req, UserPrincipal actor);
     InventoryDtos.InventoryItemResponse updatePricing(UUID id, InventoryDtos.UpdatePricingRequest req, UserPrincipal actor);
     InventoryDtos.InventoryItemResponse updateCostPrice(UUID id, InventoryDtos.UpdateCostPriceRequest req, UserPrincipal actor);
     void delete(UUID id, UserPrincipal actor);
     PagedResponse<InventoryDtos.InventoryItemResponse> list(InventoryItemType itemType, UUID categoryId,
-                                                            String search, boolean lowStockOnly, int page, int size);
+                                                            String brand, UUID supplierId, String search,
+                                                            boolean lowStockOnly, boolean inStockOnly,
+                                                            boolean outOfStockOnly, int page, int size);
+    List<String> getBrands(InventoryItemType itemType);
     List<InventoryDtos.LowStockAlert> getLowStockAlerts();
 
     // Public

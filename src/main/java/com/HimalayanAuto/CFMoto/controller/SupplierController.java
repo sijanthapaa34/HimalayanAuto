@@ -1,4 +1,4 @@
- package com.HimalayanAuto.CFMoto.controller;
+package com.HimalayanAuto.CFMoto.controller;
 
 import com.HimalayanAuto.CFMoto.dto.api.ApiResponse;
 import com.HimalayanAuto.CFMoto.dto.purchasing.PurchasingDtos;
@@ -23,6 +23,7 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/suppliers")
 @RequiredArgsConstructor
+@PreAuthorize("hasAnyRole('ADMIN', 'SALES', 'SERVICE')")
 public class SupplierController {
 
     private final SupplierService supplierService;

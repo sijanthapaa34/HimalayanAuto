@@ -101,9 +101,12 @@ public class SecurityConfig {
 
                             // ---- Back office: role-protected ----
                             .requestMatchers("/api/admin/**").hasAnyRole("ADMIN")
+                            .requestMatchers("/api/products/**").hasAnyRole("ADMIN", "SERVICE", "SALES")
+                            .requestMatchers("/api/suppliers/**").hasAnyRole("ADMIN", "SERVICE")
+                            .requestMatchers("/api/motorcycles/**").hasAnyRole("ADMIN", "SERVICE", "SALES")
                             .requestMatchers("/api/sales/**").hasAnyRole("ADMIN", "SALES")
-                            .requestMatchers("/api/inventory/**").hasAnyRole("ADMIN")
-                            .requestMatchers("/api/purchasing/**").hasAnyRole("ADMIN")
+                            .requestMatchers("/api/inventory/**").hasAnyRole("ADMIN", "SERVICE")
+                            .requestMatchers("/api/purchasing/**").hasAnyRole("ADMIN", "SERVICE")
                             .requestMatchers("/api/service/**").hasAnyRole("ADMIN", "SERVICE")
                             // Staff management: ADMIN only at route level; finer rules via @PreAuthorize
                             .requestMatchers("/api/users/**").hasRole("ADMIN")

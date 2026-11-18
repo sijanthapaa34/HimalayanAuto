@@ -9,6 +9,7 @@ import java.util.UUID;
 
 public interface SaleService {
     SaleDtos.SaleResponse create(SaleDtos.CreateSaleRequest req, UserPrincipal actor);
+    SaleDtos.PosCheckoutResponse checkout(SaleDtos.PosCheckoutRequest req, UserPrincipal actor);
     SaleDtos.SaleResponse getById(UUID id);
     SaleDtos.SaleResponse addItem(UUID saleId, SaleDtos.AddSaleItemRequest req, UserPrincipal actor);
     SaleDtos.SaleResponse removeItem(UUID saleId, UUID itemId, UserPrincipal actor);

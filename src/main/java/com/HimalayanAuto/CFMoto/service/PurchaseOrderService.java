@@ -13,5 +13,7 @@ public interface PurchaseOrderService {
     PurchasingDtos.PurchaseOrderResponse order(UUID id, UserPrincipal actor);
     PurchasingDtos.PurchaseOrderResponse receiveGoods(UUID id, PurchasingDtos.ReceiveGoodsRequest req, UserPrincipal actor);
     PurchasingDtos.PurchaseOrderResponse close(UUID id, UserPrincipal actor);
-    PagedResponse<PurchasingDtos.PurchaseOrderResponse> list(UUID supplierId, String status, int page, int size);
+    PurchasingDtos.PurchaseOrderStatistics getStatistics();
+    PagedResponse<PurchasingDtos.PurchaseOrderResponse> list(
+            UUID supplierId, String status, String search, int page, int size);
 }

@@ -51,7 +51,8 @@ public class AccessoriesController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
         return ResponseEntity.ok(ApiResponse.ok(
-            inventoryService.list(InventoryItemType.ACCESSORY, categoryId, search, lowStockOnly, page, size)));
+            inventoryService.list(InventoryItemType.ACCESSORY, categoryId, null, null, search,
+                    lowStockOnly, false, false, page, size)));
     }
 
     @GetMapping("/{id}")

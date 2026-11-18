@@ -32,12 +32,18 @@ public class PurchaseOrderController {
     public ResponseEntity<ApiResponse<PagedResponse<PurchasingDtos.PurchaseOrderResponse>>> list(
             @RequestParam(required = false) UUID supplierId,
             @RequestParam(required = false) String status,
+            @RequestParam(required = false) String search,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        return ResponseEntity.ok(ApiResponse.ok(purchaseOrderService.list(supplierId, status, page, size)));
+        return ResponseEntity.ok(ApiResponse.ok(purchaseOrderService.list(supplierId, status, search, page, size)));
     }
 
-    @GetMapping("/{id}")
+    @GetMapping("/statistics")
+    public ResponseEntity<ApiResponse<PurchasingDtos.PurchaseOrderStatistics>> getStatistics() {
+        return ResponseEntity.ok(ApiResponse.ok(purchaseOrderService.getStatistics()));
+    }
+
+    @GetMapping("/{id:[0-9a-fA-F-]{36}}")
     public ResponseEntity<ApiResponse<PurchasingDtos.PurchaseOrderResponse>> getById(@PathVariable UUID id) {
         return ResponseEntity.ok(ApiResponse.ok(purchaseOrderService.getById(id)));
     }

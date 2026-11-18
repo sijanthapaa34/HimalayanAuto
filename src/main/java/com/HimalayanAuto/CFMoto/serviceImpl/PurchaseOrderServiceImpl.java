@@ -7,8 +7,10 @@ import com.HimalayanAuto.CFMoto.exception.ResourceNotFoundException;
 import com.HimalayanAuto.CFMoto.mapper.PurchasingMapper;
 import com.HimalayanAuto.CFMoto.model.common.enums.StockMovementType;
 import com.HimalayanAuto.CFMoto.model.identity.UserPrincipal;
+import com.HimalayanAuto.CFMoto.model.inventory.InventoryItem;
 import com.HimalayanAuto.CFMoto.model.purchasing.PurchaseOrder;
 import com.HimalayanAuto.CFMoto.model.purchasing.PurchaseOrderItem;
+import com.HimalayanAuto.CFMoto.repository.inventory.InventoryItemRepository;
 import com.HimalayanAuto.CFMoto.repository.purchasing.PurchaseOrderItemRepository;
 import com.HimalayanAuto.CFMoto.repository.purchasing.PurchaseOrderRepository;
 import com.HimalayanAuto.CFMoto.repository.purchasing.SupplierRepository;
@@ -34,6 +36,7 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
 
     private final PurchaseOrderRepository poRepo;
     private final PurchaseOrderItemRepository poItemRepo;
+    private final InventoryItemRepository inventoryItemRepo;
     private final SupplierRepository supplierRepo;
     private final PurchasingMapper mapper;
     private final InventoryService inventoryService;
@@ -55,8 +58,13 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
         for (PurchasingDtos.CreatePurchaseOrderItemRequest itemReq : req.items()) {
             PurchaseOrderItem item = new PurchaseOrderItem();
             item.setPurchaseOrder(po);
-//            item.setInventoryItemId(itemReq.inventoryItemId());
             item.setIsMotorcycle(itemReq.isMotorcycle() != null ? itemReq.isMotorcycle() : false);
+            if (itemReq.inventoryItemId() != null) {
+                InventoryItem inventoryItem = inventoryItemRepo.findById(itemReq.inventoryItemId())
+                        .orElseThrow(() -> new ResourceNotFoundException(
+                                "InventoryItem", itemReq.inventoryItemId()));
+                item.setInventoryItem(inventoryItem);
+            }
             item.setVariantId(itemReq.variantId());
             item.setDescription(itemReq.description());
             item.setQty(itemReq.qty());
@@ -73,13 +81,13 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
         po.setGrandTotal(subtotal.add(po.getTaxAmount()));
         po = poRepo.save(po);
         log.info("PO created: {} by {}", po.getPoNo(), actor.getUsername());
-        return mapper.toPoResponse(po);
+        return toResponse(po);
     }
 
     @Override
     @Transactional(readOnly = true)
     public PurchasingDtos.PurchaseOrderResponse getById(UUID id) {
-        return mapper.toPoResponse(poRepo.findById(id)
+        return toResponse(poRepo.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("PurchaseOrder", id)));
     }
 
@@ -94,7 +102,7 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
         po.setStatus("APPROVED");
         if (req.notes() != null) po.setNotes(req.notes());
         po = poRepo.save(po);
-        return mapper.toPoResponse(po);
+        return toResponse(po);
     }
 
     @Override
@@ -104,7 +112,7 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
         po.setStatus("ORDERED");
         po.setOrderedAt(Instant.now());
         po = poRepo.save(po);
-        return mapper.toPoResponse(po);
+        return toResponse(po);
     }
 
     @Override
@@ -121,16 +129,23 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
         item.setQtyReceived(newReceived);
         poItemRepo.save(item);
 
-        // Auto stock receive + cost price update
-//        if (item.getInventoryItemId() != null) {
-//            inventoryService.recordMovement(new com.HimalayanAuto.CFMoto.dto.inventory.InventoryDtos.StockMovementRequest(
-//                    item.getInventoryItemId(),
-//                    StockMovementType.RECEIVE,
-//                    req.qtyReceived(),
-//                    null, null, po.getId(), "PURCHASE_ORDER", po.getPoNo()
-//            ), actor);
-//            // TODO: Update InventoryItem.costPrice = item.unitCost
-//        }
+        if (item.getInventoryItem() != null) {
+            UUID inventoryItemId = item.getInventoryItem().getId();
+            inventoryService.recordMovement(new com.HimalayanAuto.CFMoto.dto.inventory.InventoryDtos.StockMovementRequest(
+                    inventoryItemId,
+                    StockMovementType.RECEIVE,
+                    req.qtyReceived(),
+                    "Purchase receipt",
+                    null,
+                    po.getId(),
+                    "PURCHASE_ORDER",
+                    po.getPoNo()
+            ), actor);
+            inventoryService.updateCostPrice(inventoryItemId,
+                    new com.HimalayanAuto.CFMoto.dto.inventory.InventoryDtos.UpdateCostPriceRequest(
+                            item.getUnitCost(), "Updated from purchase order " + po.getPoNo()),
+                    actor);
+        }
 
         // Check if all items fully received
         List<PurchaseOrderItem> items = poItemRepo.findByPurchaseOrderId(po.getId());
@@ -143,7 +158,7 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
         }
         po = poRepo.save(po);
         log.info("Goods received: {} {} for PO {} by {}", req.qtyReceived(), item.getDescription(), po.getPoNo(), actor.getUsername());
-        return mapper.toPoResponse(po);
+        return toResponse(po);
     }
 
     @Override
@@ -153,16 +168,58 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
         po.setStatus("CLOSED");
         po.setClosedAt(Instant.now());
         po = poRepo.save(po);
-        return mapper.toPoResponse(po);
+        return toResponse(po);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public PagedResponse<PurchasingDtos.PurchaseOrderResponse> list(UUID supplierId, String status, int page, int size) {
-        Page<PurchaseOrder> result = poRepo.findByFilters(supplierId, status, PageRequest.of(page, size));
+    public PagedResponse<PurchasingDtos.PurchaseOrderResponse> list(
+            UUID supplierId, String status, String search, int page, int size) {
+        Page<PurchaseOrder> result = poRepo.findByFilters(supplierId, status, search, PageRequest.of(page, size));
         List<PurchasingDtos.PurchaseOrderResponse> content = result.getContent().stream()
-                .map(mapper::toPoResponse).toList();
+                .map(this::toResponse).toList();
         return PagedResponse.of(content, page, size, result.getTotalElements());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PurchasingDtos.PurchaseOrderStatistics getStatistics() {
+        return new PurchasingDtos.PurchaseOrderStatistics(
+                poRepo.countActivePurchaseOrders(),
+                poRepo.countPendingPurchaseOrders(),
+                poRepo.countReceivedPurchaseOrders(),
+                poRepo.countUnpaidPurchaseOrders()
+        );
+    }
+
+    private PurchasingDtos.PurchaseOrderResponse toResponse(PurchaseOrder po) {
+        PurchasingDtos.PurchaseOrderResponse response = mapper.toPoResponse(po);
+        List<PurchasingDtos.PurchaseOrderItemResponse> items = poItemRepo.findByPurchaseOrderId(po.getId()).stream()
+                .map(mapper::toPoItemResponse)
+                .toList();
+        return new PurchasingDtos.PurchaseOrderResponse(
+                response.id(),
+                response.poNo(),
+                response.supplierId(),
+                response.supplierName(),
+                response.createdBy(),
+                response.createdByName(),
+                response.approvedBy(),
+                response.poDate(),
+                response.expectedDelivery(),
+                response.status(),
+                response.subtotal(),
+                response.taxAmount(),
+                response.shippingCost(),
+                response.grandTotal(),
+                response.paidAmount(),
+                response.orderedAt(),
+                response.receivedAt(),
+                response.closedAt(),
+                response.notes(),
+                items,
+                response.createdAt()
+        );
     }
 
     private String generatePoNo() {

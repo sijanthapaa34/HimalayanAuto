@@ -24,7 +24,6 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/service")
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyRole('OWNER','MANAGER','SERVICEPERSON')")
 public class ServiceController {
 
     private final ServiceAppointmentService appointmentService;
@@ -45,7 +44,6 @@ public class ServiceController {
 
     /** GET /api/service/performance?start=&end= — service performance report. */
     @GetMapping("/performance")
-    @PreAuthorize("hasAnyRole('OWNER','MANAGER')")
     public ResponseEntity<ApiResponse<ReportDtos.ServicePerformanceReport>> performance(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant start,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant end) {

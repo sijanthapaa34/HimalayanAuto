@@ -14,6 +14,7 @@ import com.HimalayanAuto.CFMoto.model.sales.SaleItem;
 import com.HimalayanAuto.CFMoto.repository.sales.SaleItemRepository;
 import com.HimalayanAuto.CFMoto.repository.sales.SaleRepository;
 import com.HimalayanAuto.CFMoto.service.InventoryService;
+import com.HimalayanAuto.CFMoto.service.PaymentService;
 import com.HimalayanAuto.CFMoto.service.SaleService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -35,6 +36,7 @@ public class SaleServiceImpl implements SaleService {
     private final SaleItemRepository saleItemRepo;
     private final SaleMapper mapper;
     private final InventoryService inventoryService;
+    private final PaymentService paymentService;
     // TODO: Inject MotorcycleService for markSold()
 
     @Override
@@ -56,6 +58,23 @@ public class SaleServiceImpl implements SaleService {
         sale = saleRepo.save(sale);
         log.info("Sale created: {} by {}", sale.getInvoiceNo(), actor.getUsername());
         return mapper.toResponse(sale);
+    }
+
+    @Override
+    public SaleDtos.PosCheckoutResponse checkout(SaleDtos.PosCheckoutRequest req, UserPrincipal actor) {
+        SaleDtos.SaleResponse draft = create(new SaleDtos.CreateSaleRequest(
+                req.customerId(), null, BigDecimal.ZERO, null, req.items()), actor);
+        finalize(draft.id(), actor);
+
+        SaleDtos.PaymentResponse payment = null;
+        if (req.amountPaid().compareTo(BigDecimal.ZERO) > 0) {
+            payment = paymentService.record(draft.id(), new SaleDtos.RecordPaymentRequest(
+                    req.paymentMethod(), req.amountPaid(), null, null, null), actor);
+        }
+
+        Sale sale = saleRepo.findById(draft.id())
+                .orElseThrow(() -> new ResourceNotFoundException("Sale", draft.id()));
+        return new SaleDtos.PosCheckoutResponse(mapper.toResponse(sale), payment);
     }
 
     @Override

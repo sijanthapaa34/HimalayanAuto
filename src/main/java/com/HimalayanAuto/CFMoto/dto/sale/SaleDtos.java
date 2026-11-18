@@ -70,6 +70,18 @@ public record SaleDtos() {
             List<CreateSaleItemRequest> items
     ) {}
 
+    public record PosCheckoutRequest(
+            @NotNull UUID customerId,
+            @NotNull List<@jakarta.validation.Valid CreateSaleItemRequest> items,
+            @NotNull PaymentMethod paymentMethod,
+            @NotNull @jakarta.validation.constraints.PositiveOrZero BigDecimal amountPaid
+    ) {}
+
+    public record PosCheckoutResponse(
+            SaleResponse sale,
+            PaymentResponse payment
+    ) {}
+
     public record CreateSaleItemRequest(
             UUID motorcycleId,
             UUID inventoryItemId,

@@ -22,13 +22,13 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Creates the first ADMIN account at startup ("bootstrap admin").
+ * Creates the first OWNER account at startup ("bootstrap admin").
  *
  * WHY NOT UserManagementService.create()? That service requires an
  * authenticated UserPrincipal actor (for the escalation guards and the
  * audit log). At bootstrap no user exists yet — chicken-and-egg. So this
  * runner writes through the repositories directly and creates EXACTLY ONE
- * narrow thing: an active ADMIN. It does not accept role ids, cannot be
+ * narrow thing: an active OWNER. It does not accept role ids, cannot be
  * pointed at an existing user, and cannot create anything else.
  *
  * Behavior (ApplicationRunner runs once per startup, after migrations):
@@ -44,7 +44,7 @@ import java.util.Set;
  *                                     choose another email.
  *  - Both set, email free           → PasswordPolicy check (weak password FAILS
  *                                     startup), BCrypt 72-byte limit enforced,
- *                                     missing system roles are seeded, ADMIN
+ *                                     missing system roles are seeded, OWNER
  *                                     account created.
  *  - Two instances start in         → the loser hits uk_users_email, logs INFO
  *    parallel (rolling deploy)        and continues.
@@ -148,9 +148,9 @@ public class DataInitializer {
                         + "passphrase.");
             }
 
-            // ---- Role assignment: the new admin gets exactly ONE role: ADMIN.
-            //      (/api/users/** is ADMIN-only in SecurityConfig, and with the
-            //      ADMIN grant bypass in UserManagementServiceImpl an ADMIN can
+            // ---- Role assignment: the new admin gets exactly ONE role: OWNER.
+            //      (/api/users/** is OWNER-only in SecurityConfig, and with the
+            //      OWNER grant bypass in UserManagementServiceImpl an OWNER can
             //      assign any role afterwards.) ----
             Role adminRole = systemRoles.get(RoleSlug.ADMIN);
 
@@ -172,7 +172,7 @@ public class DataInitializer {
                 return;
             }
 
-            log.info("Bootstrap ADMIN account created: email={} fullName={} role=ADMIN. "
+            log.info("Bootstrap OWNER account created: email={} fullName={} role=OWNER. "
                     + "Remove the BOOTSTRAP_ADMIN_* variables and change this password "
                     + "after first login.", normalizedEmail, displayName);
         };
@@ -222,21 +222,25 @@ public class DataInitializer {
     }
 
     private static String prettyName(RoleSlug slug) {
-        return switch (slug) {
-            case ADMIN -> "Admin";
-            case SERVICE -> "Service";
-            case SALES -> "Sales";
-            default -> throw new IllegalArgumentException("Unknown role slug: " + slug);
-        };
+        switch (slug) {
+            case ADMIN:         return "Admin";
+            case SERVICE:       return "Service";
+            case SALES:         return "Sales";
+            default: throw new IllegalArgumentException("Unknown role slug: " + slug);
+        }
     }
 
     private static String systemRoleDescription(RoleSlug slug) {
-        return switch (slug) {
-            case ADMIN -> "Full administrative access across the system.";
-            case SERVICE -> "Service and inventory management.";
-            case SALES -> "Sales and customer management.";
-            default -> throw new IllegalArgumentException("Unknown role slug: " + slug);
-        };
+        switch (slug) {
+            case ADMIN:
+                return "Full administrative access across the system.";
+            case SERVICE:
+                return "Service and inventory management.";
+            case SALES:
+                return "Sales and customer management.";
+            default:
+                throw new IllegalArgumentException("Unknown role slug: " + slug);
+        }
     }
     private static String normalizeOrNull(String value) {
         return (value == null || value.isBlank()) ? null : value.trim();

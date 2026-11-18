@@ -76,6 +76,8 @@ public record PurchasingDtos() {
             Instant createdAt
     ) {}
 
+    public record PurchaseOrderStatistics(long total, long pending, long received, long unpaid) {}
+
     public record PurchaseOrderItemResponse(
             UUID id,
             UUID inventoryItemId,

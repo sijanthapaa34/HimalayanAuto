@@ -17,17 +17,13 @@ import org.springframework.web.bind.annotation.RestController;
  * frontend (ADMIN / SERVICE / SALES read the same payload shape; the
  * frontend picks the view from the logged-in role).
  *
- * Authorization: hasAnyRole (NOT hasAuthority) on purpose. Authority codes
- * like 'daily_log.read' can never match today because permissions are not
- * seeded and UserPrincipal only yields ROLE_* authorities — the previous
- * controller's guard therefore 403'd every SALESPERSON/SERVICEPERSON.
- * hasAnyRole works with the authorities UserPrincipal actually produces.
- * Switch to permission codes once the permission seeding lands.
+ * Authorization uses the supported role slugs. UserPrincipal also exposes
+ * their canonical authorities for accounts that still have legacy role slugs.
  */
 @RestController
 @RequestMapping("/api/dashboard")
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyRole('OWNER','MANAGER','SALESPERSON','SERVICEPERSON')")
+@PreAuthorize("hasAnyRole('ADMIN','SERVICE','SALES')")
 public class DashboardController {
 
     private final DashboardService dashboardService;

@@ -23,7 +23,6 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/staff")
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyRole('OWNER','MANAGER')")
 public class StaffController {
 
     private final StaffService staffService;

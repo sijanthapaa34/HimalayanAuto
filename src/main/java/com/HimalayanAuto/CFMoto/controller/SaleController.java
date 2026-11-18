@@ -52,6 +52,14 @@ public class SaleController {
         return ResponseEntity.ok(ApiResponse.created(saleService.create(request, actor)));
     }
 
+    @PostMapping("/checkout")
+    @PreAuthorize("hasAuthority('sales.create') and hasAuthority('payments.record')")
+    public ResponseEntity<ApiResponse<SaleDtos.PosCheckoutResponse>> checkout(
+            @Valid @RequestBody SaleDtos.PosCheckoutRequest request,
+            @AuthenticationPrincipal UserPrincipal actor) {
+        return ResponseEntity.ok(ApiResponse.created(saleService.checkout(request, actor)));
+    }
+
     @PostMapping("/{id}/items")
     @PreAuthorize("hasAuthority('sales.create')")
     public ResponseEntity<ApiResponse<SaleDtos.SaleResponse>> addItem(

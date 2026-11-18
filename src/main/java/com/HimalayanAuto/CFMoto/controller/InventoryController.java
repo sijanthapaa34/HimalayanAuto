@@ -34,8 +34,6 @@ public class InventoryController {
 
     private final InventoryService inventoryService;
 
-    // ===== Public =====
-
     @GetMapping("/public")
     public ResponseEntity<ApiResponse<List<InventoryDtos.PublicInventoryItemResponse>>> listPublic(
             @RequestParam(required = false) InventoryItemType type) {
@@ -52,8 +50,6 @@ public class InventoryController {
             @PathVariable InventoryItemType itemType) {
         return ResponseEntity.ok(ApiResponse.ok(inventoryService.listCategoriesByType(itemType)));
     }
-
-    // ===== Admin =====
 
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMIN', 'SERVICE', 'SALES')")
@@ -74,20 +70,17 @@ public class InventoryController {
     }
 
     @GetMapping("/brands")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SERVICE', 'SALES')")
     public ResponseEntity<ApiResponse<List<String>>> listBrands(
             @RequestParam InventoryItemType itemType) {
         return ResponseEntity.ok(ApiResponse.ok(inventoryService.getBrands(itemType)));
     }
 
     @GetMapping("/low-stock")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SERVICE')")
     public ResponseEntity<ApiResponse<List<InventoryDtos.LowStockAlert>>> lowStock() {
         return ResponseEntity.ok(ApiResponse.ok(inventoryService.getLowStockAlerts()));
     }
 
     @GetMapping("/categories")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SERVICE', 'SALES')")
     public ResponseEntity<ApiResponse<List<InventoryDtos.CategoryResponse>>> listCategories() {
         return ResponseEntity.ok(ApiResponse.ok(inventoryService.listCategories()));
     }
@@ -107,7 +100,6 @@ public class InventoryController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'SERVICE')")
     public ResponseEntity<ApiResponse<InventoryDtos.InventoryItemResponse>> create(
             @Valid @RequestBody InventoryDtos.CreateInventoryItemRequest request,
             @AuthenticationPrincipal UserPrincipal actor) {
@@ -115,7 +107,6 @@ public class InventoryController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SERVICE')")
     public ResponseEntity<ApiResponse<InventoryDtos.InventoryItemResponse>> update(
             @PathVariable UUID id,
             @Valid @RequestBody InventoryDtos.UpdateInventoryItemRequest request,
@@ -124,7 +115,6 @@ public class InventoryController {
     }
 
     @PatchMapping("/{id}/pricing")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SERVICE')")
     public ResponseEntity<ApiResponse<InventoryDtos.InventoryItemResponse>> updatePricing(
             @PathVariable UUID id,
             @Valid @RequestBody InventoryDtos.UpdatePricingRequest request,
@@ -133,7 +123,6 @@ public class InventoryController {
     }
 
     @PatchMapping("/{id}/cost-price")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SERVICE')")
     public ResponseEntity<ApiResponse<InventoryDtos.InventoryItemResponse>> updateCostPrice(
             @PathVariable UUID id,
             @Valid @RequestBody InventoryDtos.UpdateCostPriceRequest request,
@@ -142,55 +131,11 @@ public class InventoryController {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SERVICE')")
     public ResponseEntity<ApiResponse<Void>> delete(
             @PathVariable UUID id,
             @AuthenticationPrincipal UserPrincipal actor) {
         inventoryService.delete(id, actor);
         return ResponseEntity.ok(ApiResponse.ok());
     }
-    @GetMapping("/statistics")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SERVICE', 'SALES')")
-    public ResponseEntity<ApiResponse<Map<String, Object>>> getStatistics(
-            @RequestParam(required = false) InventoryItemType itemType) {
 
-        PagedResponse<InventoryDtos.InventoryItemResponse> items =
-                inventoryService.list(
-                        itemType,
-                        null,
-                        null,
-                        null,
-                        null,
-                        false,
-                        false,
-                        false,
-                        0,
-                        Integer.MAX_VALUE
-                );
-
-        long total = items.getTotalElements();
-
-        BigDecimal stockValue = items.getContent().stream()
-                .map(item -> item.costPrice() != null
-                        ? item.costPrice().multiply(BigDecimal.valueOf(item.qtyOnHand()))
-                        : BigDecimal.ZERO)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-        long low = items.getContent().stream()
-                .filter(item -> item.minStock() != null
-                        && item.qtyOnHand() <= item.minStock())
-                .count();
-
-        long out = items.getContent().stream()
-                .filter(item -> item.qtyOnHand() == 0)
-                .count();
-
-        Map<String, Object> stats = new HashMap<>();
-        stats.put("total", total);
-        stats.put("stockValue", stockValue);
-        stats.put("low", low);
-        stats.put("out", out);
-
-        return ResponseEntity.ok(ApiResponse.ok(stats));
-    }
 }

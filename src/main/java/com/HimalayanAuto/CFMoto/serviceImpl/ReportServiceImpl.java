@@ -116,4 +116,10 @@ public class ReportServiceImpl implements ReportService {
         // TODO: Build customer acquisition report
         return new ReportDtos.CustomerAcquisitionReport(0, customerRepo.count(), List.of());
     }
+
+    @Override
+    public ReportDtos.StatisticsResponse getStatistics() {
+        // TODO: Build statistics
+        return null;
+    }
 }

@@ -38,7 +38,6 @@ public class ServiceAppointmentController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAuthority('service.read')")
     public ResponseEntity<ApiResponse<List<ServiceDtos.ServiceAppointmentResponse>>> list(
             @RequestParam(required = false) UUID advisorId,
             @RequestParam(required = false) ServiceAppointmentStatus status,
@@ -49,13 +48,11 @@ public class ServiceAppointmentController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAuthority('service.read')")
     public ResponseEntity<ApiResponse<ServiceDtos.ServiceAppointmentResponse>> getById(@PathVariable UUID id) {
         return ResponseEntity.ok(ApiResponse.ok(serviceAppointmentService.getById(id)));
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasAuthority('service.write')")
     public ResponseEntity<ApiResponse<ServiceDtos.ServiceAppointmentResponse>> update(
             @PathVariable UUID id,
             @Valid @RequestBody ServiceDtos.UpdateServiceAppointmentRequest request,

@@ -36,7 +36,6 @@ public class SalesController {
 
     /** GET /api/sales-analytics/outstanding — outstanding payments report. */
     @GetMapping("/outstanding")
-    @PreAuthorize("hasAuthority('reports.view_financial')")
     public ResponseEntity<ApiResponse<ReportDtos.OutstandingPaymentsReport>> outstanding() {
         return ResponseEntity.ok(ApiResponse.ok(reportService.getOutstandingPayments()));
     }

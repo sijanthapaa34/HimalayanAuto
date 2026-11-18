@@ -196,4 +196,11 @@ public record InventoryDtos() {
             Integer maxStock,
             Integer suggestedReorderQty
     ) {}
+
+    public record StatisticsResponse(
+            long totalSpareParts,
+            BigDecimal stockValue,
+            long lowStock,
+            long outOfStock
+    ) {}
 }

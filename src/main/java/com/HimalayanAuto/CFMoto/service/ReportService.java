@@ -11,4 +11,6 @@ public interface ReportService {
     ReportDtos.OutstandingPaymentsReport getOutstandingPayments();
     ReportDtos.ServicePerformanceReport getServicePerformance(Instant start, Instant end);
     ReportDtos.CustomerAcquisitionReport getCustomerAcquisition();
+
+    ReportDtos.StatisticsResponse getStatistics();
 }

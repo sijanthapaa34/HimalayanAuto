@@ -113,4 +113,11 @@ public class CustomerServiceImpl implements CustomerService {
         customer.setAcquisitionSource(req.acquisitionSource());
         return customer;
     }
+
+    @Override
+    public CustomerDtos.StatisticsResponse getStatistics() {
+        // TODO: Build statistics
+
+        return null;
+    }
 }

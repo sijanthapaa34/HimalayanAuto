@@ -32,4 +32,6 @@ public interface InventoryService {
     // Stock movements
     InventoryDtos.StockMovementResponse recordMovement(InventoryDtos.StockMovementRequest req, UserPrincipal actor);
     List<InventoryDtos.StockMovementResponse> getMovements(UUID itemId);
+
+    InventoryDtos.StatisticsResponse getStatistics(InventoryItemType itemType);
 }

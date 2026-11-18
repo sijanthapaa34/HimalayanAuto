@@ -12,4 +12,6 @@ public interface CustomerService {
     CustomerDtos.CustomerResponse update(UUID id, CustomerDtos.UpdateCustomerRequest req, UserPrincipal actor);
     void delete(UUID id, UserPrincipal actor);
     PagedResponse<CustomerDtos.CustomerResponse> list(String search, int page, int size);
+
+    CustomerDtos.StatisticsResponse getStatistics();
 }

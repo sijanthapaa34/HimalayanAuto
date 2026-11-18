@@ -121,4 +121,11 @@ public record ReportDtos() {
     ) {}
 
     public record CustomerAcquisitionRow(String source, long count, double percentage) {}
+
+    public record StatisticsResponse(
+            long totalSpareParts,
+            BigDecimal stockValue,
+            long lowStock,
+            long outOfStock
+    ) {}
 }

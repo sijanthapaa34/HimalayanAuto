@@ -61,7 +61,6 @@ public class SparesController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAuthority('inventory.write')")
     public ResponseEntity<ApiResponse<InventoryDtos.InventoryItemResponse>> create(
             @Valid @RequestBody InventoryDtos.CreateInventoryItemRequest request,
             @AuthenticationPrincipal UserPrincipal actor) {

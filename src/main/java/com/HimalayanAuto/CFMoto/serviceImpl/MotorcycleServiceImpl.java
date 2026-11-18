@@ -269,8 +269,6 @@ public class MotorcycleServiceImpl implements MotorcycleService {
         return new MotorcycleDtos.StatisticsResponse(totalUnits, inStock, reserved, sold, delivered);
     }
 
-    // ===== Helpers =====
-
     private String generateStockId() {
         int year = java.time.LocalDate.now().getYear();
         // TODO: Use a sequence/counter for the numeric part

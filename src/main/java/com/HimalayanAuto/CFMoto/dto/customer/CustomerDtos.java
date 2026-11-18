@@ -4,6 +4,7 @@ import com.HimalayanAuto.CFMoto.model.common.enums.CustomerType;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
+import java.math.BigDecimal;
 import java.util.UUID;
 
 public record CustomerDtos() {
@@ -68,4 +69,12 @@ public record CustomerDtos() {
             Integer purchaseCount,
             java.time.Instant lastInteractionAt
     ) {}
+
+    public record StatisticsResponse(
+            long totalSpareParts,
+            BigDecimal stockValue,
+            long lowStock,
+            long outOfStock
+    ) {}
+
 }

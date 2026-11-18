@@ -44,14 +44,6 @@ public class MotorcycleController {
         return ResponseEntity.ok(ApiResponse.ok(motorcycleService.getModelBySlug(slug)));
     }
 
-    // ===== Admin endpoints (JWT + RBAC) =====
-
-    @GetMapping("/statistics")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SERVICE', 'SALES')")
-    public ResponseEntity<ApiResponse<MotorcycleDtos.StatisticsResponse>> getStatistics() {
-        return ResponseEntity.ok(ApiResponse.ok(motorcycleService.getStatistics()));
-    }
-
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMIN', 'SERVICE', 'SALES')")
     public ResponseEntity<ApiResponse<PagedResponse<MotorcycleDtos.MotorcycleResponse>>> list(

@@ -6,6 +6,7 @@ import com.HimalayanAuto.CFMoto.exception.BusinessException;
 import com.HimalayanAuto.CFMoto.exception.ResourceNotFoundException;
 import com.HimalayanAuto.CFMoto.mapper.InventoryMapper;
 import com.HimalayanAuto.CFMoto.model.common.enums.InventoryItemType;
+import com.HimalayanAuto.CFMoto.model.common.enums.MotorcycleStatus;
 import com.HimalayanAuto.CFMoto.model.identity.UserPrincipal;
 import com.HimalayanAuto.CFMoto.model.inventory.InventoryItem;
 import com.HimalayanAuto.CFMoto.model.inventory.StockMovement;
@@ -23,6 +24,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -354,4 +356,42 @@ public class InventoryServiceImpl implements InventoryService {
                 .map(mapper::toMovementResponse)
                 .toList();
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public InventoryDtos.StatisticsResponse getStatistics(InventoryItemType itemType) {
+        PagedResponse<InventoryDtos.InventoryItemResponse> items = list(
+                    itemType,
+                   null,
+                    null,
+                    null,
+                    null,
+                    false,
+                    false,
+                    false,
+                    0,
+                    Integer.MAX_VALUE
+            );
+
+   long totalUnits = items.getTotalElements();
+
+    BigDecimal stockValue = items.getContent().stream()
+            .map(item -> item.costPrice() != null
+                    ? item.costPrice().multiply(BigDecimal.valueOf(item.qtyOnHand()))
+                    : BigDecimal.ZERO)
+            .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+    long low = items.getContent().stream()
+            .filter(item -> item.minStock() != null
+                  && item.qtyOnHand() <= item.minStock())
+            .count();
+
+    long out = items.getContent().stream()
+            .filter(item -> item.qtyOnHand() == 0)
+            .count();
+
+
+        return new InventoryDtos.StatisticsResponse(totalUnits, stockValue, low, out);
+    }
+
 }

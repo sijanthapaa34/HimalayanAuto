@@ -25,7 +25,6 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/sales")
 @RequiredArgsConstructor
-@PreAuthorize("hasAuthority('sales.read')")
 public class SaleController {
 
     private final SaleService saleService;
@@ -45,7 +44,6 @@ public class SaleController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAuthority('sales.create')")
     public ResponseEntity<ApiResponse<SaleDtos.SaleResponse>> create(
             @Valid @RequestBody SaleDtos.CreateSaleRequest request,
             @AuthenticationPrincipal UserPrincipal actor) {
@@ -53,7 +51,6 @@ public class SaleController {
     }
 
     @PostMapping("/checkout")
-    @PreAuthorize("hasAuthority('sales.create') and hasAuthority('payments.record')")
     public ResponseEntity<ApiResponse<SaleDtos.PosCheckoutResponse>> checkout(
             @Valid @RequestBody SaleDtos.PosCheckoutRequest request,
             @AuthenticationPrincipal UserPrincipal actor) {
@@ -61,7 +58,6 @@ public class SaleController {
     }
 
     @PostMapping("/{id}/items")
-    @PreAuthorize("hasAuthority('sales.create')")
     public ResponseEntity<ApiResponse<SaleDtos.SaleResponse>> addItem(
             @PathVariable UUID id,
             @Valid @RequestBody SaleDtos.AddSaleItemRequest request,
@@ -70,7 +66,6 @@ public class SaleController {
     }
 
     @DeleteMapping("/{id}/items/{itemId}")
-    @PreAuthorize("hasAuthority('sales.create')")
     public ResponseEntity<ApiResponse<SaleDtos.SaleResponse>> removeItem(
             @PathVariable UUID id,
             @PathVariable UUID itemId,
@@ -79,7 +74,6 @@ public class SaleController {
     }
 
     @PostMapping("/{id}/finalize")
-    @PreAuthorize("hasAuthority('sales.create')")
     public ResponseEntity<ApiResponse<SaleDtos.SaleResponse>> finalize(
             @PathVariable UUID id,
             @AuthenticationPrincipal UserPrincipal actor) {
@@ -87,7 +81,6 @@ public class SaleController {
     }
 
     @PostMapping("/{id}/refund")
-    @PreAuthorize("hasAuthority('sales.refund')")
     public ResponseEntity<ApiResponse<SaleDtos.SaleResponse>> refund(
             @PathVariable UUID id,
             @Valid @RequestBody SaleDtos.RefundRequest request,
@@ -96,7 +89,6 @@ public class SaleController {
     }
 
     @PostMapping("/{id}/cancel")
-    @PreAuthorize("hasAuthority('sales.create')")
     public ResponseEntity<ApiResponse<SaleDtos.SaleResponse>> cancel(
             @PathVariable UUID id,
             @RequestParam String reason,

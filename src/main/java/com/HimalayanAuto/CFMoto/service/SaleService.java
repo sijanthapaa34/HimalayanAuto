@@ -17,4 +17,7 @@ public interface SaleService {
     SaleDtos.SaleResponse refund(UUID saleId, SaleDtos.RefundRequest req, UserPrincipal actor);
     SaleDtos.SaleResponse cancel(UUID saleId, String reason, UserPrincipal actor);
     PagedResponse<SaleDtos.SaleSummary> list(Instant start, Instant end, int page, int size);
+    
+    // Statistics
+    SaleDtos.StatisticsResponse getStatistics();
 }

@@ -7,7 +7,6 @@ package com.HimalayanAuto.CFMoto.model.common.enums;
  * Financial states (SOLD, DELIVERED, WRITTEN_OFF) are irreversible —
  * corrections happen via credit notes, never by mutating the original event.
  *
- * @see com.HimalayanAuto.CFMoto.inventory.MotorcycleEvent
  */
 public enum MotorcycleStatus {
 

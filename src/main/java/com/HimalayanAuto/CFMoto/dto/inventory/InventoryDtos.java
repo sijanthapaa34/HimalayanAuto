@@ -170,7 +170,6 @@ public record InventoryDtos() {
             String refType,
             String refDisplay,
             String reason,
-            String toLocation,
             BigDecimal unitCost,
             UUID userId,
             String userName,

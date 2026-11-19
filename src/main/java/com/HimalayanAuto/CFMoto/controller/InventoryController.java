@@ -52,7 +52,6 @@ public class InventoryController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'SERVICE', 'SALES')")
     public ResponseEntity<ApiResponse<PagedResponse<InventoryDtos.InventoryItemResponse>>> list(
             @RequestParam(required = false) InventoryItemType itemType,
             @RequestParam(required = false) UUID categoryId,
@@ -94,7 +93,6 @@ public class InventoryController {
     }
 
     @GetMapping("/{id:[0-9a-fA-F-]{36}}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SERVICE', 'SALES')")
     public ResponseEntity<ApiResponse<InventoryDtos.InventoryItemResponse>> getById(@PathVariable UUID id) {
         return ResponseEntity.ok(ApiResponse.ok(inventoryService.getById(id)));
     }

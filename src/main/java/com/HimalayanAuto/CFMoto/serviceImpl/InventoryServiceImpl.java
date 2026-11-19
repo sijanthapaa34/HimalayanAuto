@@ -9,6 +9,8 @@ import com.HimalayanAuto.CFMoto.mapper.InventoryMapper;
 import com.HimalayanAuto.CFMoto.model.catalog.Brand;
 import com.HimalayanAuto.CFMoto.model.catalog.MotorcycleModel;
 import com.HimalayanAuto.CFMoto.model.common.enums.InventoryItemType;
+import com.HimalayanAuto.CFMoto.model.common.enums.MotorcycleStatus;
+import com.HimalayanAuto.CFMoto.model.common.enums.StockMovementType;
 import com.HimalayanAuto.CFMoto.model.identity.UserPrincipal;
 import com.HimalayanAuto.CFMoto.model.inventory.InventoryItem;
 import com.HimalayanAuto.CFMoto.model.inventory.InventoryItemCategory;
@@ -64,6 +66,7 @@ public class InventoryServiceImpl implements InventoryService {
     private final StockMovementRepository movementRepo;
     private final SupplierRepository supplierRepo;
     private final InventoryMapper mapper;
+    private final StockMovementRepository stockMovementRepository;
     private final ObjectMapper objectMapper;
     private final BrandRepository brandRepo;
     private final Helper helper;
@@ -291,7 +294,7 @@ public class InventoryServiceImpl implements InventoryService {
     @Override
     @Transactional(readOnly = true)
     public List<String> getBrands(InventoryItemType itemType) {
-        return itemRepo.findDistinctBrandsByItemType(itemType).stream().map(Brand::getName).toList();
+        return itemRepo.findDistinctBrandsByItemType(itemType);
     }
 
     @Override
@@ -466,6 +469,44 @@ public class InventoryServiceImpl implements InventoryService {
             c.setModel(model);
             compatibilityRepository.save(c);
         }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PagedResponse<InventoryDtos.StockMovementResponse> listStockMovement(String type, String search, int page, int size) {
+        // Normalize filters
+        type = (type == null || type.isBlank())
+                ? null
+                : type.trim().toUpperCase();
+
+        search = (search == null || search.isBlank())
+                ? null
+                : search.trim();
+
+        StockMovementType movementType = type == null
+                ? null
+                : StockMovementType.valueOf(type);
+
+        // Fetch paginated stock movements
+        Page<StockMovement> result = stockMovementRepository.findByFilters(
+                movementType,
+                search,
+                PageRequest.of(page, size)
+        );
+
+        // Map entities to response DTOs
+        List<InventoryDtos.StockMovementResponse> content = result.getContent()
+                .stream()
+                .map(mapper::toMovementResponse)
+                .toList();
+
+        // Return paginated response
+        return PagedResponse.of(
+                content,
+                page,
+                size,
+                result.getTotalElements()
+        );
     }
 
 }

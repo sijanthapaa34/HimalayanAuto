@@ -4,6 +4,7 @@ import com.HimalayanAuto.CFMoto.model.common.enums.MotorcycleStatus;
 import jakarta.validation.constraints.*;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -51,12 +52,11 @@ public record MotorcycleDtos() {
             BigDecimal sellPrice,
             Boolean isPricePublished,
             MotorcycleStatus status,
-            String location,
             String notes,
             UUID customerId,
             UUID salespersonId,
-            java.time.Instant deliveredAt,
-            java.time.Instant createdAt,
+            Instant deliveredAt,
+            Instant createdAt,
             List<MotorcycleEventResponse> events
     ) {}
 

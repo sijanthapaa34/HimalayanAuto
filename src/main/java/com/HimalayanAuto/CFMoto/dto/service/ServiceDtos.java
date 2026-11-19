@@ -226,4 +226,12 @@ public record ServiceDtos() {
     ) {}
 
     public record FinalizeJobCardRequest(String notes) {}
+
+    public record StatisticsResponse(
+            long totalAppointments,
+            long pending,
+            long confirmed,
+            long completed,
+            long cancelled
+    ) {}
 }

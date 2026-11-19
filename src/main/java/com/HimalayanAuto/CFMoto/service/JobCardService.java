@@ -3,6 +3,7 @@ package com.HimalayanAuto.CFMoto.service;
 
 import com.HimalayanAuto.CFMoto.dto.api.PagedResponse;
 import com.HimalayanAuto.CFMoto.dto.service.ServiceDtos;
+import com.HimalayanAuto.CFMoto.dto.workshop.WorkshopDtos;
 import com.HimalayanAuto.CFMoto.model.common.enums.JobCardStatus;
 import com.HimalayanAuto.CFMoto.model.identity.UserPrincipal;
 
@@ -17,4 +18,5 @@ public interface JobCardService {
     ServiceDtos.JobCardResponse addLabour(UUID id, ServiceDtos.AddJobCardLabourRequest req, UserPrincipal actor);
     ServiceDtos.JobCardResponse finalize(UUID id, ServiceDtos.FinalizeJobCardRequest req, UserPrincipal actor);
     PagedResponse<ServiceDtos.JobCardResponse> list(UUID technicianId, UUID advisorId, JobCardStatus status, int page, int size);
+    WorkshopDtos.StatisticsResponse getStatistics();
 }

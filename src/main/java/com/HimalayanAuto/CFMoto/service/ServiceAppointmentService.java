@@ -14,4 +14,7 @@ public interface ServiceAppointmentService {
     ServiceDtos.ServiceAppointmentResponse update(UUID id, ServiceDtos.UpdateServiceAppointmentRequest req, UserPrincipal actor);
     List<ServiceDtos.ServiceAppointmentResponse> listByDateRange(UUID advisorId, ServiceAppointmentStatus status,
                                                                  Instant start, Instant end);
+    
+    // Statistics
+    ServiceDtos.StatisticsResponse getStatistics();
 }

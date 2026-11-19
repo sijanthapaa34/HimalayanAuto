@@ -1,7 +1,11 @@
 package com.HimalayanAuto.CFMoto.controller;
 
 import com.HimalayanAuto.CFMoto.dto.api.ApiResponse;
+import com.HimalayanAuto.CFMoto.dto.api.PagedResponse;
 import com.HimalayanAuto.CFMoto.dto.inventory.InventoryDtos;
+import com.HimalayanAuto.CFMoto.dto.motorcycle.MotorcycleDtos;
+import com.HimalayanAuto.CFMoto.model.common.enums.InventoryItemType;
+import com.HimalayanAuto.CFMoto.model.common.enums.MotorcycleStatus;
 import com.HimalayanAuto.CFMoto.model.identity.UserPrincipal;
 import com.HimalayanAuto.CFMoto.service.InventoryService;
 import jakarta.validation.Valid;
@@ -25,13 +29,25 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/stock-movements")
 @RequiredArgsConstructor
-@PreAuthorize("isAuthenticated()")
 public class StockMovementController {
 
     private final InventoryService inventoryService;
 
+
+    @GetMapping
+    public ResponseEntity<ApiResponse<PagedResponse<InventoryDtos.StockMovementResponse>>> list(
+            @RequestParam(required = false) String type,
+            @RequestParam(required = false) String search,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size)
+//            @RequestParam(defaultValue = "0") @Min(0) int page,
+//            @RequestParam(defaultValue = "15") @Min(1) @Max(100) int size)
+            {
+                return ResponseEntity.ok(ApiResponse.ok(inventoryService.listStockMovement(type, search, page, size))
+        );
+    }
+
     @PostMapping
-    @PreAuthorize("hasAuthority('inventory.adjust_stock') or hasAuthority('inventory.transfer') or hasAuthority('purchasing.receive')")
     public ResponseEntity<ApiResponse<InventoryDtos.StockMovementResponse>> record(
             @Valid @RequestBody InventoryDtos.StockMovementRequest request,
             @AuthenticationPrincipal UserPrincipal actor) {
@@ -39,7 +55,6 @@ public class StockMovementController {
     }
 
     @GetMapping("/item/{itemId}")
-    @PreAuthorize("hasAuthority('inventory.view_movements') or hasAuthority('inventory.read')")
     public ResponseEntity<ApiResponse<List<InventoryDtos.StockMovementResponse>>> history(
             @PathVariable UUID itemId) {
         return ResponseEntity.ok(ApiResponse.ok(inventoryService.getMovements(itemId)));

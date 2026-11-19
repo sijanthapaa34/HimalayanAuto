@@ -84,10 +84,6 @@ public class StockMovement extends BaseEntity {
     @Column(length = 200)
     private String reason;
 
-    /** For TRANSFER: to location. */
-    @Column(name = "to_location", length = 40)
-    private String toLocation;
-
     /**
      * Unit cost at the time of this movement (for valuation).
      * For RECEIVE: the cost from the PO.

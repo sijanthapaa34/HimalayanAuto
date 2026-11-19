@@ -124,4 +124,12 @@ public record SaleDtos() {
             SaleStatus status,
             Instant invoicedAt
     ) {}
+
+    public record StatisticsResponse(
+            long totalSales,
+            long pendingSales,
+            long completedSales,
+            BigDecimal totalRevenue,
+            BigDecimal pendingPayments
+    ) {}
 }

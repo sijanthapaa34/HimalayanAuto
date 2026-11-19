@@ -43,7 +43,6 @@ public class AccessoriesController {
     // ===== Admin =====
 
     @GetMapping
-    @PreAuthorize("hasAuthority('inventory.read') or hasAuthority('inventory.read_cost')")
     public ResponseEntity<ApiResponse<PagedResponse<InventoryDtos.InventoryItemResponse>>> list(
             @RequestParam(required = false) UUID categoryId,
             @RequestParam(required = false) String search,
@@ -56,13 +55,11 @@ public class AccessoriesController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAuthority('inventory.read') or hasAuthority('inventory.read_cost')")
     public ResponseEntity<ApiResponse<InventoryDtos.InventoryItemResponse>> getById(@PathVariable UUID id) {
         return ResponseEntity.ok(ApiResponse.ok(inventoryService.getById(id)));
     }
 
     @PostMapping
-    @PreAuthorize("hasAuthority('inventory.write')")
     public ResponseEntity<ApiResponse<InventoryDtos.InventoryItemResponse>> create(
             @Valid @RequestBody InventoryDtos.CreateInventoryItemRequest request,
             @AuthenticationPrincipal UserPrincipal actor) {
@@ -80,7 +77,6 @@ public class AccessoriesController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasAuthority('inventory.write')")
     public ResponseEntity<ApiResponse<InventoryDtos.InventoryItemResponse>> update(
             @PathVariable UUID id,
             @Valid @RequestBody InventoryDtos.UpdateInventoryItemRequest request,

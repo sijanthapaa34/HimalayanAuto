@@ -34,4 +34,6 @@ public interface InventoryService {
     List<InventoryDtos.StockMovementResponse> getMovements(UUID itemId);
 
     InventoryDtos.StatisticsResponse getStatistics(InventoryItemType itemType);
+
+    PagedResponse<InventoryDtos.StockMovementResponse> listStockMovement(String type, String search, int page, int size);
 }

@@ -1,36 +1,32 @@
 package com.HimalayanAuto.CFMoto.controller;
 
 import com.HimalayanAuto.CFMoto.dto.api.ApiResponse;
-import com.HimalayanAuto.CFMoto.dto.api.PagedResponse;
 import com.HimalayanAuto.CFMoto.dto.customer.CustomerDtos;
 import com.HimalayanAuto.CFMoto.dto.dashboard.DashboardDtos;
 import com.HimalayanAuto.CFMoto.dto.inventory.InventoryDtos;
 import com.HimalayanAuto.CFMoto.dto.motorcycle.MotorcycleDtos;
+import com.HimalayanAuto.CFMoto.dto.payment.PaymentDtos;
 import com.HimalayanAuto.CFMoto.dto.report.ReportDtos;
+import com.HimalayanAuto.CFMoto.dto.sale.SaleDtos;
+import com.HimalayanAuto.CFMoto.dto.service.ServiceDtos;
+import com.HimalayanAuto.CFMoto.dto.workshop.WorkshopDtos;
 import com.HimalayanAuto.CFMoto.model.common.enums.InventoryItemType;
 import com.HimalayanAuto.CFMoto.model.identity.UserPrincipal;
 import com.HimalayanAuto.CFMoto.service.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.math.BigDecimal;
-import java.util.HashMap;
-import java.util.Map;
-
-
 /**
- * Dashboard controller — one call feeds all three role views of the admin
- * frontend (ADMIN / SERVICE / SALES read the same payload shape; the
- * frontend picks the view from the logged-in role).
+ * Statistics controller — provides aggregated statistics for various modules
+ * used in the dashboard and analytics views.
  *
- * Authorization uses the supported role slugs. UserPrincipal also exposes
- * their canonical authorities for accounts that still have legacy role slugs.
+ * Authorization: All endpoints require authentication.
+ * Role-specific filtering is applied at the service layer based on UserPrincipal.
  */
 
 @RestController
@@ -47,6 +43,7 @@ public class StatisticsController {
     private final PaymentService paymentService;
     private final CustomerService customerService;
     private final ReportService reportService;
+    private final JobCardService jobCardService;
 
 
     @GetMapping("/dashboard")
@@ -65,43 +62,27 @@ public class StatisticsController {
             @RequestParam(required = false) InventoryItemType itemType) {
         return ResponseEntity.ok(ApiResponse.ok(inventoryService.getStatistics(itemType)));
     }
- // need to make service
-//    @GetMapping("/stockMovements")
-//    public ResponseEntity<ApiResponse<InventoryDtos.StatisticsResponse>> getStockMovementsStatistics() {
-//        return ResponseEntity.ok(ApiResponse.ok(.getStatistics()));
-//    }
 
-    //figuring out if suppliers need statistics
-//    @GetMapping("/suppliers")
-//    public ResponseEntity<ApiResponse<SupplierD.StatisticsResponse>> getSuppliersStatistics() {
-//        return ResponseEntity.ok(ApiResponse.ok(supplierService.getStatistics()));
-//    }
+    @GetMapping("/workshop")
+    public ResponseEntity<ApiResponse<WorkshopDtos.StatisticsResponse>> getWorkshopStatistics() {
+        return ResponseEntity.ok(ApiResponse.ok(jobCardService.getStatistics()));
+    }
 
 
-    //need to make workshopService
-//    @GetMapping("/workshop")
-//    public ResponseEntity<ApiResponse<InventoryDtos.StatisticsResponse>> getWorkshopStatistics() {
-//        return ResponseEntity.ok(ApiResponse.ok(workshopService.getStatistics()));
-//    }
+    @GetMapping("/appointment")
+    public ResponseEntity<ApiResponse<ServiceDtos.StatisticsResponse>> getServiceAppointmentStatistics() {
+        return ResponseEntity.ok(ApiResponse.ok(appointmentService.getStatistics()));
+    }
 
+    @GetMapping("/sales")
+    public ResponseEntity<ApiResponse<SaleDtos.StatisticsResponse>> getSalesStatistics() {
+        return ResponseEntity.ok(ApiResponse.ok(saleService.getStatistics()));
+    }
 
-    //need to make ServiceAppointmentDtos
-//    @GetMapping("/appointment")
-//    public ResponseEntity<ApiResponse<ServiceAppointmentDtos.StatisticsResponse>> getServiceAppointmentStatistics() {
-//        return ResponseEntity.ok(ApiResponse.ok(appointmentService.getStatistics()));
-//    }
-
-    //need to make SalesDtos
-//    @GetMapping("/sales")
-//    public ResponseEntity<ApiResponse<SalesDtos.StatisticsResponse>> getSalesStatistics() {
-//        return ResponseEntity.ok(ApiResponse.ok(saleService.getStatistics()));
-//    }
-
-    //need to make PaymentDtos
-//    @GetMapping("/payments")
-//    public ResponseEntity<ApiResponse<PaymentDtos.StatisticsResponse>> getSuppliersStatistics() {
-//        return ResponseEntity.ok(ApiResponse.ok(paymentService.getStatistics()));
-//    }
+    @GetMapping("/payments")
+    public ResponseEntity<ApiResponse<PaymentDtos.StatisticsResponse>> getPaymentStatistics() {
+        return ResponseEntity.ok(ApiResponse.ok(paymentService.getStatistics()));
+    }
 
     @GetMapping("/customer")
     public ResponseEntity<ApiResponse<CustomerDtos.StatisticsResponse>> getCustomersStatistics() {
@@ -109,7 +90,7 @@ public class StatisticsController {
     }
 
     @GetMapping("/report")
-    public ResponseEntity<ApiResponse<ReportDtos.StatisticsResponse>> getSuppliersStatistics() {
+    public ResponseEntity<ApiResponse<ReportDtos.StatisticsResponse>> getReportStatistics() {
         return ResponseEntity.ok(ApiResponse.ok(reportService.getStatistics()));
     }
 

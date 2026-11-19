@@ -45,7 +45,6 @@ public class MotorcycleController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'SERVICE', 'SALES')")
     public ResponseEntity<ApiResponse<PagedResponse<MotorcycleDtos.MotorcycleResponse>>> list(
             @RequestParam(required = false) MotorcycleStatus status,
             @RequestParam(required = false) UUID variantId,
@@ -55,7 +54,6 @@ public class MotorcycleController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SERVICE', 'SALES')")
     public ResponseEntity<ApiResponse<MotorcycleDtos.MotorcycleResponse>> getById(@PathVariable UUID id) {
         return ResponseEntity.ok(ApiResponse.ok(motorcycleService.getById(id)));
     }

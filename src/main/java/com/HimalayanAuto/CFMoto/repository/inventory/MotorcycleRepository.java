@@ -23,19 +23,11 @@ public interface MotorcycleRepository extends JpaRepository<Motorcycle, UUID> {
     boolean existsByChassisNo(String chassisNo);
     boolean existsByStockId(String stockId);
 
-    @Query("SELECT m FROM Motorcycle m WHERE m.deletedAt IS NULL " +
-           "AND (:status IS NULL OR m.status = :status) " +
-            "AND (:variantId IS NULL OR m.variant.id = :variantId) "+
-           "ORDER BY m.createdAt DESC")
-    Page<Motorcycle> findByFilters(@Param("status") String status,
-                                   @Param("variantId") UUID variantId,
-                                   Pageable pageable);
-
     @Query("SELECT m FROM Motorcycle m WHERE m.deletedAt IS NULL AND m.status = 'AVAILABLE' " +
            "AND m.isPricePublished = TRUE ORDER BY m.createdAt DESC")
     List<Motorcycle> findAvailablePublic();
 
     long countByStatusAndDeletedAtIsNull(MotorcycleStatus status);
 
-    boolean existsByVin(@Size(max = 17) String vin);
+//    boolean existsByVin(@Size(max = 17) String vin);
 }

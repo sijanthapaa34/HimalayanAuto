@@ -75,7 +75,7 @@ public class MotorcycleServiceImpl implements MotorcycleService {
 
         Brand brand = resolveBrand(req.brandName());
 
-        if (req.vin() != null && motorcycleRepo.existsByVin(req.vin())) {
+        if (req.vin() != null && modelRepo.existsByVin(req.vin())) {
             throw new BusinessException("DUPLICATE_VIN", "VIN already exists: " + req.vin());
         }
 

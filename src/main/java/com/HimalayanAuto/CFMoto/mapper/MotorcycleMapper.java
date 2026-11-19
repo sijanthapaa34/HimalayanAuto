@@ -33,7 +33,6 @@ public interface MotorcycleMapper {
     // ===== Entity → Response DTOs =====
 
     @Mapping(target = "brandName", source = "brand.name")
-    @Mapping(target = "brandSlug", source = "brand.slug")
     MotorcycleDtos.MotorcycleResponse toResponse(MotorcycleModel entity);
 
     @Mapping(target = "modelName", source = "variant.model.name")

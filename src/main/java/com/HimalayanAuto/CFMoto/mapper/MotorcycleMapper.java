@@ -1,6 +1,8 @@
 package com.HimalayanAuto.CFMoto.mapper;
 
+import com.HimalayanAuto.CFMoto.dto.motorcycle.BrandDtos;
 import com.HimalayanAuto.CFMoto.dto.motorcycle.MotorcycleDtos;
+import com.HimalayanAuto.CFMoto.model.catalog.Brand;
 import com.HimalayanAuto.CFMoto.model.catalog.MotorcycleModel;
 import com.HimalayanAuto.CFMoto.model.catalog.Specification;
 import com.HimalayanAuto.CFMoto.model.catalog.Variant;
@@ -30,11 +32,9 @@ public interface MotorcycleMapper {
 
     // ===== Entity → Response DTOs =====
 
-    @Mapping(target = "modelName", source = "variant.model.name")
-    @Mapping(target = "variantName", source = "variant.name")
-    @Mapping(target = "brandName", source = "variant.model.brand.name")
-    @Mapping(target = "events", ignore = true)
-    MotorcycleDtos.MotorcycleResponse toResponse(Motorcycle motorcycle);
+    @Mapping(target = "brandName", source = "brand.name")
+    @Mapping(target = "brandSlug", source = "brand.slug")
+    MotorcycleDtos.MotorcycleResponse toResponse(MotorcycleModel entity);
 
     @Mapping(target = "modelName", source = "variant.model.name")
     @Mapping(target = "variantName", source = "variant.name")
@@ -57,4 +57,6 @@ public interface MotorcycleMapper {
     @Mapping(target = "variants", ignore = true)
     @Mapping(target = "specifications", ignore = true)
     MotorcycleDtos.ModelDetailResponse toModelDetail(MotorcycleModel model);
+
+    BrandDtos.BrandResponse toBrandResponse(Brand brand);
 }

@@ -8,4 +8,6 @@ import java.util.UUID;
 
 public interface VariantRepository extends JpaRepository<Variant, UUID> {
     List<Variant> findByModelIdAndIsPublishedTrueAndDeletedAtIsNullOrderByDisplayOrder(UUID modelId);
+
+    boolean existsByName(String name);
 }

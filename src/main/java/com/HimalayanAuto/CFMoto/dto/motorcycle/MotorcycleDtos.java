@@ -1,8 +1,7 @@
 package com.HimalayanAuto.CFMoto.dto.motorcycle;
 
 import com.HimalayanAuto.CFMoto.model.common.enums.MotorcycleStatus;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -70,17 +69,74 @@ public record MotorcycleDtos() {
     ) {}
 
     public record CreateMotorcycleRequest(
-            @NotNull UUID variantId,
-            @NotBlank String engineNo,
-            @NotBlank String chassisNo,
-            String regNo,
-            @NotNull Integer modelYear,
-            @NotBlank String color,
-            @NotNull LocalDate purchaseDate,
-            @NotNull BigDecimal purchasePrice,
-            BigDecimal sellPrice,
-            String location,
-            String notes
+
+            @NotBlank
+            @Size(max = 40)
+            String name,
+
+            @NotBlank
+            @Size(max = 60)
+            String brandName,
+
+            @NotNull @Min(1900) @Max(2100)
+            Integer modelYear,
+
+            @NotNull @Positive
+            Integer displacementCc,
+
+            @NotBlank
+            @Size(max = 30)
+            String category,
+
+            @NotNull
+            MotorcycleStatus status,
+
+            @NotNull
+            String variant,
+
+            @Size(max = 17)
+            String vin,
+
+            @Size(max = 40)
+            String engineNumber,
+
+            @Size(max = 30)
+            String regNumber,
+
+            @NotNull @PositiveOrZero
+            BigDecimal costPrice,
+
+            @NotNull @Positive
+            BigDecimal sellingPrice,
+
+            @PositiveOrZero
+            BigDecimal discount,
+
+            @Size(max = 100)
+            String warranty,
+
+            @PastOrPresent
+            LocalDate purchaseDate,
+
+            String description,
+
+            Boolean publishToWebsite,
+
+            @Size(max = 10)
+            List<@NotBlank @Size(max = 255) String> websiteImages,
+
+            String websiteDescription,
+
+            @Size(max = 10)
+            List<@NotBlank @Size(max = 150) String> websiteHighlights,
+
+            @DecimalMin("0") @DecimalMax("100")
+            BigDecimal websiteDiscountPercent,
+
+            @Size(max = 255)
+            String heroImageUrl,
+
+            Boolean isPublished
     ) {}
 
     public record UpdateMotorcycleRequest(

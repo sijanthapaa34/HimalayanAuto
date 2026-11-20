@@ -17,11 +17,13 @@ public interface InventoryMapper {
 
     @Mapping(target = "categoryName", source = "category.name")
     @Mapping(target = "defaultSupplierName", source = "defaultSupplier.name")
+    @Mapping(target="brandName", source="brand.name")
     @Mapping(target = "compatibilities", ignore = true)
     InventoryDtos.InventoryItemResponse toResponse(InventoryItem item);
 
     @Mapping(target = "categoryName", source = "category.name")
     @Mapping(target = "categorySlug", source = "category.slug")
+    @Mapping(target="brandName", source="brand.name")
     @Mapping(target = "inStock", expression = "java(item.getQtyOnHand() > 0)")
     InventoryDtos.PublicInventoryItemResponse toPublicResponse(InventoryItem item);
 

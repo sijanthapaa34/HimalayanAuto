@@ -64,17 +64,8 @@ public class SparesController {
     public ResponseEntity<ApiResponse<InventoryDtos.InventoryItemResponse>> create(
             @Valid @RequestBody InventoryDtos.CreateInventoryItemRequest request,
             @AuthenticationPrincipal UserPrincipal actor) {
-        // Force item_type = SPARE_PART
         return ResponseEntity.ok(ApiResponse.created(inventoryService.create(
-            new InventoryDtos.CreateInventoryItemRequest(
-                InventoryItemType.SPARE_PART, request.categoryId(), request.sku(), request.barcode(),
-                request.name(), request.brand(), request.manufacturerPartNo(),
-                request.costPrice(), request.sellingPrice(), request.minPrice(),
-                request.minStock(), request.maxStock(), request.location(),
-                request.warrantyMonths(), request.imageUrl(), request.description(),
-                request.attributes(), request.defaultSupplierId(), request.isPublished(),
-                request.compatibleModelIds()
-            ), actor)));
+            request, actor)));
     }
 
     @PutMapping("/{id}")

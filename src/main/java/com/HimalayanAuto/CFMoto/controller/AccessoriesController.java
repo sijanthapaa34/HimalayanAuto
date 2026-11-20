@@ -70,7 +70,7 @@ public class AccessoriesController {
         return ResponseEntity.ok(ApiResponse.created(inventoryService.create(
             new InventoryDtos.CreateInventoryItemRequest(
                 InventoryItemType.ACCESSORY, request.categoryId(), request.sku(), request.barcode(),
-                request.name(), request.brand(), request.manufacturerPartNo(),
+                request.name(), request.brandName(), request.manufacturerPartNo(),
                 request.costPrice(), request.sellingPrice(), request.minPrice(),
                 request.minStock(), request.maxStock(), request.location(),
                 request.warrantyMonths(), request.imageUrl(), request.description(),

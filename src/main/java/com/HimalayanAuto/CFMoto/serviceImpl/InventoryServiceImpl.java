@@ -1,16 +1,24 @@
 package com.HimalayanAuto.CFMoto.serviceImpl;
 
+import com.HimalayanAuto.CFMoto.config.Helper;
 import com.HimalayanAuto.CFMoto.dto.api.PagedResponse;
 import com.HimalayanAuto.CFMoto.dto.inventory.InventoryDtos;
 import com.HimalayanAuto.CFMoto.exception.BusinessException;
 import com.HimalayanAuto.CFMoto.exception.ResourceNotFoundException;
 import com.HimalayanAuto.CFMoto.mapper.InventoryMapper;
+import com.HimalayanAuto.CFMoto.model.catalog.Brand;
+import com.HimalayanAuto.CFMoto.model.catalog.MotorcycleModel;
 import com.HimalayanAuto.CFMoto.model.common.enums.InventoryItemType;
-import com.HimalayanAuto.CFMoto.model.common.enums.MotorcycleStatus;
 import com.HimalayanAuto.CFMoto.model.identity.UserPrincipal;
 import com.HimalayanAuto.CFMoto.model.inventory.InventoryItem;
+import com.HimalayanAuto.CFMoto.model.inventory.InventoryItemCategory;
+import com.HimalayanAuto.CFMoto.model.inventory.InventoryItemCompatibility;
 import com.HimalayanAuto.CFMoto.model.inventory.StockMovement;
+import com.HimalayanAuto.CFMoto.model.purchasing.Supplier;
+import com.HimalayanAuto.CFMoto.repository.catalog.BrandRepository;
+import com.HimalayanAuto.CFMoto.repository.catalog.MotorcycleModelRepository;
 import com.HimalayanAuto.CFMoto.repository.inventory.InventoryItemCategoryRepository;
+import com.HimalayanAuto.CFMoto.repository.inventory.InventoryItemCompatibilityRepository;
 import com.HimalayanAuto.CFMoto.repository.inventory.InventoryItemRepository;
 import com.HimalayanAuto.CFMoto.repository.inventory.StockMovementRepository;
 import com.HimalayanAuto.CFMoto.repository.purchasing.SupplierRepository;
@@ -34,6 +42,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import static com.HimalayanAuto.CFMoto.model.common.enums.StockMovementType.*;
 
@@ -51,42 +60,52 @@ public class InventoryServiceImpl implements InventoryService {
 
     private final InventoryItemRepository itemRepo;
     private final InventoryItemCategoryRepository categoryRepo;
+    private final InventoryItemCompatibilityRepository compatibilityRepository;
     private final StockMovementRepository movementRepo;
     private final SupplierRepository supplierRepo;
     private final InventoryMapper mapper;
     private final ObjectMapper objectMapper;
+    private final BrandRepository brandRepo;
+    private final Helper helper;
+    private final MotorcycleModelRepository modelRepo;
 
-    @Override
+    @Transactional
     public InventoryDtos.InventoryItemResponse create(InventoryDtos.CreateInventoryItemRequest req, UserPrincipal actor) {
-        if (itemRepo.findBySkuAndDeletedAtIsNull(req.sku()).isPresent()) {
+        if (itemRepo.existsBySku(req.sku())) {
             throw new BusinessException("DUPLICATE_SKU", "SKU already exists: " + req.sku());
         }
+        if (req.barcode() != null && itemRepo.existsByBarcode(req.barcode())) {
+            throw new BusinessException("DUPLICATE_BARCODE", "Barcode already exists: " + req.barcode());
+        }
+        validatePrices(req.costPrice(), req.sellingPrice(), req.minPrice());
 
         InventoryItem item = new InventoryItem();
         item.setItemType(req.itemType());
         item.setSku(req.sku());
         item.setBarcode(req.barcode());
         item.setName(req.name());
-        item.setBrand(req.brand());
         item.setManufacturerPartNo(req.manufacturerPartNo());
         item.setCostPrice(req.costPrice());
         item.setSellingPrice(req.sellingPrice());
-        item.setMinPrice(req.minPrice() != null ? req.minPrice() : req.costPrice());
-        item.setQtyOnHand(0); // Starts at 0; stock added via receive movement
-        item.setMinStock(req.minStock() != null ? req.minStock() : 0);
-        item.setMaxStock(req.maxStock());
+        item.setMinPrice(req.minPrice());
         item.setLocation(req.location());
         item.setWarrantyMonths(req.warrantyMonths());
         item.setImageUrl(req.imageUrl());
         item.setDescription(req.description());
         item.setAttributes(req.attributes());
-        item.setIsPublished(req.isPublished() != null ? req.isPublished() : true);
 
-        // TODO: Set category + default supplier + compatibilities
+        if (req.minStock() != null) item.setMinStock(req.minStock());
+        if (req.maxStock() != null) item.setMaxStock(req.maxStock());
+        if (req.isPublished() != null) item.setIsPublished(req.isPublished());
 
-        item = itemRepo.save(item);
-        log.info("Inventory item created: {} ({}) by {}", item.getSku(), item.getName(), actor.getUsername());
-        return mapper.toResponse(item);
+        if (req.categoryId() != null) item.setCategory(getCategory(req.categoryId()));
+        if (req.defaultSupplierId() != null) item.setDefaultSupplier(getSupplier(req.defaultSupplierId()));
+        if (req.brandName() != null && !req.brandName().isBlank()) item.setBrand(resolveBrand(req.brandName()));
+
+        InventoryItem saved = itemRepo.save(item);
+        syncCompatibilities(saved, req.compatibleModelIds());
+
+        return mapper.toResponse(saved);
     }
 
     @Override
@@ -143,7 +162,7 @@ public class InventoryServiceImpl implements InventoryService {
             item.setItemType(req.itemType());
             item.setSku(sku);
             item.setName(itemName);
-            item.setBrand(req.brand());
+//            item.setBrand(req.brand());
             item.setCostPrice(variant.costPrice());
             item.setSellingPrice(variant.sellingPrice());
             item.setMinPrice(variant.minPrice() != null ? variant.minPrice() : variant.costPrice());
@@ -272,7 +291,7 @@ public class InventoryServiceImpl implements InventoryService {
     @Override
     @Transactional(readOnly = true)
     public List<String> getBrands(InventoryItemType itemType) {
-        return itemRepo.findDistinctBrandsByItemType(itemType);
+        return itemRepo.findDistinctBrandsByItemType(itemType).stream().map(Brand::getName).toList();
     }
 
     @Override
@@ -392,6 +411,61 @@ public class InventoryServiceImpl implements InventoryService {
 
 
         return new InventoryDtos.StatisticsResponse(totalUnits, stockValue, low, out);
+    }
+
+    // helpers
+    private InventoryItem findActive(UUID id) {
+        return itemRepo.findByIdAndDeletedAtIsNull(id)
+                .orElseThrow(() -> new ResourceNotFoundException("InventoryItem", "id", id));
+    }
+
+    private InventoryItemCategory getCategory(UUID id) {
+        return categoryRepo.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Category", "id", id));
+    }
+
+    private Supplier getSupplier(UUID id) {
+        return supplierRepo.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Supplier", "id", id));
+    }
+
+    private Brand resolveBrand(String brandName) {
+        return brandRepo.findBySlugAndDeletedAtIsNull(helper.convertToSlug(brandName))
+                .orElseThrow(() -> new ResourceNotFoundException("Brand", "name", brandName));
+    }
+
+    private void validatePrices(BigDecimal cost, BigDecimal selling, BigDecimal min) {
+        if (min != null && min.compareTo(selling) > 0) {
+            throw new BusinessException("INVALID_PRICE", "Min price cannot exceed selling price");
+        }
+        if (min != null && min.compareTo(cost) < 0) {
+            throw new BusinessException("INVALID_PRICE", "Min price is below cost price");
+        }
+    }
+
+    private void syncCompatibilities(InventoryItem item, List<UUID> modelIds) {
+        if (modelIds == null) return; // null = no change
+
+        Set<UUID> wanted = new HashSet<>(modelIds);
+        List<InventoryItemCompatibility> existing = compatibilityRepository.findByItemId(item.getId());
+
+        // remove ones no longer wanted
+        List<InventoryItemCompatibility> toRemove = existing.stream()
+                .filter(c -> !wanted.contains(c.getModel().getId()))
+                .toList();
+        compatibilityRepository.deleteAll(toRemove);
+
+        // add new ones
+        Set<UUID> have = existing.stream().map(c -> c.getModel().getId()).collect(Collectors.toSet());
+        for (UUID modelId : wanted) {
+            if (have.contains(modelId)) continue;
+            MotorcycleModel model = modelRepo.findByIdAndDeletedAtIsNull(modelId)
+                    .orElseThrow(() -> new ResourceNotFoundException("MotorcycleModel", "id", modelId));
+            InventoryItemCompatibility c = new InventoryItemCompatibility();
+            c.setItem(item);
+            c.setModel(model);
+            compatibilityRepository.save(c);
+        }
     }
 
 }

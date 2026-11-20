@@ -1,6 +1,7 @@
 package com.HimalayanAuto.CFMoto.model.inventory;
 
 
+import com.HimalayanAuto.CFMoto.model.catalog.Brand;
 import com.HimalayanAuto.CFMoto.model.common.BaseEntity;
 import com.HimalayanAuto.CFMoto.model.common.enums.InventoryItemType;
 import com.HimalayanAuto.CFMoto.model.purchasing.Supplier;
@@ -86,8 +87,9 @@ public class InventoryItem extends BaseEntity {
     @Column(nullable = false, length = 200)
     private String name;
 
-    @Column(length = 60)
-    private String brand;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "brand_id", nullable = false)
+    private Brand brand;
 
     @Column(name = "manufacturer_part_no", length = 60)
     private String manufacturerPartNo;

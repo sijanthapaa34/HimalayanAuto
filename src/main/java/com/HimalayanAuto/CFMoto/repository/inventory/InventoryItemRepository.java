@@ -1,7 +1,9 @@
 package com.HimalayanAuto.CFMoto.repository.inventory;
 
+import com.HimalayanAuto.CFMoto.model.catalog.Brand;
 import com.HimalayanAuto.CFMoto.model.common.enums.InventoryItemType;
 import com.HimalayanAuto.CFMoto.model.inventory.InventoryItem;
+import jakarta.validation.constraints.NotBlank;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -40,9 +42,14 @@ public interface InventoryItemRepository extends JpaRepository<InventoryItem, UU
                                       @Param("outOfStockOnly") boolean outOfStockOnly,
                                       Pageable pageable);
 
-    @Query("SELECT DISTINCT i.brand FROM InventoryItem i WHERE i.deletedAt IS NULL " +
-           "AND i.itemType = :itemType AND i.brand IS NOT NULL ORDER BY i.brand")
-    List<String> findDistinctBrandsByItemType(@Param("itemType") InventoryItemType itemType);
+    @Query("""
+    SELECT DISTINCT b FROM InventoryItem i
+    JOIN i.brand b
+    WHERE i.deletedAt IS NULL
+      AND i.itemType = :itemType
+    ORDER BY b.name
+    """)
+    List<Brand> findDistinctBrandsByItemType(@Param("itemType") InventoryItemType itemType);
 
     @Query("SELECT i FROM InventoryItem i WHERE i.deletedAt IS NULL " +
            "AND i.itemType = :itemType AND i.isPublished = TRUE AND i.qtyOnHand > 0 " +
@@ -56,4 +63,10 @@ public interface InventoryItemRepository extends JpaRepository<InventoryItem, UU
     @Query("SELECT COALESCE(SUM(i.costPrice * i.qtyOnHand), 0) FROM InventoryItem i " +
            "WHERE i.deletedAt IS NULL")
     java.math.BigDecimal getTotalStockValue();
+
+    boolean existsBySku(@NotBlank String sku);
+
+    boolean existsByBarcode(String barcode);
+
+    Optional<InventoryItem>  findByIdAndDeletedAtIsNull(UUID id);
 }

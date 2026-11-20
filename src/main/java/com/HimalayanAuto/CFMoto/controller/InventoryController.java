@@ -100,6 +100,7 @@ public class InventoryController {
     }
 
     @PostMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'SERVICE', 'SALES')")
     public ResponseEntity<ApiResponse<InventoryDtos.InventoryItemResponse>> create(
             @Valid @RequestBody InventoryDtos.CreateInventoryItemRequest request,
             @AuthenticationPrincipal UserPrincipal actor) {

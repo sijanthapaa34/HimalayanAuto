@@ -12,4 +12,6 @@ public interface MotorcycleModelRepository extends JpaRepository<MotorcycleModel
     Optional<MotorcycleModel> findBySlugAndDeletedAtIsNull(String slug);
 
     boolean existsByVin(@Size(max = 17) String vin);
+
+    Optional<MotorcycleModel> findByIdAndDeletedAtIsNull(UUID modelId);
 }

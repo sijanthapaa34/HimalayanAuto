@@ -1,13 +1,8 @@
 package com.HimalayanAuto.CFMoto.model.inventory;
 
 import com.HimalayanAuto.CFMoto.model.common.BaseEntity;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
+import com.HimalayanAuto.CFMoto.model.common.enums.InventoryItemType;
+import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -31,8 +26,9 @@ import lombok.Setter;
 public class InventoryItemCategory extends BaseEntity {
 
     /** SPARE_PART or ACCESSORY. */
+    @Enumerated(EnumType.STRING)
     @Column(name = "item_type", nullable = false, length = 15)
-    private String itemType;  // InventoryItemType enum stored as string
+    private InventoryItemType itemType;  // InventoryItemType enum stored as string
 
     @Column(nullable = false, length = 60)
     private String name;

@@ -209,4 +209,27 @@ public class SaleServiceImpl implements SaleService {
     private String generateInvoiceNo() {
         return "CFM-PKH-" + java.time.LocalDate.now().getYear() + "-" + System.currentTimeMillis() % 100000;
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public SaleDtos.StatisticsResponse getStatistics() {
+        long totalSales    = saleRepo.count();
+        long pending       = saleRepo.countByStatus(SaleStatus.DRAFT)
+                           + saleRepo.countByStatus(SaleStatus.PARTIAL);
+        long completed     = saleRepo.countByStatus(SaleStatus.PAID);
+        BigDecimal revenue = saleRepo.findAll().stream()
+                .filter(s -> s.getStatus() == SaleStatus.PAID && s.getGrandTotal() != null)
+                .map(Sale::getGrandTotal)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal pendingPayments = saleRepo.findAll().stream()
+                .filter(s -> s.getStatus() == SaleStatus.PARTIAL || s.getStatus() == SaleStatus.INVOICED)
+                .map(s -> {
+                    BigDecimal total = s.getGrandTotal() != null ? s.getGrandTotal() : BigDecimal.ZERO;
+                    BigDecimal paid  = s.getPaidAmount() != null ? s.getPaidAmount() : BigDecimal.ZERO;
+                    return total.subtract(paid);
+                })
+                .filter(a -> a.compareTo(BigDecimal.ZERO) > 0)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        return new SaleDtos.StatisticsResponse(totalSales, pending, completed, revenue, pendingPayments);
+    }
 }

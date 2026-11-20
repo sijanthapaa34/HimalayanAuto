@@ -3,6 +3,7 @@ package com.HimalayanAuto.CFMoto.serviceImpl;
 import com.HimalayanAuto.CFMoto.dto.api.PagedResponse;
 import com.HimalayanAuto.CFMoto.dto.inventory.InventoryDtos;
 import com.HimalayanAuto.CFMoto.dto.service.ServiceDtos;
+import com.HimalayanAuto.CFMoto.dto.workshop.WorkshopDtos;
 import com.HimalayanAuto.CFMoto.exception.BusinessException;
 import com.HimalayanAuto.CFMoto.exception.ResourceNotFoundException;
 import com.HimalayanAuto.CFMoto.mapper.ServiceMapper;
@@ -398,9 +399,9 @@ public class JobCardServiceImpl implements JobCardService {
         }
         jc.setBikeBrand(brand);
         jc.setBikeModel(model);
-        jc.setBikeColor(mc.getColor());
+        jc.setBikeColor(mc.getVariant() != null ? mc.getVariant().getColor() : null);
         jc.setBikeRegNo(mc.getRegNo());
-        jc.setBikeChassisNo(mc.getChassisNo());
+        jc.setBikeChassisNo(mc.getVin());
         jc.setBikeEngineNo(mc.getEngineNo());
     }
 
@@ -451,5 +452,24 @@ public class JobCardServiceImpl implements JobCardService {
 
     private BigDecimal nz(BigDecimal v) {
         return v == null ? BigDecimal.ZERO : v;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public WorkshopDtos.StatisticsResponse getStatistics() {
+        long totalJobCards = jobCardRepo.count();
+        long inProgress    = jobCardRepo.countByStatus(JobCardStatus.IN_PROGRESS)
+                           + jobCardRepo.countByStatus(JobCardStatus.DIAGNOSING)
+                           + jobCardRepo.countByStatus(JobCardStatus.APPROVED)
+                           + jobCardRepo.countByStatus(JobCardStatus.QUALITY_CHECK);
+        long completed     = jobCardRepo.countByStatus(JobCardStatus.DELIVERED);
+        long pending       = jobCardRepo.countByStatus(JobCardStatus.CREATED)
+                           + jobCardRepo.countByStatus(JobCardStatus.AWAITING_APPROVAL)
+                           + jobCardRepo.countByStatus(JobCardStatus.READY_FOR_DELIVERY);
+        BigDecimal totalRevenue = jobCardRepo.findAll().stream()
+                .filter(jc -> jc.getTotal() != null)
+                .map(JobCard::getTotal)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        return new WorkshopDtos.StatisticsResponse(totalJobCards, inProgress, completed, pending, totalRevenue);
     }
 }

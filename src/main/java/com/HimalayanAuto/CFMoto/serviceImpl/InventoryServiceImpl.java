@@ -357,7 +357,6 @@ public class InventoryServiceImpl implements InventoryService {
         movement.setRefDisplay(req.refDisplay());
         movement.setUserId(actor.getId());
         movement.setReason(req.reason());
-        movement.setToLocation(req.toLocation());
         movement.setUnitCost(item.getCostPrice());
         movement = movementRepo.save(movement);
 

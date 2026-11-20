@@ -8,9 +8,13 @@ import com.HimalayanAuto.CFMoto.mapper.MotorcycleMapper;
 import com.HimalayanAuto.CFMoto.model.catalog.Brand;
 import com.HimalayanAuto.CFMoto.repository.catalog.BrandRepository;
 import com.HimalayanAuto.CFMoto.service.BrandService;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -20,11 +24,21 @@ public class BrandServiceImpl implements BrandService {
     private final MotorcycleMapper motorcycleMapper;
 
     @Override
-    public Brand createInternal(String brandName) {
+    public Brand createInternal(String brandName, String logoUrl,
+                                    String description,Integer displayOrder) {
         Brand brand=new Brand();
         brand.setName(brandName);
         brand.setSlug(helper.convertToSlug(brandName));
+        brand.setDescription(description);
+        brand.setLogoUrl(logoUrl);
+        brand.setDisplayOrder(displayOrder);
         return brandRepository.save(brand);
+    }
+
+    @Override
+    public Optional<Brand> findBySlug(String brandName) {
+        String slug = helper.convertToSlug(brandName);
+        return brandRepository.findBySlug(slug);
     }
 
     @Transactional

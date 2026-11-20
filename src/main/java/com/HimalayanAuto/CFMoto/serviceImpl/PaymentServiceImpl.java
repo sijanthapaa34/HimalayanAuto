@@ -1,9 +1,11 @@
 package com.HimalayanAuto.CFMoto.serviceImpl;
 
+import com.HimalayanAuto.CFMoto.dto.payment.PaymentDtos;
 import com.HimalayanAuto.CFMoto.dto.sale.SaleDtos;
 import com.HimalayanAuto.CFMoto.exception.BusinessException;
 import com.HimalayanAuto.CFMoto.exception.ResourceNotFoundException;
 import com.HimalayanAuto.CFMoto.mapper.SaleMapper;
+import com.HimalayanAuto.CFMoto.model.common.enums.PaymentMethod;
 import com.HimalayanAuto.CFMoto.model.common.enums.PaymentStatus;
 import com.HimalayanAuto.CFMoto.model.common.enums.SaleStatus;
 import com.HimalayanAuto.CFMoto.model.identity.UserPrincipal;
@@ -108,5 +110,19 @@ public class PaymentServiceImpl implements PaymentService {
         payment = paymentRepo.save(payment);
         log.info("Cheque bounced: {} (reason: {}) by {}", paymentId, reason, actor.getUsername());
         return mapper.toPaymentResponse(payment);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PaymentDtos.StatisticsResponse getStatistics() {
+        long totalPayments  = paymentRepo.count();
+        long pendingCheques = paymentRepo.countByMethodAndStatus(PaymentMethod.CHEQUE, PaymentStatus.PENDING);
+        long cleared        = paymentRepo.countByStatus(PaymentStatus.CLEARED);
+        long bounced        = paymentRepo.countByMethodAndStatus(PaymentMethod.CHEQUE, PaymentStatus.BOUNCED);
+        BigDecimal total    = paymentRepo.findAll().stream()
+                .filter(p -> p.getStatus() == PaymentStatus.CLEARED && p.getAmount() != null)
+                .map(Payment::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        return new PaymentDtos.StatisticsResponse(totalPayments, total, pendingCheques, cleared, bounced);
     }
 }

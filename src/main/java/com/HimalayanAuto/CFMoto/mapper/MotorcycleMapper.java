@@ -32,8 +32,17 @@ public interface MotorcycleMapper {
 
     // ===== Entity → Response DTOs =====
 
-    @Mapping(target = "brandName", source = "brand.name")
-    MotorcycleDtos.MotorcycleResponse toResponse(MotorcycleModel entity);
+    @Mapping(target = "modelName", source = "variant.model.name")
+    @Mapping(target = "variantName", source = "variant.name")
+    @Mapping(target = "brandName", source = "variant.model.brand.name")
+    @Mapping(target = "variantId", source = "variant.id")
+    @Mapping(target = "color", source = "variant.color")
+    @Mapping(target = "colorHex", source = "variant.colorHex")
+    @Mapping(target = "displacement", source = "variant.model.displacement")
+    @Mapping(target = "warranty", source = "variant.model.warranty")
+    @Mapping(target = "description", source = "variant.model.description")
+    @Mapping(target = "events", ignore = true)
+    MotorcycleDtos.MotorcycleResponse toResponse(Motorcycle motorcycle);
 
     @Mapping(target = "modelName", source = "variant.model.name")
     @Mapping(target = "variantName", source = "variant.name")

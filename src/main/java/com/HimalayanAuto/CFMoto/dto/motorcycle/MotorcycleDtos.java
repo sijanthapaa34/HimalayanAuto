@@ -1,6 +1,7 @@
 package com.HimalayanAuto.CFMoto.dto.motorcycle;
 
 import com.HimalayanAuto.CFMoto.model.common.enums.MotorcycleStatus;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 
 import java.math.BigDecimal;
@@ -21,9 +22,8 @@ public record MotorcycleDtos() {
             String variantSlug,
             String color,
             Integer modelYear,
-            BigDecimal sellPrice,
+            BigDecimal sellingPrice,
             MotorcycleStatus status,
-            String location,
             String imageUrl
     ) {}
 
@@ -43,13 +43,17 @@ public record MotorcycleDtos() {
             String variantName,
             String brandName,
             String engineNo,
-            String chassisNo,
+            String vin,
             String regNo,
             Integer modelYear,
             String color,
+            String colorHex,
             LocalDate purchaseDate,
-            BigDecimal purchasePrice,
-            BigDecimal sellPrice,
+            BigDecimal costPrice,
+            BigDecimal displacement,
+            String warranty,
+            BigDecimal sellingPrice,
+            String description,
             Boolean isPricePublished,
             MotorcycleStatus status,
             String notes,
@@ -70,75 +74,75 @@ public record MotorcycleDtos() {
 
     public record CreateMotorcycleRequest(
 
-            @NotBlank
-            @Size(max = 40)
-            String name,
+            @NotNull @Valid
+            BrandRequest brand,
+            @NotNull @Valid
+            ModelRequest model,
+            @NotNull @Valid
+            VariantRequest variant,
+            @NotNull @Valid
+            StockRequest motorcycle
+    ) {
 
-            @NotBlank
-            @Size(max = 60)
-            String brandName,
+        public record BrandRequest(
+                @NotNull
+                String name,
+                String logoUrl,
+                String description,
+                Integer displayOrder
+        ) {}
 
-            @NotNull @Min(1900) @Max(2100)
-            Integer modelYear,
+        public record ModelRequest(
+                @NotNull
+                String name,
+                Integer modelYear,
+                BigDecimal displacement,
+                String category,
+                String warranty,
+                String description,
+                String websiteDescription,
+                String heroImageUrl,
+                Boolean isActive,
+                Boolean isPublished
+        ) {}
 
-            @NotNull @Positive
-            Integer displacementCc,
+        public record VariantRequest(
+                @NotNull
+                String name,
+                String color,
+                String colorHex,
+                BigDecimal priceNpr,
+                Boolean isPublished,
+                Integer displayOrder,
+                List<CreateSpecificationRequest> specifications
+        ) {}
+        public record CreateSpecificationRequest(
+                String key,
+                String value,
+                String unit,
+                String group,
+                Integer displayOrder
+        ) {}
 
-            @NotBlank
-            @Size(max = 30)
-            String category,
-
-            @NotNull
-            MotorcycleStatus status,
-
-            @NotNull
-            String variant,
-
-            @Size(max = 17)
-            String vin,
-
-            @Size(max = 40)
-            String engineNumber,
-
-            @Size(max = 30)
-            String regNumber,
-
-            @NotNull @PositiveOrZero
-            BigDecimal costPrice,
-
-            @NotNull @Positive
-            BigDecimal sellingPrice,
-
-            @PositiveOrZero
-            BigDecimal discount,
-
-            @Size(max = 100)
-            String warranty,
-
-            @PastOrPresent
-            LocalDate purchaseDate,
-
-            String description,
-
-            Boolean publishToWebsite,
-
-            @Size(max = 10)
-            List<@NotBlank @Size(max = 255) String> websiteImages,
-
-            String websiteDescription,
-
-            @Size(max = 10)
-            List<@NotBlank @Size(max = 150) String> websiteHighlights,
-
-            @DecimalMin("0") @DecimalMax("100")
-            BigDecimal websiteDiscountPercent,
-
-            @Size(max = 255)
-            String heroImageUrl,
-
-            Boolean isPublished
-    ) {}
-
+        public record StockRequest(
+                @NotBlank @Size(max = 40)
+                String engineNo,
+                @NotBlank @Size(max = 17)
+                String vin,
+                @Size(max = 20)
+                String regNo,
+                @NotNull @Min(1900) @Max(2100)
+                Integer modelYear,
+                @NotNull @PastOrPresent
+                LocalDate purchaseDate,
+                @NotNull @PositiveOrZero
+                BigDecimal costPrice,
+                @PositiveOrZero
+                BigDecimal sellingPrice,
+                Boolean isPricePublished,
+                String notes
+        ) {}
+    }
     public record UpdateMotorcycleRequest(
             String color,
             String regNo,
@@ -171,7 +175,7 @@ public record MotorcycleDtos() {
             String name,
             String slug,
             String category,
-            Integer displacementCc,
+            BigDecimal displacement,
             String brandName,
             String brandSlug,
             String heroImageUrl,

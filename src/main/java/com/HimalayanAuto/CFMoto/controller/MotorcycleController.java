@@ -5,6 +5,7 @@ import com.HimalayanAuto.CFMoto.dto.api.PagedResponse;
 import com.HimalayanAuto.CFMoto.dto.motorcycle.MotorcycleDtos;
 import com.HimalayanAuto.CFMoto.model.common.enums.MotorcycleStatus;
 import com.HimalayanAuto.CFMoto.model.identity.UserPrincipal;
+import com.HimalayanAuto.CFMoto.service.MotorcycleModelService;
 import com.HimalayanAuto.CFMoto.service.MotorcycleService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -31,6 +32,7 @@ import java.util.UUID;
 public class MotorcycleController {
 
     private final MotorcycleService motorcycleService;
+    private final MotorcycleModelService modelService;
 
     // ===== Public endpoints (no auth) =====
 
@@ -41,16 +43,18 @@ public class MotorcycleController {
 
     @GetMapping("/public/models/{slug}")
     public ResponseEntity<ApiResponse<MotorcycleDtos.ModelDetailResponse>> getModelBySlug(@PathVariable String slug) {
-        return ResponseEntity.ok(ApiResponse.ok(motorcycleService.getModelBySlug(slug)));
+        return ResponseEntity.ok(ApiResponse.ok(modelService.getModelBySlug(slug)));
     }
 
     @GetMapping
     public ResponseEntity<ApiResponse<PagedResponse<MotorcycleDtos.MotorcycleResponse>>> list(
             @RequestParam(required = false) MotorcycleStatus status,
             @RequestParam(required = false) UUID variantId,
+            @RequestParam(required = false) String brand,
+            @RequestParam(required = false) String search,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        return ResponseEntity.ok(ApiResponse.ok(motorcycleService.list(status, variantId, page, size)));
+        return ResponseEntity.ok(ApiResponse.ok(motorcycleService.list(status, variantId, brand, search, page, size)));
     }
 
     @GetMapping("/{id}")

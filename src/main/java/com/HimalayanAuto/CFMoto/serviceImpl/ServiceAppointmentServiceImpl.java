@@ -87,4 +87,17 @@ public class ServiceAppointmentServiceImpl implements ServiceAppointmentService 
         return appointmentRepo.findByDateRange(advisorId, status, start, end).stream()
                 .map(mapper::toAppointmentResponse).toList();
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ServiceDtos.StatisticsResponse getStatistics() {
+        long total     = appointmentRepo.count();
+        long pending   = appointmentRepo.countByStatus(ServiceAppointmentStatus.REQUESTED);
+        long confirmed = appointmentRepo.countByStatus(ServiceAppointmentStatus.CONFIRMED);
+        long completed = appointmentRepo.countByStatus(ServiceAppointmentStatus.COMPLETED);
+        long cancelled = appointmentRepo.countByStatus(ServiceAppointmentStatus.CANCELLED_BY_CUSTOMER)
+                       + appointmentRepo.countByStatus(ServiceAppointmentStatus.CANCELLED_BY_SHOWROOM)
+                       + appointmentRepo.countByStatus(ServiceAppointmentStatus.NO_SHOW);
+        return new ServiceDtos.StatisticsResponse(total, pending, confirmed, completed, cancelled);
+    }
 }

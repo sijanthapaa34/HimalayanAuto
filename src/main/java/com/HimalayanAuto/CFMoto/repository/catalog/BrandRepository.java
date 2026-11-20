@@ -1,6 +1,8 @@
 package com.HimalayanAuto.CFMoto.repository.catalog;
 
 import com.HimalayanAuto.CFMoto.model.catalog.Brand;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
@@ -12,5 +14,5 @@ public interface BrandRepository extends JpaRepository<Brand, UUID> {
 
     boolean existsBySlugAndIdNot(String newSlug, UUID id);
 
-    List<Brand> findByName(String name);
+    Optional<Brand> findBySlug(@NotBlank @Size(max = 40) String slug);
 }

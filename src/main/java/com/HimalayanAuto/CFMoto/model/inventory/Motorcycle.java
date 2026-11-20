@@ -57,7 +57,7 @@ public class Motorcycle extends BaseEntity {
     private String engineNo;
 
     @Column(name = "chassis_no", nullable = false, unique = true, length = 40)
-    private String chassisNo;
+    private String vin;
 
     /** Populated after registration with Bagmati/Gandaki transport office. */
     @Column(name = "reg_no", unique = true, length = 20)
@@ -66,10 +66,6 @@ public class Motorcycle extends BaseEntity {
     @Column(name = "model_year", nullable = false)
     private Integer modelYear;
 
-    /** Actual color of this unit (may differ from variant default). */
-    @Column(nullable = false, length = 30)
-    private String color;
-
     @Column(name = "purchase_date", nullable = false)
     private LocalDate purchaseDate;
 
@@ -77,15 +73,15 @@ public class Motorcycle extends BaseEntity {
      * Cost from supplier. STAFF-ONLY.
      * Used for gross profit calculation: sell_price - purchase_price.
      */
-    @Column(name = "purchase_price", nullable = false, precision = 14, scale = 2)
-    private BigDecimal purchasePrice;
+    @Column(name = "cost_price", nullable = false, precision = 14, scale = 2)
+    private BigDecimal costPrice;
 
     /**
      * Asking price. May differ from variant.priceNpr (e.g., festive discount).
      * Editable only by MANAGER or OWNER (audit-logged).
      */
-    @Column(name = "sell_price", precision = 14, scale = 2)
-    private BigDecimal sellPrice;
+    @Column(name = "selling_price", precision = 14, scale = 2)
+    private BigDecimal sellingPrice;
 
     /** Show this price on the public website? Default = variant has price + is_published. */
     @Column(name = "is_price_published", nullable = false)
@@ -94,9 +90,6 @@ public class Motorcycle extends BaseEntity {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private MotorcycleStatus status = MotorcycleStatus.PURCHASED;
-
-    @Column(length = 40)
-    private String location;  // 'Pokhara Showroom', 'Service Bay 2', 'Warehouse'
 
     @Column(columnDefinition = "TEXT")
     private String notes;

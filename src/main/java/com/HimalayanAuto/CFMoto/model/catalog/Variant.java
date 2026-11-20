@@ -1,17 +1,13 @@
 package com.HimalayanAuto.CFMoto.model.catalog;
 
 import com.HimalayanAuto.CFMoto.model.common.BaseEntity;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
+import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Specific variant of a model. Variant = color + trim + features + price.
@@ -60,4 +56,10 @@ public class Variant extends BaseEntity {
 
     @Column(name = "display_order", nullable = false)
     private Integer displayOrder = 0;
+
+    @OneToMany(
+            mappedBy = "variant",
+            fetch = FetchType.LAZY
+    )
+    private List<Specification> specifications = new ArrayList<>();
 }

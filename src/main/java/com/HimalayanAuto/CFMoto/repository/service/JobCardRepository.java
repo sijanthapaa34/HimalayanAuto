@@ -19,9 +19,9 @@ import java.util.UUID;
  */
 public interface JobCardRepository extends JpaRepository<JobCard, UUID>, JpaSpecificationExecutor<JobCard> {
 
-    /** Workshop view: every card not yet in a terminal state. */
     List<JobCard> findByStatusInAndDeletedAtIsNullOrderByCreatedAtDesc(List<JobCardStatus> statuses);
 
-    /** Sequence base for 'JC-<year>-####' numbering (the unique constraint on job_card_no is the hard safety net). */
     long countByJobCardNoStartingWith(String prefix);
+
+    long countByStatus(JobCardStatus status);
 }

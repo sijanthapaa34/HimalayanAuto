@@ -8,13 +8,7 @@ import com.HimalayanAuto.CFMoto.dto.motorcycle.MotorcycleDtos;
 import com.HimalayanAuto.CFMoto.dto.inventory.InventoryDtos;
 import com.HimalayanAuto.CFMoto.dto.service.ServiceDtos;
 import com.HimalayanAuto.CFMoto.model.common.enums.InventoryItemType;
-import com.HimalayanAuto.CFMoto.service.AdvancedService;
-import com.HimalayanAuto.CFMoto.service.CmsService;
-import com.HimalayanAuto.CFMoto.service.InquiryService;
-import com.HimalayanAuto.CFMoto.service.InventoryService;
-import com.HimalayanAuto.CFMoto.service.MotorcycleService;
-import com.HimalayanAuto.CFMoto.service.ServiceAppointmentService;
-import com.HimalayanAuto.CFMoto.service.TestRideService;
+import com.HimalayanAuto.CFMoto.service.*;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -45,6 +39,7 @@ public class PublicApiController {
     private final MotorcycleService motorcycleService;
     private final InventoryService inventoryService;
     private final InquiryService inquiryService;
+    private final MotorcycleModelService modelService;
     private final TestRideService testRideService;
     private final ServiceAppointmentService serviceAppointmentService;
     private final CmsService cmsService;
@@ -61,7 +56,7 @@ public class PublicApiController {
     /** GET /api/public/motorcycles/{slug} — model detail page. */
     @GetMapping("/motorcycles/{slug}")
     public ResponseEntity<ApiResponse<MotorcycleDtos.ModelDetailResponse>> getMotorcycleModel(@PathVariable String slug) {
-        return ResponseEntity.ok(ApiResponse.ok(motorcycleService.getModelBySlug(slug)));
+        return ResponseEntity.ok(ApiResponse.ok(modelService.getModelBySlug(slug)));
     }
 
     // ===== Inventory: Accessories + Spare Parts (public) =====

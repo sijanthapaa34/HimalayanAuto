@@ -29,4 +29,6 @@ public interface ServiceAppointmentRepository
             @Param("start") Instant start,
             @Param("end") Instant end
     );
+
+    long countByStatus(ServiceAppointmentStatus status);
 }

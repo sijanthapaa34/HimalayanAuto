@@ -19,28 +19,38 @@ public interface InventoryItemRepository extends JpaRepository<InventoryItem, UU
     Optional<InventoryItem> findBySkuAndDeletedAtIsNull(String sku);
     Optional<InventoryItem> findByBarcodeAndDeletedAtIsNull(String barcode);
 
-    @Query("SELECT i FROM InventoryItem i LEFT JOIN i.category category " +
-           "LEFT JOIN i.defaultSupplier supplier WHERE i.deletedAt IS NULL " +
-           "AND (:itemType IS NULL OR i.itemType = :itemType) " +
-           "AND (:categoryId IS NULL OR category.id = :categoryId) " +
-           "AND (:brand IS NULL OR LOWER(i.brand) = LOWER(:brand)) " +
-           "AND (:supplierId IS NULL OR supplier.id = :supplierId) " +
-           "AND (:search IS NULL OR LOWER(i.name) LIKE LOWER(CONCAT('%', :search, '%')) " +
-           "     OR LOWER(i.sku) LIKE LOWER(CONCAT('%', :search, '%')) " +
-           "     OR LOWER(i.brand) LIKE LOWER(CONCAT('%', :search, '%'))) " +
-           "AND (:lowStockOnly = FALSE OR (i.qtyOnHand > 0 AND i.qtyOnHand <= i.minStock)) " +
-           "AND (:inStockOnly = FALSE OR i.qtyOnHand > i.minStock) " +
-           "AND (:outOfStockOnly = FALSE OR i.qtyOnHand <= 0) " +
-           "ORDER BY i.name")
-    Page<InventoryItem> findByFilters(@Param("itemType") InventoryItemType itemType,
-                                      @Param("categoryId") UUID categoryId,
-                                      @Param("brand") String brand,
-                                      @Param("supplierId") UUID supplierId,
-                                      @Param("search") String search,
-                                      @Param("lowStockOnly") boolean lowStockOnly,
-                                      @Param("inStockOnly") boolean inStockOnly,
-                                      @Param("outOfStockOnly") boolean outOfStockOnly,
-                                      Pageable pageable);
+    @Query("""
+    SELECT i FROM InventoryItem i
+    LEFT JOIN i.category category
+    LEFT JOIN i.defaultSupplier supplier
+    LEFT JOIN i.brand brand
+    WHERE i.deletedAt IS NULL
+      AND (:itemType IS NULL OR i.itemType = :itemType)
+      AND (:categoryId IS NULL OR category.id = :categoryId)
+      AND (:brand IS NULL OR LOWER(brand.name) = LOWER(:brand))
+      AND (:supplierId IS NULL OR supplier.id = :supplierId)
+      AND (
+          :search IS NULL
+          OR LOWER(i.name) LIKE LOWER(CONCAT('%', :search, '%'))
+          OR LOWER(i.sku) LIKE LOWER(CONCAT('%', :search, '%'))
+          OR LOWER(brand.name) LIKE LOWER(CONCAT('%', :search, '%'))
+      )
+      AND (:lowStockOnly = FALSE OR (i.qtyOnHand > 0 AND i.qtyOnHand <= i.minStock))
+      AND (:inStockOnly = FALSE OR i.qtyOnHand > i.minStock)
+      AND (:outOfStockOnly = FALSE OR i.qtyOnHand <= 0)
+    ORDER BY i.name
+    """)
+    Page<InventoryItem> findByFilters(
+            @Param("itemType") InventoryItemType itemType,
+            @Param("categoryId") UUID categoryId,
+            @Param("brand") String brand,
+            @Param("supplierId") UUID supplierId,
+            @Param("search") String search,
+            @Param("lowStockOnly") boolean lowStockOnly,
+            @Param("inStockOnly") boolean inStockOnly,
+            @Param("outOfStockOnly") boolean outOfStockOnly,
+            Pageable pageable
+    );
 
     @Query("""
     SELECT DISTINCT b FROM InventoryItem i

@@ -5,6 +5,7 @@ import com.HimalayanAuto.CFMoto.model.catalog.Variant;
 import jakarta.validation.constraints.*;
 
 import java.math.BigDecimal;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -18,4 +19,6 @@ public interface VariantService {
                            @NotNull @Positive BigDecimal priceNpr,
                            Boolean isPublished,
                            @Min(0) Integer intedisplayOrderger);
+
+    Map<String, String> getVariantsByModelSlug(String slug);
 }

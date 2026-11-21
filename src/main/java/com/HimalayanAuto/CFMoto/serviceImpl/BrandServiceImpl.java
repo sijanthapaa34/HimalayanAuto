@@ -14,7 +14,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -39,6 +42,18 @@ public class BrandServiceImpl implements BrandService {
     public Optional<Brand> findBySlug(String brandName) {
         String slug = helper.convertToSlug(brandName);
         return brandRepository.findBySlug(slug);
+    }
+
+    @Override
+    public Map<String, String> getAllBrands() {
+        return brandRepository.findAll()
+                .stream()
+                .collect(Collectors.toMap(
+                        Brand::getSlug,
+                        Brand::getName,
+                        (existing, replacement) -> existing,
+                        LinkedHashMap::new
+                ));
     }
 
     @Transactional

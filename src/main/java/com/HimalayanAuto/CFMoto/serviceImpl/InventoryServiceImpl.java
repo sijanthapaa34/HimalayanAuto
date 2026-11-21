@@ -9,7 +9,6 @@ import com.HimalayanAuto.CFMoto.mapper.InventoryMapper;
 import com.HimalayanAuto.CFMoto.model.catalog.Brand;
 import com.HimalayanAuto.CFMoto.model.catalog.MotorcycleModel;
 import com.HimalayanAuto.CFMoto.model.common.enums.InventoryItemType;
-import com.HimalayanAuto.CFMoto.model.common.enums.MotorcycleStatus;
 import com.HimalayanAuto.CFMoto.model.common.enums.StockMovementType;
 import com.HimalayanAuto.CFMoto.model.identity.UserPrincipal;
 import com.HimalayanAuto.CFMoto.model.inventory.InventoryItem;
@@ -36,14 +35,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 import java.util.stream.Collectors;
 
 import static com.HimalayanAuto.CFMoto.model.common.enums.StockMovementType.*;
@@ -293,12 +285,6 @@ public class InventoryServiceImpl implements InventoryService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<String> getBrands(InventoryItemType itemType) {
-        return itemRepo.findDistinctBrandsByItemType(itemType);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
     public List<InventoryDtos.LowStockAlert> getLowStockAlerts() {
         return itemRepo.findLowStockItems().stream()
                 .map(mapper::toLowStockAlert)
@@ -508,4 +494,16 @@ public class InventoryServiceImpl implements InventoryService {
         );
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public Map<String, String> getAllBrands(InventoryItemType itemType) {
+        return itemRepo.findDistinctBrandsByItemType(itemType)
+                .stream()
+                .collect(Collectors.toMap(
+                        Brand::getSlug,
+                        Brand::getName,
+                        (existing, replacement) -> existing,
+                        LinkedHashMap::new
+                ));
+    }
 }

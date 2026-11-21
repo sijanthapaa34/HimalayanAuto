@@ -50,7 +50,7 @@ public class JobCardController {
         return ResponseEntity.ok(ApiResponse.ok(jobCardService.list(technicianId, advisorId, status, page, size)));
     }
 
-    @GetMapping("/{id}")
+    @GetMapping("/{id:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}}")
     public ResponseEntity<ApiResponse<ServiceDtos.JobCardResponse>> getById(@PathVariable UUID id) {
         return ResponseEntity.ok(ApiResponse.ok(jobCardService.getById(id)));
     }

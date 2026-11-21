@@ -36,7 +36,7 @@ public class CustomerController {
         return ResponseEntity.ok(ApiResponse.ok(customerService.list(search, page, size)));
     }
 
-    @GetMapping("/{id}")
+    @GetMapping("/{id:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}}")
     public ResponseEntity<ApiResponse<CustomerDtos.CustomerResponse>> getById(@PathVariable UUID id) {
         return ResponseEntity.ok(ApiResponse.ok(customerService.getById(id)));
     }

@@ -13,7 +13,7 @@ public interface MotorcycleService {
     MotorcycleDtos.MotorcycleResponse update(UUID id, MotorcycleDtos.UpdateMotorcycleRequest req, UserPrincipal actor);
     MotorcycleDtos.MotorcycleResponse updateSellPrice(UUID id, MotorcycleDtos.UpdateSellPriceRequest req, UserPrincipal actor);
     void delete(UUID id, UserPrincipal actor);
-    PagedResponse<MotorcycleDtos.MotorcycleResponse> list(MotorcycleStatus status, UUID variantId, String brand, String search, int page, int size);
+    PagedResponse<MotorcycleDtos.MotorcycleListResponse> list(MotorcycleStatus status, UUID variantId, String brand, String search, int page, int size);
     MotorcycleDtos.MotorcycleResponse updateStatus(UUID id, MotorcycleDtos.MotorcycleStatusUpdateRequest req, UserPrincipal actor);
     MotorcycleDtos.MotorcycleResponse reserve(UUID id, MotorcycleDtos.ReserveMotorcycleRequest req, UserPrincipal actor);
     MotorcycleDtos.MotorcycleResponse releaseReservation(UUID id, String reason, UserPrincipal actor);

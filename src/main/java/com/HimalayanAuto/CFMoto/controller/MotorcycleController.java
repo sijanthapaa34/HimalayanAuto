@@ -15,6 +15,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -41,13 +42,36 @@ public class MotorcycleController {
         return ResponseEntity.ok(ApiResponse.ok(motorcycleService.listPublic()));
     }
 
+    @GetMapping("/brands")
+    public ResponseEntity<ApiResponse<Map<String, String>>> getAllBrands() {
+        return ResponseEntity.ok(
+                ApiResponse.ok(modelService.getAllBrands())
+        );
+    }
+
+    @GetMapping("/brands/{slug}/models")
+    public ResponseEntity<ApiResponse<Map<String, String>>> getModelsByBrandSlug(
+            @PathVariable String slug) {
+        return ResponseEntity.ok(
+                ApiResponse.ok(modelService.getModelsByBrandSlug(slug))
+        );
+    }
+
+    @GetMapping("/models/{slug}/variants")
+    public ResponseEntity<ApiResponse<Map<String, String>>> getVariantsByModelSlug(
+            @PathVariable String slug) {
+        return ResponseEntity.ok(
+                ApiResponse.ok(modelService.getVariantsByModelSlug(slug))
+        );
+    }
+
     @GetMapping("/public/models/{slug}")
     public ResponseEntity<ApiResponse<MotorcycleDtos.ModelDetailResponse>> getModelBySlug(@PathVariable String slug) {
         return ResponseEntity.ok(ApiResponse.ok(modelService.getModelBySlug(slug)));
     }
 
     @GetMapping
-    public ResponseEntity<ApiResponse<PagedResponse<MotorcycleDtos.MotorcycleResponse>>> list(
+    public ResponseEntity<ApiResponse<PagedResponse<MotorcycleDtos.MotorcycleListResponse>>> list(
             @RequestParam(required = false) MotorcycleStatus status,
             @RequestParam(required = false) UUID variantId,
             @RequestParam(required = false) String brand,
@@ -57,7 +81,7 @@ public class MotorcycleController {
         return ResponseEntity.ok(ApiResponse.ok(motorcycleService.list(status, variantId, brand, search, page, size)));
     }
 
-    @GetMapping("/{id}")
+    @GetMapping("/{id:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}}")
     public ResponseEntity<ApiResponse<MotorcycleDtos.MotorcycleResponse>> getById(@PathVariable UUID id) {
         return ResponseEntity.ok(ApiResponse.ok(motorcycleService.getById(id)));
     }

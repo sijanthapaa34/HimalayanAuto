@@ -55,7 +55,7 @@ public class SparesController {
                     lowStockOnly, false, false, page, size)));
     }
 
-    @GetMapping("/{id}")
+    @GetMapping("/{id:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}}")
     public ResponseEntity<ApiResponse<InventoryDtos.InventoryItemResponse>> getById(@PathVariable UUID id) {
         return ResponseEntity.ok(ApiResponse.ok(inventoryService.getById(id)));
     }

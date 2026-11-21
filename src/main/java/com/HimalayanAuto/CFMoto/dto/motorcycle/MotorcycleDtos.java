@@ -35,6 +35,19 @@ public record MotorcycleDtos() {
             long delivered
     ) {}
 
+    public record MotorcycleListResponse(
+            UUID id,
+            String stockId,
+            String modelName,
+            String color,
+            String vin,
+            String engineNo,
+            String regNo,
+            MotorcycleStatus status,
+            BigDecimal sellingPrice,
+            BigDecimal costPrice
+    ) {}
+
     public record MotorcycleResponse(
             UUID id,
             String stockId,

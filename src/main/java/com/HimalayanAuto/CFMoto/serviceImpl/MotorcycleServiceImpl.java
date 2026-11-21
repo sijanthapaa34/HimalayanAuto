@@ -332,7 +332,7 @@ public class MotorcycleServiceImpl implements MotorcycleService {
 
     @Override
     @Transactional(readOnly = true)
-    public PagedResponse<MotorcycleDtos.MotorcycleResponse> list(MotorcycleStatus status, UUID variantId, String brand, String search, int page, int size) {
+    public PagedResponse<MotorcycleDtos.MotorcycleListResponse> list(MotorcycleStatus status, UUID variantId, String brand, String search, int page, int size) {
         Page<Motorcycle> result = motorcycleRepo.findByFilters(
                 status != null ? status.name() : null,
                 variantId,
@@ -340,8 +340,8 @@ public class MotorcycleServiceImpl implements MotorcycleService {
                 search != null && !search.isBlank() ? search.trim() : null,
                 PageRequest.of(page, size)
         );
-        List<MotorcycleDtos.MotorcycleResponse> content = result.getContent().stream()
-                .map(mapper::toResponse)
+        List<MotorcycleDtos.MotorcycleListResponse> content = result.getContent().stream()
+                .map(mapper::toListResponse)
                 .toList();
         return PagedResponse.of(content, page, size, result.getTotalElements());
     }

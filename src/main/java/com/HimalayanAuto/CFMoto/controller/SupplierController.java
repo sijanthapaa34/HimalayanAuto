@@ -33,7 +33,7 @@ public class SupplierController {
         return ResponseEntity.ok(ApiResponse.ok(supplierService.list()));
     }
 
-    @GetMapping("/{id}")
+    @GetMapping("/{id:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}}")
     public ResponseEntity<ApiResponse<PurchasingDtos.SupplierResponse>> getById(@PathVariable UUID id) {
         return ResponseEntity.ok(ApiResponse.ok(supplierService.getById(id)));
     }

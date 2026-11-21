@@ -1,5 +1,6 @@
 package com.HimalayanAuto.CFMoto.serviceImpl;
 
+import com.HimalayanAuto.CFMoto.config.Helper;
 import com.HimalayanAuto.CFMoto.model.catalog.MotorcycleModel;
 import com.HimalayanAuto.CFMoto.model.catalog.Variant;
 import com.HimalayanAuto.CFMoto.repository.catalog.VariantRepository;
@@ -8,14 +9,19 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 public class VariantServiceImpl implements VariantService {
 
     private final VariantRepository variantRepo;
+    private final Helper helper;
+
     @Override
     public Optional<Variant> findByModel_IdAndName(UUID id, String name) {
         return variantRepo.findByModel_IdAndName(id, name);
@@ -27,6 +33,7 @@ public class VariantServiceImpl implements VariantService {
 
         variant.setModel(model);
         variant.setName(name);
+        variant.setSlug(helper.convertToSlug(name));
         variant.setColor(color);
         variant.setColorHex(colorHex);
         variant.setPriceNpr(priceNpr);
@@ -44,5 +51,17 @@ public class VariantServiceImpl implements VariantService {
         );
 
         return variantRepo.save(variant);
+    }
+
+    @Override
+    public Map<String, String> getVariantsByModelSlug(String slug) {
+        return variantRepo.findByModel_Slug(slug)
+                .stream()
+                .collect(Collectors.toMap(
+                        Variant::getSlug,
+                        Variant::getName,
+                        (existing, replacement) -> existing,
+                        LinkedHashMap::new
+                ));
     }
 }

@@ -69,9 +69,9 @@ public class InventoryController {
     }
 
     @GetMapping("/brands")
-    public ResponseEntity<ApiResponse<List<String>>> listBrands(
+    public ResponseEntity<ApiResponse<Map<String, String>>> getAllBrands(
             @RequestParam InventoryItemType itemType) {
-        return ResponseEntity.ok(ApiResponse.ok(inventoryService.getBrands(itemType)));
+        return ResponseEntity.ok(ApiResponse.ok(inventoryService.getAllBrands(itemType)));
     }
 
     @GetMapping("/low-stock")

@@ -53,7 +53,7 @@ public class InquiryController {
         return ResponseEntity.ok(ApiResponse.ok(inquiryService.getPendingFollowUps(actor)));
     }
 
-    @GetMapping("/{id}")
+    @GetMapping("/{id:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}}")
     @PreAuthorize("hasAuthority('inquiries.read')")
     public ResponseEntity<ApiResponse<InquiryDtos.InquiryResponse>> getById(@PathVariable UUID id) {
         return ResponseEntity.ok(ApiResponse.ok(inquiryService.getById(id)));

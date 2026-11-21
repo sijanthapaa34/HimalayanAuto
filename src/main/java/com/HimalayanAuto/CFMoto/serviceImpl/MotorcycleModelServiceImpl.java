@@ -7,13 +7,18 @@ import com.HimalayanAuto.CFMoto.mapper.MotorcycleMapper;
 import com.HimalayanAuto.CFMoto.model.catalog.Brand;
 import com.HimalayanAuto.CFMoto.model.catalog.MotorcycleModel;
 import com.HimalayanAuto.CFMoto.repository.catalog.MotorcycleModelRepository;
+import com.HimalayanAuto.CFMoto.service.BrandService;
 import com.HimalayanAuto.CFMoto.service.MotorcycleModelService;
+import com.HimalayanAuto.CFMoto.service.VariantService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -21,6 +26,8 @@ public class MotorcycleModelServiceImpl implements MotorcycleModelService {
 
     private final Helper helper;
     private final MotorcycleModelRepository modelRepo;
+    private final BrandService brandService;
+    private final VariantService variantService;
     private final MotorcycleMapper mapper;
 
     @Override
@@ -74,4 +81,28 @@ public class MotorcycleModelServiceImpl implements MotorcycleModelService {
         // TODO: Load variants + specifications
         return detail;
     }
+
+    @Override
+    public Map<String, String> getAllBrands() {
+        return brandService.getAllBrands();
+    }
+
+    @Override
+    public Map<String, String> getModelsByBrandSlug(String slug) {
+        return modelRepo.findByBrand_Slug(slug)
+                .stream()
+                .collect(Collectors.toMap(
+                        MotorcycleModel::getSlug,
+                        MotorcycleModel::getName,
+                        (existing, replacement) -> existing,
+                        LinkedHashMap::new
+                ));
+    }
+
+    @Override
+    public Map<String, String> getVariantsByModelSlug(String slug) {
+        return variantService.getVariantsByModelSlug(slug);
+
+    }
+
 }

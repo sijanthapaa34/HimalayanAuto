@@ -48,7 +48,7 @@ public class TestRideController {
             testRideService.listByDateRange(salespersonId, status, start, end)));
     }
 
-    @GetMapping("/{id}")
+    @GetMapping("/{id:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}}")
     @PreAuthorize("hasAuthority('test_rides.read')")
     public ResponseEntity<ApiResponse<ServiceDtos.TestRideResponse>> getById(@PathVariable UUID id) {
         return ResponseEntity.ok(ApiResponse.ok(testRideService.getById(id)));

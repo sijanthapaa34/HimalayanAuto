@@ -2,10 +2,12 @@ package com.HimalayanAuto.CFMoto.service;
 
 import com.HimalayanAuto.CFMoto.dto.api.PagedResponse;
 import com.HimalayanAuto.CFMoto.dto.inventory.InventoryDtos;
+import com.HimalayanAuto.CFMoto.model.catalog.Brand;
 import com.HimalayanAuto.CFMoto.model.common.enums.InventoryItemType;
 import com.HimalayanAuto.CFMoto.model.identity.UserPrincipal;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 public interface InventoryService {
@@ -21,7 +23,6 @@ public interface InventoryService {
                                                             String brand, UUID supplierId, String search,
                                                             boolean lowStockOnly, boolean inStockOnly,
                                                             boolean outOfStockOnly, int page, int size);
-    List<String> getBrands(InventoryItemType itemType);
     List<InventoryDtos.LowStockAlert> getLowStockAlerts();
 
     // Public
@@ -36,4 +37,6 @@ public interface InventoryService {
     InventoryDtos.StatisticsResponse getStatistics(InventoryItemType itemType);
 
     PagedResponse<InventoryDtos.StockMovementResponse> listStockMovement(String type, String search, int page, int size);
+
+    Map<String, String> getAllBrands(InventoryItemType itemType);
 }

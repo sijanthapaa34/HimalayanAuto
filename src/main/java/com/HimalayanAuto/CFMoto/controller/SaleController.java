@@ -38,7 +38,7 @@ public class SaleController {
         return ResponseEntity.ok(ApiResponse.ok(saleService.list(start, end, page, size)));
     }
 
-    @GetMapping("/{id}")
+    @GetMapping("/{id:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}}")
     public ResponseEntity<ApiResponse<SaleDtos.SaleResponse>> getById(@PathVariable UUID id) {
         return ResponseEntity.ok(ApiResponse.ok(saleService.getById(id)));
     }

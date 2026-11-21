@@ -23,7 +23,14 @@ import java.util.List;
  */
 @Entity
 @Table(name = "variants", uniqueConstraints = {
-    @UniqueConstraint(name = "uk_variants_model_name", columnNames = {"model_id", "name"})
+        @UniqueConstraint(
+                name = "uk_variants_model_name",
+                columnNames = {"model_id", "name"}
+        ),
+        @UniqueConstraint(
+                name = "uk_variants_model_slug",
+                columnNames = {"model_id", "slug"}
+        )
 })
 @Getter
 @Setter
@@ -56,6 +63,9 @@ public class Variant extends BaseEntity {
 
     @Column(name = "display_order", nullable = false)
     private Integer displayOrder = 0;
+
+    @Column(nullable = false, length = 120)
+    private String slug;
 
     @OneToMany(
             mappedBy = "variant",

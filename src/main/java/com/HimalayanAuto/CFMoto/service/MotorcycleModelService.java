@@ -6,6 +6,7 @@ import com.HimalayanAuto.CFMoto.model.catalog.MotorcycleModel;
 import jakarta.validation.constraints.*;
 
 import java.math.BigDecimal;
+import java.util.Map;
 import java.util.Optional;
 
 public interface MotorcycleModelService {
@@ -23,4 +24,10 @@ public interface MotorcycleModelService {
                                    Boolean isActive, Boolean isPublished);
 
     MotorcycleDtos.ModelDetailResponse getModelBySlug(String slug);
+
+    Map<String, String> getAllBrands();
+
+    Map<String, String> getModelsByBrandSlug(String slug);
+
+    Map<String, String> getVariantsByModelSlug(String slug);
 }

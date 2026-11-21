@@ -67,4 +67,8 @@ public interface MotorcycleMapper {
     MotorcycleDtos.ModelDetailResponse toModelDetail(MotorcycleModel model);
 
     BrandDtos.BrandResponse toBrandResponse(Brand brand);
+
+    @Mapping(target = "modelName", source = "variant.model.name")
+    @Mapping(target = "color", source = "variant.color")
+    MotorcycleDtos.MotorcycleListResponse toListResponse(Motorcycle motorcycle);
 }

@@ -43,7 +43,7 @@ public class UserController {
     }
 
     //fixed error thrown from resource not found to user not active
-    @GetMapping("/{id}")
+    @GetMapping("/{id:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}}")
     public ResponseEntity<ApiResponse<MiscDtos.UserManagementResponse>> getById(@PathVariable UUID id) {
         return ResponseEntity.ok(ApiResponse.ok(userManagementService.getById(id)));
     }

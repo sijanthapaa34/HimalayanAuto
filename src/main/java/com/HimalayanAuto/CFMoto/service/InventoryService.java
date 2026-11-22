@@ -18,7 +18,7 @@ public interface InventoryService {
     InventoryDtos.InventoryItemResponse updatePricing(UUID id, InventoryDtos.UpdatePricingRequest req, UserPrincipal actor);
     InventoryDtos.InventoryItemResponse updateCostPrice(UUID id, InventoryDtos.UpdateCostPriceRequest req, UserPrincipal actor);
     void delete(UUID id, UserPrincipal actor);
-    PagedResponse<InventoryDtos.InventoryItemResponse> list(
+    PagedResponse<InventoryDtos.InventoryItemListResponse> list(
             InventoryItemType itemType,
             String categorySlug,
             String subcategorySlug,

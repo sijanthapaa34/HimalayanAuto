@@ -27,6 +27,7 @@ import com.HimalayanAuto.CFMoto.service.BrandService;
 import com.HimalayanAuto.CFMoto.service.InventoryService;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -104,6 +105,7 @@ public class InventoryServiceImpl implements InventoryService {
     }
 
 
+
     @Override
     @Transactional
     public List<InventoryDtos.InventoryItemResponse> createVariants(
@@ -112,6 +114,7 @@ public class InventoryServiceImpl implements InventoryService {
     ) {
         var product = req.product();
 
+        // Normalize SKU prefix.
         String skuPrefix = product.skuPrefix()
                 .trim()
                 .toUpperCase(Locale.ROOT)
@@ -160,7 +163,8 @@ public class InventoryServiceImpl implements InventoryService {
                 ? getSupplier(product.defaultSupplierId())
                 : null;
 
-        Set<String> normalizedColors = new HashSet<>();
+        // Track duplicate color + size combinations.
+        Set<String> generatedVariants = new HashSet<>();
         Set<String> generatedSkus = new HashSet<>();
 
         List<InventoryDtos.InventoryItemResponse> createdItems =
@@ -169,15 +173,8 @@ public class InventoryServiceImpl implements InventoryService {
         for (InventoryDtos.CreateInventoryVariantsRequest.VariantRequest variant
                 : req.variants()) {
 
+            // Normalize color.
             String color = variant.color().trim();
-
-            // Prevent duplicate colors.
-            if (!normalizedColors.add(color.toLowerCase(Locale.ROOT))) {
-                throw new BusinessException(
-                        "DUPLICATE_VARIANT_COLOR",
-                        "Color is listed more than once: " + color
-                );
-            }
 
             String colorSuffix = color.toUpperCase(Locale.ROOT)
                     .replaceAll("[^A-Z0-9]+", "-")
@@ -190,8 +187,41 @@ public class InventoryServiceImpl implements InventoryService {
                 );
             }
 
-            // Generate SKU.
-            String sku = skuPrefix + "-" + colorSuffix;
+            // Normalize size (optional).
+            String size = variant.size() != null && !variant.size().isBlank()
+                    ? variant.size().trim().toUpperCase(Locale.ROOT)
+                    : null;
+
+            String sizeSuffix = "";
+
+            if (size != null) {
+                sizeSuffix = size
+                        .replaceAll("[^A-Z0-9]+", "-")
+                        .replaceAll("^-|-$", "");
+
+                if (sizeSuffix.isEmpty()) {
+                    throw new BusinessException(
+                            "INVALID_VARIANT_SIZE",
+                            "Size must contain letters or numbers"
+                    );
+                }
+
+                sizeSuffix = "-" + sizeSuffix;
+            }
+
+            // Prevent duplicate color + size combinations.
+            String variantKey = colorSuffix + sizeSuffix;
+
+            if (!generatedVariants.add(variantKey.toLowerCase(Locale.ROOT))) {
+                throw new BusinessException(
+                        "DUPLICATE_VARIANT",
+                        "Duplicate color and size combination: "
+                                + color + (size != null ? " - " + size : "")
+                );
+            }
+
+            // Generate SKU using color and size.
+            String sku = skuPrefix + "-" + colorSuffix + sizeSuffix;
 
             if (sku.length() > 48) {
                 throw new BusinessException(
@@ -224,7 +254,12 @@ public class InventoryServiceImpl implements InventoryService {
                     variant.minPrice()
             );
 
+            // Generate item name.
             String itemName = product.name().trim() + " - " + color;
+
+            if (size != null) {
+                itemName += " - " + size;
+            }
 
             if (itemName.length() > 200) {
                 throw new BusinessException(
@@ -241,6 +276,7 @@ public class InventoryServiceImpl implements InventoryService {
             item.setBrand(brand);
 
             item.setName(itemName);
+            item.setSize(size);
             item.setSku(sku);
             item.setBarcode(variant.barcode());
             item.setManufacturerPartNo(product.manufacturerPartNo());
@@ -276,10 +312,13 @@ public class InventoryServiceImpl implements InventoryService {
                             : true
             );
 
-            Map<String, Object> attributes = new HashMap<>();
+            ObjectNode attributes = objectMapper.createObjectNode();
 
             if (product.attributes() != null) {
-                attributes.putAll(product.attributes());
+                attributes.set(
+                        "product",
+                        objectMapper.valueToTree(product.attributes())
+                );
             }
 
             attributes.put("color", color);
@@ -288,21 +327,18 @@ public class InventoryServiceImpl implements InventoryService {
                 attributes.put("colorHex", variant.colorHex());
             }
 
-            try {
-                item.setAttributes(
-                        objectMapper.writeValueAsString(attributes)
-                );
-            } catch (JsonProcessingException e) {
-                throw new BusinessException(
-                        "INVALID_ATTRIBUTES",
-                        "Could not process inventory attributes"
-                );
-            }
+            item.setAttributes(attributes);
 
             item = itemRepo.save(item);
 
             // Record opening stock.
             if (variant.initialQuantity() > 0) {
+                String movementDescription = "Initial stock for " + color;
+
+                if (size != null) {
+                    movementDescription += " - " + size;
+                }
+
                 recordMovement(
                         new InventoryDtos.StockMovementRequest(
                                 item.getId(),
@@ -312,14 +348,14 @@ public class InventoryServiceImpl implements InventoryService {
                                 null,
                                 null,
                                 "INITIAL_STOCK",
-                                "Initial stock for " + color
+                                movementDescription
                         ),
                         actor
                 );
             }
 
             // Attach model compatibility records.
-//            syncCompatibilities(item, req.compatibilities());
+            // syncCompatibilities(item, req.compatibilities());
 
             item = itemRepo.save(item);
 
@@ -337,7 +373,7 @@ public class InventoryServiceImpl implements InventoryService {
         }
 
         log.info(
-                "Created {} color variants for {} by {}",
+                "Created {} inventory variants for {} by {}",
                 createdItems.size(),
                 product.name(),
                 actor.getUsername()
@@ -345,7 +381,6 @@ public class InventoryServiceImpl implements InventoryService {
 
         return createdItems;
     }
-
 
     @Override
     @Transactional(readOnly = true)
@@ -404,7 +439,7 @@ public class InventoryServiceImpl implements InventoryService {
     }
     @Override
     @Transactional(readOnly = true)
-    public PagedResponse<InventoryDtos.InventoryItemResponse> list(
+    public PagedResponse<InventoryDtos.InventoryItemListResponse> list(
             InventoryItemType itemType,
             String categorySlug,
             String subcategorySlug,
@@ -462,9 +497,9 @@ public class InventoryServiceImpl implements InventoryService {
                 PageRequest.of(page, size)
         );
 
-        List<InventoryDtos.InventoryItemResponse> content =
+        List<InventoryDtos.InventoryItemListResponse> content =
                 result.getContent().stream()
-                        .map(mapper::toResponse)
+                        .map(mapper::toListResponse)
                         .toList();
 
         return PagedResponse.of(content, page, size, result.getTotalElements());
@@ -539,7 +574,7 @@ public class InventoryServiceImpl implements InventoryService {
     @Transactional(readOnly = true)
     public InventoryDtos.StatisticsResponse getStatistics(InventoryItemType itemType) {
 
-        PagedResponse<InventoryDtos.InventoryItemResponse> items = list(
+        PagedResponse<InventoryDtos.InventoryItemListResponse> items = list(
                 itemType,
                 null, // categorySlug
                 null, // subcategorySlug
@@ -558,15 +593,14 @@ public class InventoryServiceImpl implements InventoryService {
                 .sum();
 
         BigDecimal stockValue = items.getContent().stream()
-                .map(item -> item.costPrice() != null
-                        ? item.costPrice().multiply(
-                        BigDecimal.valueOf(item.qtyOnHand())
-                )
+                .map(item -> item.stockValue() != null
+                        ? item.stockValue()
                         : BigDecimal.ZERO)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         long low = items.getContent().stream()
-                .filter(item -> item.minStock() != null
+                .filter(item -> item.qtyOnHand() != null
+                        && item.minStock() != null
                         && item.qtyOnHand() > 0
                         && item.qtyOnHand() <= item.minStock())
                 .count();

@@ -33,6 +33,20 @@ public record InventoryDtos() {
             Integer qtyOnHand,
             Boolean inStock
     ) {}
+    public record InventoryItemListResponse(
+            UUID id,
+            String name,
+            String size,
+            String sku,
+            String brandName,
+            Integer qtyOnHand,
+            BigDecimal sellingPrice,
+            BigDecimal costPrice,
+            BigDecimal stockValue,
+            Integer minStock,
+            Integer maxStock,
+            List<String> statusCategories
+    ) {}
 
     public record InventoryItemResponse(
             UUID id,
@@ -48,6 +62,7 @@ public record InventoryDtos() {
             String sku,
             String barcode,
             String name,
+            String size,
 
             String brandName,
             String manufacturerPartNo,
@@ -79,7 +94,6 @@ public record InventoryDtos() {
 
             List<CompatibilityResponse> compatibilities
     ) {}
-
     public record CompatibilityResponse(
             UUID modelId,
             String modelName,
@@ -87,7 +101,6 @@ public record InventoryDtos() {
             String notes,
             Boolean isOem
     ) {}
-
 
     public record CreateInventoryVariantsRequest(
 
@@ -106,7 +119,7 @@ public record InventoryDtos() {
             @NotEmpty
             List<@NotNull @Valid VariantRequest> variants,
 
-            List<@NotNull @Valid CompatibilityRequest> compatibilities
+            List<@Valid CompatibilityRequest> compatibilities
 
     ) {
 
@@ -175,6 +188,8 @@ public record InventoryDtos() {
                 @Pattern(regexp = "^#[0-9A-Fa-f]{6}$")
                 String colorHex,
 
+                String size,
+
                 @Size(max = 48)
                 String barcode,
 
@@ -192,7 +207,6 @@ public record InventoryDtos() {
         ) {}
 
         public record CompatibilityRequest(
-                @NotNull
                 UUID modelId,
 
                 String notes,

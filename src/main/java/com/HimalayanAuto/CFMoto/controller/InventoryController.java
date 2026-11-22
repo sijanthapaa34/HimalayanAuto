@@ -40,7 +40,7 @@ public class InventoryController {
         return ResponseEntity.ok(ApiResponse.ok(inventoryService.listPublic(type)));
     }
     @GetMapping
-    public ResponseEntity<ApiResponse<PagedResponse<InventoryDtos.InventoryItemResponse>>> list(
+    public ResponseEntity<ApiResponse<PagedResponse<InventoryDtos.InventoryItemListResponse>>> list(
             @RequestParam(required = false) InventoryItemType itemType,
             @RequestParam(required = false) String category,
             @RequestParam(required = false) String subcategory,

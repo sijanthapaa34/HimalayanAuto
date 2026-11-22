@@ -40,6 +40,6 @@ public class Brand extends BaseEntity{
     @Column(length = 500)
     private String description;
 
-    @Column(name = "display_order", nullable = false)
+    @Column(name = "display_order")
     private Integer displayOrder = 0;
 }

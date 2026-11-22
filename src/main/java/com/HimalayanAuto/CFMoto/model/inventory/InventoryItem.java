@@ -7,6 +7,8 @@ import com.HimalayanAuto.CFMoto.model.common.enums.InventoryItemType;
 import com.HimalayanAuto.CFMoto.model.common.enums.InventorySubcategory;
 import com.HimalayanAuto.CFMoto.model.purchasing.Supplier;
 
+
+import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -44,6 +46,8 @@ public class InventoryItem extends BaseEntity {
 
     @Column(nullable = false, length = 200)
     private String name;
+    @Column(name = "size", length = 30)
+    private String size;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "brand_id", nullable = false)
@@ -90,7 +94,7 @@ public class InventoryItem extends BaseEntity {
 
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(columnDefinition = "json")
-    private String attributes;
+    private JsonNode attributes;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "default_supplier_id")

@@ -27,14 +27,23 @@ public class BrandServiceImpl implements BrandService {
     private final MotorcycleMapper motorcycleMapper;
 
     @Override
-    public Brand createInternal(String brandName, String logoUrl,
-                                    String description,Integer displayOrder) {
-        Brand brand=new Brand();
+    public Brand createInternal(
+            String brandName,
+            String logoUrl,
+            String description,
+            Integer displayOrder
+    ) {
+        Brand brand = new Brand();
+
         brand.setName(brandName);
         brand.setSlug(helper.convertToSlug(brandName));
         brand.setDescription(description);
         brand.setLogoUrl(logoUrl);
-        brand.setDisplayOrder(displayOrder);
+
+        brand.setDisplayOrder(
+                displayOrder != null ? displayOrder : 0
+        );
+
         return brandRepository.save(brand);
     }
 

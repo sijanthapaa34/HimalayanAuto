@@ -67,19 +67,19 @@ public class PublicApiController {
             @RequestParam(required = false) InventoryItemType type) {
         return ResponseEntity.ok(ApiResponse.ok(inventoryService.listPublic(type)));
     }
-
-    /** GET /api/public/inventory/categories — all categories. */
-    @GetMapping("/inventory/categories")
-    public ResponseEntity<ApiResponse<List<InventoryDtos.CategoryResponse>>> inventoryCategories() {
-        return ResponseEntity.ok(ApiResponse.ok(inventoryService.listCategories()));
-    }
-
-    /** GET /api/public/inventory/categories/{itemType} — categories by type. */
-    @GetMapping("/inventory/categories/{itemType}")
-    public ResponseEntity<ApiResponse<List<InventoryDtos.CategoryResponse>>> inventoryCategoriesByType(
-            @PathVariable InventoryItemType itemType) {
-        return ResponseEntity.ok(ApiResponse.ok(inventoryService.listCategoriesByType(itemType)));
-    }
+//
+//    /** GET /api/public/inventory/categories — all categories. */
+//    @GetMapping("/inventory/categories")
+//    public ResponseEntity<ApiResponse<List<InventoryDtos.CategoryResponse>>> inventoryCategories() {
+//        return ResponseEntity.ok(ApiResponse.ok(inventoryService.getAllCategories()));
+//    }
+//
+//    /** GET /api/public/inventory/categories/{itemType} — categories by type. */
+//    @GetMapping("/inventory/categories/{itemType}")
+//    public ResponseEntity<ApiResponse<List<InventoryDtos.CategoryResponse>>> inventoryCategoriesByType(
+//            @PathVariable InventoryItemType itemType) {
+//        return ResponseEntity.ok(ApiResponse.ok(inventoryService.listCategoriesByType(itemType)));
+//    }
 
     /** GET /api/public/accessories — list accessories only. */
     @GetMapping("/accessories")

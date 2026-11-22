@@ -42,39 +42,39 @@ public class AccessoriesController {
 
     // ===== Admin =====
 
-    @GetMapping
-    public ResponseEntity<ApiResponse<PagedResponse<InventoryDtos.InventoryItemResponse>>> list(
-            @RequestParam(required = false) UUID categoryId,
-            @RequestParam(required = false) String search,
-            @RequestParam(defaultValue = "false") boolean lowStockOnly,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
-        return ResponseEntity.ok(ApiResponse.ok(
-            inventoryService.list(InventoryItemType.ACCESSORY, categoryId, null, null, search,
-                    lowStockOnly, false, false, page, size)));
-    }
+//    @GetMapping
+//    public ResponseEntity<ApiResponse<PagedResponse<InventoryDtos.InventoryItemResponse>>> list(
+//            @RequestParam(required = false) UUID categoryId,
+//            @RequestParam(required = false) String search,
+//            @RequestParam(defaultValue = "false") boolean lowStockOnly,
+//            @RequestParam(defaultValue = "0") int page,
+//            @RequestParam(defaultValue = "20") int size) {
+//        return ResponseEntity.ok(ApiResponse.ok(
+//            inventoryService.list(InventoryItemType.ACCESSORY, categoryId, null, null, search,
+//                    lowStockOnly, false, false, page, size)));
+//    }
 
     @GetMapping("/{id:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}}")
     public ResponseEntity<ApiResponse<InventoryDtos.InventoryItemResponse>> getById(@PathVariable UUID id) {
         return ResponseEntity.ok(ApiResponse.ok(inventoryService.getById(id)));
     }
 
-    @PostMapping
-    public ResponseEntity<ApiResponse<InventoryDtos.InventoryItemResponse>> create(
-            @Valid @RequestBody InventoryDtos.CreateInventoryItemRequest request,
-            @AuthenticationPrincipal UserPrincipal actor) {
-        // Force item_type = ACCESSORY
-        return ResponseEntity.ok(ApiResponse.created(inventoryService.create(
-            new InventoryDtos.CreateInventoryItemRequest(
-                InventoryItemType.ACCESSORY, request.categoryId(), request.sku(), request.barcode(),
-                request.name(), request.brandName(), request.manufacturerPartNo(),
-                request.costPrice(), request.sellingPrice(), request.minPrice(),
-                request.minStock(), request.maxStock(), request.location(),
-                request.warrantyMonths(), request.imageUrl(), request.description(),
-                request.attributes(), request.defaultSupplierId(), request.isPublished(),
-                request.compatibleModelIds()
-            ), actor)));
-    }
+//    @PostMapping
+//    public ResponseEntity<ApiResponse<InventoryDtos.InventoryItemResponse>> create(
+//            @Valid @RequestBody InventoryDtos.CreateInventoryItemRequest request,
+//            @AuthenticationPrincipal UserPrincipal actor) {
+//        // Force item_type = ACCESSORY
+//        return ResponseEntity.ok(ApiResponse.created(inventoryService.create(
+//            new InventoryDtos.CreateInventoryItemRequest(
+//                InventoryItemType.ACCESSORY, request.categoryId(), request.sku(), request.barcode(),
+//                request.name(), request.brandName(), request.manufacturerPartNo(),
+//                request.costPrice(), request.sellingPrice(), request.minPrice(),
+//                request.minStock(), request.maxStock(), request.location(),
+//                request.warrantyMonths(), request.imageUrl(), request.description(),
+//                request.attributes(), request.defaultSupplierId(), request.isPublished(),
+//                request.compatibleModelIds()
+//            ), actor)));
+//    }
 
     @PutMapping("/{id}")
     public ResponseEntity<ApiResponse<InventoryDtos.InventoryItemResponse>> update(

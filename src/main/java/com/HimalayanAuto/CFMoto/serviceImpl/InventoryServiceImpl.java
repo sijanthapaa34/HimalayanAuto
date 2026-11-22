@@ -8,21 +8,22 @@ import com.HimalayanAuto.CFMoto.exception.ResourceNotFoundException;
 import com.HimalayanAuto.CFMoto.mapper.InventoryMapper;
 import com.HimalayanAuto.CFMoto.model.catalog.Brand;
 import com.HimalayanAuto.CFMoto.model.catalog.MotorcycleModel;
+import com.HimalayanAuto.CFMoto.model.common.enums.InventoryCategory;
 import com.HimalayanAuto.CFMoto.model.common.enums.InventoryItemType;
+import com.HimalayanAuto.CFMoto.model.common.enums.InventorySubcategory;
 import com.HimalayanAuto.CFMoto.model.common.enums.StockMovementType;
 import com.HimalayanAuto.CFMoto.model.identity.UserPrincipal;
 import com.HimalayanAuto.CFMoto.model.inventory.InventoryItem;
-import com.HimalayanAuto.CFMoto.model.inventory.InventoryItemCategory;
 import com.HimalayanAuto.CFMoto.model.inventory.InventoryItemCompatibility;
 import com.HimalayanAuto.CFMoto.model.inventory.StockMovement;
 import com.HimalayanAuto.CFMoto.model.purchasing.Supplier;
 import com.HimalayanAuto.CFMoto.repository.catalog.BrandRepository;
 import com.HimalayanAuto.CFMoto.repository.catalog.MotorcycleModelRepository;
-import com.HimalayanAuto.CFMoto.repository.inventory.InventoryItemCategoryRepository;
 import com.HimalayanAuto.CFMoto.repository.inventory.InventoryItemCompatibilityRepository;
 import com.HimalayanAuto.CFMoto.repository.inventory.InventoryItemRepository;
 import com.HimalayanAuto.CFMoto.repository.inventory.StockMovementRepository;
 import com.HimalayanAuto.CFMoto.repository.purchasing.SupplierRepository;
+import com.HimalayanAuto.CFMoto.service.BrandService;
 import com.HimalayanAuto.CFMoto.service.InventoryService;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -38,8 +39,6 @@ import java.time.Instant;
 import java.util.*;
 import java.util.stream.Collectors;
 
-import static com.HimalayanAuto.CFMoto.model.common.enums.StockMovementType.*;
-
 /**
  * Inventory service implementation for parts + accessories.
  *
@@ -52,8 +51,8 @@ import static com.HimalayanAuto.CFMoto.model.common.enums.StockMovementType.*;
 @Transactional
 public class InventoryServiceImpl implements InventoryService {
 
+    private final BrandService brandService;
     private final InventoryItemRepository itemRepo;
-    private final InventoryItemCategoryRepository categoryRepo;
     private final InventoryItemCompatibilityRepository compatibilityRepository;
     private final StockMovementRepository movementRepo;
     private final SupplierRepository supplierRepo;
@@ -64,145 +63,289 @@ public class InventoryServiceImpl implements InventoryService {
     private final Helper helper;
     private final MotorcycleModelRepository modelRepo;
 
-    @Transactional
-    public InventoryDtos.InventoryItemResponse create(InventoryDtos.CreateInventoryItemRequest req, UserPrincipal actor) {
-        if (itemRepo.existsBySku(req.sku())) {
-            throw new BusinessException("DUPLICATE_SKU", "SKU already exists: " + req.sku());
-        }
-        if (req.barcode() != null && itemRepo.existsByBarcode(req.barcode())) {
-            throw new BusinessException("DUPLICATE_BARCODE", "Barcode already exists: " + req.barcode());
-        }
-        validatePrices(req.costPrice(), req.sellingPrice(), req.minPrice());
 
-        InventoryItem item = new InventoryItem();
-        item.setItemType(req.itemType());
-        item.setSku(req.sku());
-        item.setBarcode(req.barcode());
-        item.setName(req.name());
-        item.setManufacturerPartNo(req.manufacturerPartNo());
-        item.setCostPrice(req.costPrice());
-        item.setSellingPrice(req.sellingPrice());
-        item.setMinPrice(req.minPrice());
-        item.setLocation(req.location());
-        item.setWarrantyMonths(req.warrantyMonths());
-        item.setImageUrl(req.imageUrl());
-        item.setDescription(req.description());
-        item.setAttributes(req.attributes());
-
-        if (req.minStock() != null) item.setMinStock(req.minStock());
-        if (req.maxStock() != null) item.setMaxStock(req.maxStock());
-        if (req.isPublished() != null) item.setIsPublished(req.isPublished());
-
-        if (req.categoryId() != null) item.setCategory(getCategory(req.categoryId()));
-        if (req.defaultSupplierId() != null) item.setDefaultSupplier(getSupplier(req.defaultSupplierId()));
-        if (req.brandName() != null && !req.brandName().isBlank()) item.setBrand(resolveBrand(req.brandName()));
-
-        InventoryItem saved = itemRepo.save(item);
-        syncCompatibilities(saved, req.compatibleModelIds());
-
-        return mapper.toResponse(saved);
+    @Override
+    @Transactional(readOnly = true)
+    public Map<String, String> getAllCategories(InventoryItemType itemType) {
+        return Arrays.stream(InventoryCategory.values())
+                .filter(category -> category.getItemType() == itemType)
+                .collect(Collectors.toMap(
+                        InventoryCategory::getSlug,
+                        InventoryCategory::getDisplayName,
+                        (existing, replacement) -> existing,
+                        LinkedHashMap::new
+                ));
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public Map<String, String> getSubCategoriesByCategory(
+            InventoryItemType itemType,
+            String categorySlug
+    ) {
+        InventoryCategory category = Arrays.stream(InventoryCategory.values())
+                .filter(c -> c.getItemType() == itemType)
+                .filter(c -> c.getSlug().equals(categorySlug))
+                .findFirst()
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "InventoryCategory",
+                        categorySlug
+                ));
+
+        return Arrays.stream(InventorySubcategory.values())
+                .filter(subcategory ->
+                        subcategory.getParentCategory() == category)
+                .collect(Collectors.toMap(
+                        InventorySubcategory::getSlug,
+                        InventorySubcategory::getDisplayName,
+                        (existing, replacement) -> existing,
+                        LinkedHashMap::new
+                ));
+    }
+
+
+    @Override
+    @Transactional
     public List<InventoryDtos.InventoryItemResponse> createVariants(
-            InventoryDtos.CreateInventoryVariantsRequest req, UserPrincipal actor) {
-        String skuPrefix = req.skuPrefix().trim().toUpperCase(Locale.ROOT)
+            InventoryDtos.CreateInventoryVariantsRequest req,
+            UserPrincipal actor
+    ) {
+        var product = req.product();
+
+        String skuPrefix = product.skuPrefix()
+                .trim()
+                .toUpperCase(Locale.ROOT)
                 .replaceAll("[^A-Z0-9-]+", "-")
                 .replaceAll("^-|-$", "");
+
         if (skuPrefix.isEmpty()) {
-            throw new BusinessException("INVALID_SKU_PREFIX", "SKU prefix must contain letters or numbers");
+            throw new BusinessException(
+                    "INVALID_SKU_PREFIX",
+                    "SKU prefix must contain letters or numbers"
+            );
         }
+
+        // Resolve or create shared records once.
+        Brand brand = brandService.findBySlug(req.brand().name())
+                .orElseGet(() ->
+                        brandService.createInternal(
+                                req.brand().name(),
+                                req.brand().logoUrl(),
+                                req.brand().description(),
+                                req.brand().displayOrder()
+                        )
+                );
+
+        InventoryItemType itemType = req.category().itemType();
+
+        InventoryCategory category = Arrays.stream(InventoryCategory.values())
+                .filter(c -> c.getSlug().equalsIgnoreCase(req.category().slug()))
+                .filter(c -> c.getItemType() == itemType)
+                .findFirst()
+                .orElseThrow(() -> new BusinessException(
+                        "INVALID_CATEGORY",
+                        "Invalid inventory category"
+                ));
+
+        InventorySubcategory subcategory = Arrays.stream(InventorySubcategory.values())
+                .filter(s -> s.getSlug().equalsIgnoreCase(req.subcategory().slug()))
+                .filter(s -> s.getParentCategory() == category)
+                .findFirst()
+                .orElseThrow(() -> new BusinessException(
+                        "INVALID_SUBCATEGORY",
+                        "Invalid subcategory for the selected category"
+                ));
+
+        Supplier supplier = product.defaultSupplierId() != null
+                ? getSupplier(product.defaultSupplierId())
+                : null;
+
         Set<String> normalizedColors = new HashSet<>();
         Set<String> generatedSkus = new HashSet<>();
-        List<InventoryDtos.InventoryItemResponse> createdItems = new ArrayList<>();
 
-        for (InventoryDtos.InventoryVariantRequest variant : req.variants()) {
+        List<InventoryDtos.InventoryItemResponse> createdItems =
+                new ArrayList<>();
+
+        for (InventoryDtos.CreateInventoryVariantsRequest.VariantRequest variant
+                : req.variants()) {
+
             String color = variant.color().trim();
-            String normalizedColor = color.toLowerCase(Locale.ROOT);
-            if (!normalizedColors.add(normalizedColor)) {
-                throw new BusinessException("DUPLICATE_VARIANT_COLOR",
-                        "Color is listed more than once: " + color);
+
+            // Prevent duplicate colors.
+            if (!normalizedColors.add(color.toLowerCase(Locale.ROOT))) {
+                throw new BusinessException(
+                        "DUPLICATE_VARIANT_COLOR",
+                        "Color is listed more than once: " + color
+                );
             }
 
             String colorSuffix = color.toUpperCase(Locale.ROOT)
                     .replaceAll("[^A-Z0-9]+", "-")
                     .replaceAll("^-|-$", "");
+
             if (colorSuffix.isEmpty()) {
-                throw new BusinessException("INVALID_VARIANT_COLOR",
-                        "Color must contain at least one letter or number");
+                throw new BusinessException(
+                        "INVALID_VARIANT_COLOR",
+                        "Color must contain letters or numbers"
+                );
             }
 
+            // Generate SKU.
             String sku = skuPrefix + "-" + colorSuffix;
+
             if (sku.length() > 48) {
-                throw new BusinessException("VARIANT_SKU_TOO_LONG",
-                        "Generated SKU exceeds 48 characters: " + sku);
+                throw new BusinessException(
+                        "VARIANT_SKU_TOO_LONG",
+                        "Generated SKU exceeds 48 characters: " + sku
+                );
             }
+
             if (!generatedSkus.add(sku.toLowerCase(Locale.ROOT))
                     || itemRepo.findBySkuAndDeletedAtIsNull(sku).isPresent()) {
-                throw new BusinessException("DUPLICATE_SKU", "SKU already exists: " + sku);
+                throw new BusinessException(
+                        "DUPLICATE_SKU",
+                        "SKU already exists: " + sku
+                );
             }
 
-            String itemName = req.name().trim() + " - " + color;
-            if (itemName.length() > 200) {
-                throw new BusinessException("VARIANT_NAME_TOO_LONG",
-                        "Generated item name exceeds 200 characters for color: " + color);
+            // Validate barcode uniqueness.
+            if (variant.barcode() != null
+                    && !variant.barcode().isBlank()
+                    && itemRepo.existsByBarcode(variant.barcode())) {
+                throw new BusinessException(
+                        "DUPLICATE_BARCODE",
+                        "Barcode already exists: " + variant.barcode()
+                );
             }
-            if ((variant.minPrice() != null ? variant.minPrice() : variant.costPrice())
-                    .compareTo(variant.sellingPrice()) > 0) {
-                throw new BusinessException("MIN_PRICE_ABOVE_SELLING_PRICE",
-                        "Minimum price cannot exceed selling price for " + color);
+
+            validatePrices(
+                    variant.costPrice(),
+                    variant.sellingPrice(),
+                    variant.minPrice()
+            );
+
+            String itemName = product.name().trim() + " - " + color;
+
+            if (itemName.length() > 200) {
+                throw new BusinessException(
+                        "VARIANT_NAME_TOO_LONG",
+                        "Generated item name exceeds 200 characters"
+                );
             }
 
             InventoryItem item = new InventoryItem();
-            item.setItemType(req.itemType());
-            item.setSku(sku);
+
+            item.setItemType(itemType);
+            item.setCategory(category);
+            item.setSubcategory(subcategory);
+            item.setBrand(brand);
+
             item.setName(itemName);
-//            item.setBrand(req.brand());
+            item.setSku(sku);
+            item.setBarcode(variant.barcode());
+            item.setManufacturerPartNo(product.manufacturerPartNo());
+
             item.setCostPrice(variant.costPrice());
             item.setSellingPrice(variant.sellingPrice());
-            item.setMinPrice(variant.minPrice() != null ? variant.minPrice() : variant.costPrice());
-            item.setQtyOnHand(0);
-            item.setMinStock(req.minStock() != null ? req.minStock() : 0);
-            item.setLocation(req.location());
-            item.setWarrantyMonths(req.warrantyMonths());
-            item.setImageUrl(req.imageUrl());
-            item.setDescription(req.description());
-            item.setIsPublished(req.isPublished() != null ? req.isPublished() : true);
+            item.setMinPrice(
+                    variant.minPrice() != null
+                            ? variant.minPrice()
+                            : variant.costPrice()
+            );
 
-            if (req.categoryId() != null) {
-                item.setCategory(categoryRepo.findById(req.categoryId())
-                        .orElseThrow(() -> new ResourceNotFoundException("InventoryItemCategory", req.categoryId())));
-            }
-            if (req.defaultSupplierId() != null) {
-                item.setDefaultSupplier(supplierRepo.findById(req.defaultSupplierId())
-                        .orElseThrow(() -> new ResourceNotFoundException("Supplier", req.defaultSupplierId())));
-            }
+            // Initial stock is recorded through stock movements.
+            item.setQtyOnHand(0);
+
+            item.setMinStock(
+                    product.minStock() != null ? product.minStock() : 0
+            );
+            item.setMaxStock(product.maxStock());
+
+            item.setLocation(product.location());
+            item.setSecondaryLocation(product.secondaryLocation());
+            item.setWarrantyMonths(product.warrantyMonths());
+
+            item.setImageUrl(product.imageUrl());
+            item.setDescription(product.description());
+
+            item.setDefaultSupplier(supplier);
+
+            item.setIsPublished(
+                    product.isPublished() != null
+                            ? product.isPublished()
+                            : true
+            );
 
             Map<String, Object> attributes = new HashMap<>();
-            if (req.attributes() != null) attributes.putAll(req.attributes());
+
+            if (product.attributes() != null) {
+                attributes.putAll(product.attributes());
+            }
+
             attributes.put("color", color);
-            if (req.size() != null && !req.size().isBlank()) attributes.put("size", req.size().trim());
-            if (req.material() != null && !req.material().isBlank()) attributes.put("material", req.material().trim());
+
+            if (variant.colorHex() != null && !variant.colorHex().isBlank()) {
+                attributes.put("colorHex", variant.colorHex());
+            }
+
             try {
-                item.setAttributes(objectMapper.writeValueAsString(attributes));
+                item.setAttributes(
+                        objectMapper.writeValueAsString(attributes)
+                );
             } catch (JsonProcessingException e) {
-                throw new BusinessException("INVALID_ATTRIBUTES", "Could not serialize inventory attributes");
+                throw new BusinessException(
+                        "INVALID_ATTRIBUTES",
+                        "Could not process inventory attributes"
+                );
             }
 
             item = itemRepo.save(item);
-            if (variant.quantity() > 0) {
-                recordMovement(new InventoryDtos.StockMovementRequest(
-                        item.getId(), RECEIVE, variant.quantity(), "Initial stock", null,
-                        null, "INITIAL_STOCK", "Initial stock for " + color
-                ), actor);
+
+            // Record opening stock.
+            if (variant.initialQuantity() > 0) {
+                recordMovement(
+                        new InventoryDtos.StockMovementRequest(
+                                item.getId(),
+                                StockMovementType.RECEIVE,
+                                variant.initialQuantity(),
+                                "Initial stock",
+                                null,
+                                null,
+                                "INITIAL_STOCK",
+                                "Initial stock for " + color
+                        ),
+                        actor
+                );
             }
-            createdItems.add(mapper.toResponse(itemRepo.findById(item.getId()).orElseThrow()));
+
+            // Attach model compatibility records.
+//            syncCompatibilities(item, req.compatibilities());
+
+            item = itemRepo.save(item);
+
+            UUID itemId = item.getId();
+
+            InventoryItem saved = itemRepo.findById(itemId)
+                    .orElseThrow(() ->
+                            new ResourceNotFoundException(
+                                    "InventoryItem",
+                                    itemId
+                            )
+                    );
+
+            createdItems.add(mapper.toResponse(saved));
         }
 
-        log.info("Created {} color variants for {} by {}",
-                createdItems.size(), req.name(), actor.getUsername());
+        log.info(
+                "Created {} color variants for {} by {}",
+                createdItems.size(),
+                product.name(),
+                actor.getUsername()
+        );
+
         return createdItems;
     }
+
 
     @Override
     @Transactional(readOnly = true)
@@ -259,16 +402,57 @@ public class InventoryServiceImpl implements InventoryService {
         item.setDeletedAt(Instant.now());
         itemRepo.save(item);
     }
-
     @Override
     @Transactional(readOnly = true)
-    public PagedResponse<InventoryDtos.InventoryItemResponse> list(InventoryItemType itemType, UUID categoryId,
-                                                                    String brand, UUID supplierId, String search,
-                                                                    boolean lowStockOnly, boolean inStockOnly,
-                                                                    boolean outOfStockOnly, int page, int size) {
+    public PagedResponse<InventoryDtos.InventoryItemResponse> list(
+            InventoryItemType itemType,
+            String categorySlug,
+            String subcategorySlug,
+            String brand,
+            UUID supplierId,
+            String search,
+            boolean lowStockOnly,
+            boolean inStockOnly,
+            boolean outOfStockOnly,
+            int page,
+            int size
+    ) {
+        InventoryCategory category = null;
+        InventorySubcategory subcategory = null;
+
+        if (categorySlug != null && !categorySlug.isBlank()) {
+            category = Arrays.stream(InventoryCategory.values())
+                    .filter(c -> c.getSlug().equalsIgnoreCase(categorySlug))
+                    .findFirst()
+                    .orElseThrow(() -> new BusinessException(
+                            "INVALID_CATEGORY",
+                            "Invalid inventory category"
+                    ));
+        }
+
+        if (subcategorySlug != null && !subcategorySlug.isBlank()) {
+            subcategory = Arrays.stream(InventorySubcategory.values())
+                    .filter(s -> s.getSlug().equalsIgnoreCase(subcategorySlug))
+                    .findFirst()
+                    .orElseThrow(() -> new BusinessException(
+                            "INVALID_SUBCATEGORY",
+                            "Invalid inventory subcategory"
+                    ));
+
+            if (category != null && subcategory.getParentCategory() != category) {
+                throw new BusinessException(
+                        "INVALID_SUBCATEGORY",
+                        "Subcategory does not belong to the selected category"
+                );
+            }
+
+            category = category != null ? category : subcategory.getParentCategory();
+        }
+
         Page<InventoryItem> result = itemRepo.findByFilters(
                 itemType,
-                categoryId,
+                category,
+                subcategory,
                 brand,
                 supplierId,
                 search,
@@ -277,12 +461,14 @@ public class InventoryServiceImpl implements InventoryService {
                 outOfStockOnly,
                 PageRequest.of(page, size)
         );
-        List<InventoryDtos.InventoryItemResponse> content = result.getContent().stream()
-                .map(mapper::toResponse)
-                .toList();
+
+        List<InventoryDtos.InventoryItemResponse> content =
+                result.getContent().stream()
+                        .map(mapper::toResponse)
+                        .toList();
+
         return PagedResponse.of(content, page, size, result.getTotalElements());
     }
-
     @Override
     @Transactional(readOnly = true)
     public List<InventoryDtos.LowStockAlert> getLowStockAlerts() {
@@ -299,21 +485,6 @@ public class InventoryServiceImpl implements InventoryService {
                 .toList();
     }
 
-    @Override
-    @Transactional(readOnly = true)
-    public List<InventoryDtos.CategoryResponse> listCategories() {
-        return categoryRepo.findByDeletedAtIsNullOrderByItemTypeAscDisplayOrder().stream()
-                .map(mapper::toCategoryResponse)
-                .toList();
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public List<InventoryDtos.CategoryResponse> listCategoriesByType(InventoryItemType itemType) {
-        return categoryRepo.findByItemTypeAndDeletedAtIsNullOrderByDisplayOrder(itemType.name()).stream()
-                .map(mapper::toCategoryResponse)
-                .toList();
-    }
 
     @Override
     public InventoryDtos.StockMovementResponse recordMovement(InventoryDtos.StockMovementRequest req, UserPrincipal actor) {
@@ -367,49 +538,55 @@ public class InventoryServiceImpl implements InventoryService {
     @Override
     @Transactional(readOnly = true)
     public InventoryDtos.StatisticsResponse getStatistics(InventoryItemType itemType) {
+
         PagedResponse<InventoryDtos.InventoryItemResponse> items = list(
-                    itemType,
-                   null,
-                    null,
-                    null,
-                    null,
-                    false,
-                    false,
-                    false,
-                    0,
-                    Integer.MAX_VALUE
-            );
+                itemType,
+                null, // categorySlug
+                null, // subcategorySlug
+                null, // brand
+                null, // supplierId
+                null, // search
+                false,
+                false,
+                false,
+                0,
+                Integer.MAX_VALUE
+        );
 
-   long totalUnits = items.getTotalElements();
+        long totalUnits = items.getContent().stream()
+                .mapToLong(item -> item.qtyOnHand() != null ? item.qtyOnHand() : 0)
+                .sum();
 
-    BigDecimal stockValue = items.getContent().stream()
-            .map(item -> item.costPrice() != null
-                    ? item.costPrice().multiply(BigDecimal.valueOf(item.qtyOnHand()))
-                    : BigDecimal.ZERO)
-            .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal stockValue = items.getContent().stream()
+                .map(item -> item.costPrice() != null
+                        ? item.costPrice().multiply(
+                        BigDecimal.valueOf(item.qtyOnHand())
+                )
+                        : BigDecimal.ZERO)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-    long low = items.getContent().stream()
-            .filter(item -> item.minStock() != null
-                  && item.qtyOnHand() <= item.minStock())
-            .count();
+        long low = items.getContent().stream()
+                .filter(item -> item.minStock() != null
+                        && item.qtyOnHand() > 0
+                        && item.qtyOnHand() <= item.minStock())
+                .count();
 
-    long out = items.getContent().stream()
-            .filter(item -> item.qtyOnHand() == 0)
-            .count();
+        long out = items.getContent().stream()
+                .filter(item -> item.qtyOnHand() != null && item.qtyOnHand() <= 0)
+                .count();
 
-
-        return new InventoryDtos.StatisticsResponse(totalUnits, stockValue, low, out);
+        return new InventoryDtos.StatisticsResponse(
+                totalUnits,
+                stockValue,
+                low,
+                out
+        );
     }
 
     // helpers
     private InventoryItem findActive(UUID id) {
         return itemRepo.findByIdAndDeletedAtIsNull(id)
                 .orElseThrow(() -> new ResourceNotFoundException("InventoryItem", "id", id));
-    }
-
-    private InventoryItemCategory getCategory(UUID id) {
-        return categoryRepo.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Category", "id", id));
     }
 
     private Supplier getSupplier(UUID id) {
@@ -506,4 +683,5 @@ public class InventoryServiceImpl implements InventoryService {
                         LinkedHashMap::new
                 ));
     }
+
 }

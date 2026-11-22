@@ -11,7 +11,6 @@ import java.util.Map;
 import java.util.UUID;
 
 public interface InventoryService {
-    InventoryDtos.InventoryItemResponse create(InventoryDtos.CreateInventoryItemRequest req, UserPrincipal actor);
     List<InventoryDtos.InventoryItemResponse> createVariants(
             InventoryDtos.CreateInventoryVariantsRequest req, UserPrincipal actor);
     InventoryDtos.InventoryItemResponse getById(UUID id);
@@ -19,16 +18,23 @@ public interface InventoryService {
     InventoryDtos.InventoryItemResponse updatePricing(UUID id, InventoryDtos.UpdatePricingRequest req, UserPrincipal actor);
     InventoryDtos.InventoryItemResponse updateCostPrice(UUID id, InventoryDtos.UpdateCostPriceRequest req, UserPrincipal actor);
     void delete(UUID id, UserPrincipal actor);
-    PagedResponse<InventoryDtos.InventoryItemResponse> list(InventoryItemType itemType, UUID categoryId,
-                                                            String brand, UUID supplierId, String search,
-                                                            boolean lowStockOnly, boolean inStockOnly,
-                                                            boolean outOfStockOnly, int page, int size);
+    PagedResponse<InventoryDtos.InventoryItemResponse> list(
+            InventoryItemType itemType,
+            String categorySlug,
+            String subcategorySlug,
+            String brand,
+            UUID supplierId,
+            String search,
+            boolean lowStockOnly,
+            boolean inStockOnly,
+            boolean outOfStockOnly,
+            int page,
+            int size
+    );
     List<InventoryDtos.LowStockAlert> getLowStockAlerts();
 
     // Public
     List<InventoryDtos.PublicInventoryItemResponse> listPublic(InventoryItemType itemType);
-    List<InventoryDtos.CategoryResponse> listCategories();
-    List<InventoryDtos.CategoryResponse> listCategoriesByType(InventoryItemType itemType);
 
     // Stock movements
     InventoryDtos.StockMovementResponse recordMovement(InventoryDtos.StockMovementRequest req, UserPrincipal actor);
@@ -39,4 +45,8 @@ public interface InventoryService {
     PagedResponse<InventoryDtos.StockMovementResponse> listStockMovement(String type, String search, int page, int size);
 
     Map<String, String> getAllBrands(InventoryItemType itemType);
+
+    Map<String, String> getAllCategories(InventoryItemType itemType);
+
+    Map<String, String> getSubCategoriesByCategory(InventoryItemType itemType, String categorySlug);
 }

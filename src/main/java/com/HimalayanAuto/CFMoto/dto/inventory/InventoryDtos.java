@@ -2,14 +2,11 @@ package com.HimalayanAuto.CFMoto.dto.inventory;
 
 import com.HimalayanAuto.CFMoto.model.common.enums.InventoryItemType;
 import com.HimalayanAuto.CFMoto.model.common.enums.StockMovementType;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Positive;
-import jakarta.validation.constraints.PositiveOrZero;
-import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.*;
 import jakarta.validation.Valid;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.Map;
 import java.util.List;
 import java.util.UUID;
@@ -23,9 +20,15 @@ public record InventoryDtos() {
             String brandName,
             String imageUrl,
             BigDecimal sellingPrice,
-            String itemType,
+
+            InventoryItemType itemType,
+
             String categoryName,
             String categorySlug,
+
+            String subcategoryName,
+            String subcategorySlug,
+
             String attributes,
             Integer qtyOnHand,
             Boolean inStock
@@ -33,31 +36,47 @@ public record InventoryDtos() {
 
     public record InventoryItemResponse(
             UUID id,
+
             InventoryItemType itemType,
-            UUID categoryId,
+
+            String categorySlug,
             String categoryName,
+
+            String subcategorySlug,
+            String subcategoryName,
+
             String sku,
             String barcode,
             String name,
+
             String brandName,
             String manufacturerPartNo,
+
             BigDecimal costPrice,
             BigDecimal sellingPrice,
             BigDecimal minPrice,
+
             Integer qtyOnHand,
             Integer minStock,
             Integer maxStock,
+
             String location,
             String secondaryLocation,
+
             Integer warrantyMonths,
+
             String imageUrl,
             String description,
+
             Boolean isPublished,
             String attributes,
+
             UUID defaultSupplierId,
             String defaultSupplierName,
-            java.time.Instant createdAt,
-            java.time.Instant updatedAt,
+
+            Instant createdAt,
+            Instant updatedAt,
+
             List<CompatibilityResponse> compatibilities
     ) {}
 
@@ -69,47 +88,119 @@ public record InventoryDtos() {
             Boolean isOem
     ) {}
 
-    public record CreateInventoryItemRequest(
-            @NotNull InventoryItemType itemType,
-            UUID categoryId,
-            @NotBlank String sku,
-            String barcode,
-            @NotBlank String name,
-            String brandName,
-            String manufacturerPartNo,
-            @NotNull @PositiveOrZero BigDecimal costPrice,
-            @NotNull @PositiveOrZero BigDecimal sellingPrice,
-            BigDecimal minPrice,
-            Integer minStock,
-            Integer maxStock,
-            String location,
-            Integer warrantyMonths,
-            String imageUrl,
-            String description,
-            String attributes,
-            UUID defaultSupplierId,
-            Boolean isPublished,
-            List<UUID> compatibleModelIds
-    ) {}
 
     public record CreateInventoryVariantsRequest(
-            @NotNull InventoryItemType itemType,
-            UUID categoryId,
-            @NotBlank @Size(max = 48) String skuPrefix,
-            @NotBlank @Size(max = 200) String name,
-            @Size(max = 60) String brand,
-            String description,
-            @Size(max = 255) String imageUrl,
-            UUID defaultSupplierId,
-            @PositiveOrZero Integer minStock,
-            @Size(max = 40) String location,
-            @Size(max = 60) String size,
-            @Size(max = 100) String material,
-            @PositiveOrZero Integer warrantyMonths,
-            Boolean isPublished,
-            Map<String, Object> attributes,
-            @NotNull @Size(min = 1) List<@Valid InventoryVariantRequest> variants
-    ) {}
+
+            @NotNull @Valid
+            BrandRequest brand,
+
+            @NotNull @Valid
+            CategoryRequest category,
+
+            @NotNull @Valid
+            SubcategoryRequest subcategory,
+
+            @NotNull @Valid
+            ProductRequest product,
+
+            @NotEmpty
+            List<@NotNull @Valid VariantRequest> variants,
+
+            List<@NotNull @Valid CompatibilityRequest> compatibilities
+
+    ) {
+
+        public record BrandRequest(
+                @NotBlank @Size(max = 100)
+                String name,
+
+                String logoUrl,
+                String description,
+                Integer displayOrder
+        ) {}
+
+        public record CategoryRequest(
+                @NotNull
+                InventoryItemType itemType,
+
+                @NotBlank
+                String slug
+        ) {}
+
+        public record SubcategoryRequest(
+                @NotBlank
+                String slug
+        ) {}
+
+        public record ProductRequest(
+                @NotBlank @Size(max = 200)
+                String name,
+
+                @Size(max = 60)
+                String manufacturerPartNo,
+
+                @PositiveOrZero
+                Integer minStock,
+
+                @PositiveOrZero
+                Integer maxStock,
+                @NotBlank
+                @Size(max = 20)
+                String skuPrefix,
+
+                @Size(max = 40)
+                String location,
+
+                @Size(max = 40)
+                String secondaryLocation,
+
+                @PositiveOrZero
+                Integer warrantyMonths,
+
+                String imageUrl,
+
+                String description,
+
+                Map<String, Object> attributes,
+
+                UUID defaultSupplierId,
+
+                Boolean isPublished
+        ) {}
+
+        public record VariantRequest(
+                @NotBlank @Size(max = 50)
+                String color,
+
+                @Pattern(regexp = "^#[0-9A-Fa-f]{6}$")
+                String colorHex,
+
+                @Size(max = 48)
+                String barcode,
+
+                @NotNull @PositiveOrZero
+                Integer initialQuantity,
+
+                @NotNull @PositiveOrZero
+                BigDecimal costPrice,
+
+                @NotNull @PositiveOrZero
+                BigDecimal sellingPrice,
+
+                @PositiveOrZero
+                BigDecimal minPrice
+        ) {}
+
+        public record CompatibilityRequest(
+                @NotNull
+                UUID modelId,
+
+                String notes,
+
+                Boolean isOem
+        ) {}
+    }
+
 
     public record InventoryVariantRequest(
             @NotBlank @Size(max = 60) String color,

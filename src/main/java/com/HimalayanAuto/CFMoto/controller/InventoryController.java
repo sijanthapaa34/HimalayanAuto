@@ -39,22 +39,11 @@ public class InventoryController {
             @RequestParam(required = false) InventoryItemType type) {
         return ResponseEntity.ok(ApiResponse.ok(inventoryService.listPublic(type)));
     }
-
-    @GetMapping("/public/categories")
-    public ResponseEntity<ApiResponse<List<InventoryDtos.CategoryResponse>>> categories() {
-        return ResponseEntity.ok(ApiResponse.ok(inventoryService.listCategories()));
-    }
-
-    @GetMapping("/public/categories/{itemType}")
-    public ResponseEntity<ApiResponse<List<InventoryDtos.CategoryResponse>>> categoriesByType(
-            @PathVariable InventoryItemType itemType) {
-        return ResponseEntity.ok(ApiResponse.ok(inventoryService.listCategoriesByType(itemType)));
-    }
-
     @GetMapping
     public ResponseEntity<ApiResponse<PagedResponse<InventoryDtos.InventoryItemResponse>>> list(
             @RequestParam(required = false) InventoryItemType itemType,
-            @RequestParam(required = false) UUID categoryId,
+            @RequestParam(required = false) String category,
+            @RequestParam(required = false) String subcategory,
             @RequestParam(required = false) String brand,
             @RequestParam(required = false) UUID supplierId,
             @RequestParam(required = false) String search,
@@ -62,31 +51,62 @@ public class InventoryController {
             @RequestParam(defaultValue = "false") boolean inStockOnly,
             @RequestParam(defaultValue = "false") boolean outOfStockOnly,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
+            @RequestParam(defaultValue = "20") int size
+    ) {
         return ResponseEntity.ok(ApiResponse.ok(
-            inventoryService.list(itemType, categoryId, brand, supplierId, search,
-                    lowStockOnly, inStockOnly, outOfStockOnly, page, size)));
+                inventoryService.list(
+                        itemType,
+                        category,
+                        subcategory,
+                        brand,
+                        supplierId,
+                        search,
+                        lowStockOnly,
+                        inStockOnly,
+                        outOfStockOnly,
+                        page,
+                        size
+                )
+        ));
     }
+
 
     @GetMapping("/brands")
     public ResponseEntity<ApiResponse<Map<String, String>>> getAllBrands(
             @RequestParam InventoryItemType itemType) {
-        return ResponseEntity.ok(ApiResponse.ok(inventoryService.getAllBrands(itemType)));
+        return ResponseEntity.ok(
+                ApiResponse.ok(inventoryService.getAllBrands(itemType))
+        );
     }
+
+    @GetMapping("/categories")
+    public ResponseEntity<ApiResponse<Map<String, String>>> getAllCategories(
+            @RequestParam InventoryItemType itemType) {
+        return ResponseEntity.ok(
+                ApiResponse.ok(inventoryService.getAllCategories(itemType))
+        );
+    }
+
+    @GetMapping("/categories/{categorySlug}/subcategories")
+    public ResponseEntity<ApiResponse<Map<String, String>>> getSubcategoriesByCategory(
+            @PathVariable String categorySlug,
+            @RequestParam InventoryItemType itemType) {
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        inventoryService.getSubCategoriesByCategory(itemType, categorySlug)
+                )
+        );
+    }
+
 
     @GetMapping("/low-stock")
     public ResponseEntity<ApiResponse<List<InventoryDtos.LowStockAlert>>> lowStock() {
         return ResponseEntity.ok(ApiResponse.ok(inventoryService.getLowStockAlerts()));
     }
 
-    @GetMapping("/categories")
-    public ResponseEntity<ApiResponse<List<InventoryDtos.CategoryResponse>>> listCategories() {
-        return ResponseEntity.ok(ApiResponse.ok(inventoryService.listCategories()));
-    }
-
-    @PostMapping("/variants")
+    @PostMapping
     @PreAuthorize("hasAnyRole('ADMIN', 'SERVICE')")
-    public ResponseEntity<ApiResponse<List<InventoryDtos.InventoryItemResponse>>> createVariants(
+    public ResponseEntity<ApiResponse<List<InventoryDtos.InventoryItemResponse>>> create(
             @Valid @RequestBody InventoryDtos.CreateInventoryVariantsRequest request,
             @AuthenticationPrincipal UserPrincipal actor) {
         return ResponseEntity.ok(ApiResponse.created(inventoryService.createVariants(request, actor)));
@@ -95,14 +115,6 @@ public class InventoryController {
     @GetMapping("/{id:[0-9a-fA-F-]{36}}")
     public ResponseEntity<ApiResponse<InventoryDtos.InventoryItemResponse>> getById(@PathVariable UUID id) {
         return ResponseEntity.ok(ApiResponse.ok(inventoryService.getById(id)));
-    }
-
-    @PostMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'SERVICE', 'SALES')")
-    public ResponseEntity<ApiResponse<InventoryDtos.InventoryItemResponse>> create(
-            @Valid @RequestBody InventoryDtos.CreateInventoryItemRequest request,
-            @AuthenticationPrincipal UserPrincipal actor) {
-        return ResponseEntity.ok(ApiResponse.created(inventoryService.create(request, actor)));
     }
 
     @PutMapping("/{id}")

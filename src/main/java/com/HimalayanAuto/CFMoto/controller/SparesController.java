@@ -43,30 +43,30 @@ public class SparesController {
 
     // ===== Admin =====
 
-    @GetMapping
-    public ResponseEntity<ApiResponse<PagedResponse<InventoryDtos.InventoryItemResponse>>> list(
-            @RequestParam(required = false) UUID categoryId,
-            @RequestParam(required = false) String search,
-            @RequestParam(defaultValue = "false") boolean lowStockOnly,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
-        return ResponseEntity.ok(ApiResponse.ok(
-            inventoryService.list(InventoryItemType.SPARE_PART, categoryId, null, null, search,
-                    lowStockOnly, false, false, page, size)));
-    }
+//    @GetMapping
+//    public ResponseEntity<ApiResponse<PagedResponse<InventoryDtos.InventoryItemResponse>>> list(
+//            @RequestParam(required = false) UUID categoryId,
+//            @RequestParam(required = false) String search,
+//            @RequestParam(defaultValue = "false") boolean lowStockOnly,
+//            @RequestParam(defaultValue = "0") int page,
+//            @RequestParam(defaultValue = "20") int size) {
+//        return ResponseEntity.ok(ApiResponse.ok(
+//            inventoryService.list(InventoryItemType.SPARE_PART, categoryId, null, null, search,
+//                    lowStockOnly, false, false, page, size)));
+//    }
 
     @GetMapping("/{id:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}}")
     public ResponseEntity<ApiResponse<InventoryDtos.InventoryItemResponse>> getById(@PathVariable UUID id) {
         return ResponseEntity.ok(ApiResponse.ok(inventoryService.getById(id)));
     }
 
-    @PostMapping
-    public ResponseEntity<ApiResponse<InventoryDtos.InventoryItemResponse>> create(
-            @Valid @RequestBody InventoryDtos.CreateInventoryItemRequest request,
-            @AuthenticationPrincipal UserPrincipal actor) {
-        return ResponseEntity.ok(ApiResponse.created(inventoryService.create(
-            request, actor)));
-    }
+//    @PostMapping
+//    public ResponseEntity<ApiResponse<InventoryDtos.InventoryItemResponse>> create(
+//            @Valid @RequestBody InventoryDtos.CreateInventoryItemRequest request,
+//            @AuthenticationPrincipal UserPrincipal actor) {
+//        return ResponseEntity.ok(ApiResponse.created(inventoryService.create(
+//            request, actor)));
+//    }
 
     @PutMapping("/{id}")
     public ResponseEntity<ApiResponse<InventoryDtos.InventoryItemResponse>> update(

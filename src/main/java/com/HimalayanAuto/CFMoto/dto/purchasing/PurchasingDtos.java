@@ -75,9 +75,24 @@ public record PurchasingDtos() {
             List<PurchaseOrderItemResponse> items,
             Instant createdAt
     ) {}
+    public record PurchaseOrderListResponse(
+            UUID id,
+            String poNo,
+            String supplierName,
+            Instant poDate,
+            String invoiceNo,
+            int itemCount,
+            BigDecimal grandTotal,
+            String paymentStatus,
+            String status
+    ) {}
 
-    public record PurchaseOrderStatistics(long total, long pending, long received, long unpaid) {}
-
+    public record StatisticsResponse(
+            long totalOrders,
+            long pendingOrders,
+            long receivedOrders,
+            long unpaidOrders
+    ) {}
     public record PurchaseOrderItemResponse(
             UUID id,
             UUID inventoryItemId,
@@ -95,6 +110,7 @@ public record PurchasingDtos() {
 
     public record CreatePurchaseOrderRequest(
             @NotNull UUID supplierId,
+            String invoiceNo,
             Instant expectedDelivery,
             String notes,
             List<CreatePurchaseOrderItemRequest> items
@@ -104,7 +120,6 @@ public record PurchasingDtos() {
             UUID inventoryItemId,
             Boolean isMotorcycle,
             UUID variantId,
-            @NotBlank String description,
             @NotNull @Positive Integer qty,
             @NotNull @Positive BigDecimal unitCost,
             String supplierPartNo

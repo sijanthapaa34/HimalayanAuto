@@ -65,6 +65,9 @@ public class PurchaseOrder extends BaseEntity {
     @Column(nullable = false, length = 20)
     private String status = "DRAFT";
 
+    @Column(name = "invoice_no", length = 100)
+    private String invoiceNo;
+
     /** Sum of all line totals (before tax). */
     @Column(name = "subtotal", nullable = false, precision = 14, scale = 2)
     private BigDecimal subtotal = BigDecimal.ZERO;

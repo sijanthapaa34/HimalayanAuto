@@ -29,7 +29,7 @@ public class PurchaseOrderController {
     private final PurchaseOrderService purchaseOrderService;
 
     @GetMapping
-    public ResponseEntity<ApiResponse<PagedResponse<PurchasingDtos.PurchaseOrderResponse>>> list(
+    public ResponseEntity<ApiResponse<PagedResponse<PurchasingDtos.PurchaseOrderListResponse>>> list(
             @RequestParam(required = false) UUID supplierId,
             @RequestParam(required = false) String status,
             @RequestParam(required = false) String search,
@@ -38,18 +38,12 @@ public class PurchaseOrderController {
         return ResponseEntity.ok(ApiResponse.ok(purchaseOrderService.list(supplierId, status, search, page, size)));
     }
 
-    @GetMapping("/statistics")
-    public ResponseEntity<ApiResponse<PurchasingDtos.PurchaseOrderStatistics>> getStatistics() {
-        return ResponseEntity.ok(ApiResponse.ok(purchaseOrderService.getStatistics()));
-    }
-
     @GetMapping("/{id:[0-9a-fA-F-]{36}}")
     public ResponseEntity<ApiResponse<PurchasingDtos.PurchaseOrderResponse>> getById(@PathVariable UUID id) {
         return ResponseEntity.ok(ApiResponse.ok(purchaseOrderService.getById(id)));
     }
 
     @PostMapping
-    @PreAuthorize("hasAuthority('purchasing.create')")
     public ResponseEntity<ApiResponse<PurchasingDtos.PurchaseOrderResponse>> create(
             @Valid @RequestBody PurchasingDtos.CreatePurchaseOrderRequest request,
             @AuthenticationPrincipal UserPrincipal actor) {
@@ -57,7 +51,6 @@ public class PurchaseOrderController {
     }
 
     @PostMapping("/{id}/approve")
-    @PreAuthorize("hasAuthority('purchasing.approve')")
     public ResponseEntity<ApiResponse<PurchasingDtos.PurchaseOrderResponse>> approve(
             @PathVariable UUID id,
             @Valid @RequestBody PurchasingDtos.ApprovePurchaseOrderRequest request,
@@ -66,7 +59,6 @@ public class PurchaseOrderController {
     }
 
     @PostMapping("/{id}/order")
-    @PreAuthorize("hasAuthority('purchasing.approve')")
     public ResponseEntity<ApiResponse<PurchasingDtos.PurchaseOrderResponse>> order(
             @PathVariable UUID id,
             @AuthenticationPrincipal UserPrincipal actor) {
@@ -74,7 +66,6 @@ public class PurchaseOrderController {
     }
 
     @PostMapping("/{id}/receive")
-    @PreAuthorize("hasAuthority('purchasing.receive')")
     public ResponseEntity<ApiResponse<PurchasingDtos.PurchaseOrderResponse>> receiveGoods(
             @PathVariable UUID id,
             @Valid @RequestBody PurchasingDtos.ReceiveGoodsRequest request,
@@ -83,7 +74,6 @@ public class PurchaseOrderController {
     }
 
     @PostMapping("/{id}/close")
-    @PreAuthorize("hasAuthority('purchasing.approve')")
     public ResponseEntity<ApiResponse<PurchasingDtos.PurchaseOrderResponse>> close(
             @PathVariable UUID id,
             @AuthenticationPrincipal UserPrincipal actor) {

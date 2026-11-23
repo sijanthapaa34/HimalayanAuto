@@ -42,45 +42,70 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
     private final InventoryService inventoryService;
 
     @Override
-    public PurchasingDtos.PurchaseOrderResponse create(PurchasingDtos.CreatePurchaseOrderRequest req, UserPrincipal actor) {
+    @Transactional
+    public PurchasingDtos.PurchaseOrderResponse create(
+            PurchasingDtos.CreatePurchaseOrderRequest req,
+            UserPrincipal actor
+    ) {
         PurchaseOrder po = new PurchaseOrder();
         po.setPoNo(generatePoNo());
+
         po.setSupplier(supplierRepo.findById(req.supplierId())
-                .orElseThrow(() -> new ResourceNotFoundException("Supplier", req.supplierId())));
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Supplier", req.supplierId())));
+
         po.setCreatedBy(actor.getId());
         po.setPoDate(Instant.now());
+        po.setInvoiceNo(req.invoiceNo());
         po.setExpectedDelivery(req.expectedDelivery());
         po.setNotes(req.notes());
         po.setStatus("DRAFT");
+
         po = poRepo.save(po);
 
         BigDecimal subtotal = BigDecimal.ZERO;
+
         for (PurchasingDtos.CreatePurchaseOrderItemRequest itemReq : req.items()) {
             PurchaseOrderItem item = new PurchaseOrderItem();
+
             item.setPurchaseOrder(po);
-            item.setIsMotorcycle(itemReq.isMotorcycle() != null ? itemReq.isMotorcycle() : false);
+            item.setIsMotorcycle(
+                    itemReq.isMotorcycle() != null ? itemReq.isMotorcycle() : false
+            );
+
             if (itemReq.inventoryItemId() != null) {
                 InventoryItem inventoryItem = inventoryItemRepo.findById(itemReq.inventoryItemId())
-                        .orElseThrow(() -> new ResourceNotFoundException(
-                                "InventoryItem", itemReq.inventoryItemId()));
+                        .orElseThrow(() ->
+                                new ResourceNotFoundException("InventoryItem", itemReq.inventoryItemId()));
+
                 item.setInventoryItem(inventoryItem);
+                item.setDescription(inventoryItem.getName());
             }
+
             item.setVariantId(itemReq.variantId());
-            item.setDescription(itemReq.description());
             item.setQty(itemReq.qty());
             item.setQtyReceived(0);
             item.setUnitCost(itemReq.unitCost());
-            item.setLineTotal(itemReq.unitCost().multiply(BigDecimal.valueOf(itemReq.qty())));
+
+            item.setLineTotal(
+                    itemReq.unitCost().multiply(BigDecimal.valueOf(itemReq.qty()))
+            );
+
             item.setSupplierPartNo(itemReq.supplierPartNo());
+
             poItemRepo.save(item);
             subtotal = subtotal.add(item.getLineTotal());
         }
+
         po.setSubtotal(subtotal);
         po.setTaxAmount(subtotal.multiply(new BigDecimal("0.13")));
         po.setShippingCost(BigDecimal.ZERO);
         po.setGrandTotal(subtotal.add(po.getTaxAmount()));
+
         po = poRepo.save(po);
+
         log.info("PO created: {} by {}", po.getPoNo(), actor.getUsername());
+
         return toResponse(po);
     }
 
@@ -173,18 +198,37 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
 
     @Override
     @Transactional(readOnly = true)
-    public PagedResponse<PurchasingDtos.PurchaseOrderResponse> list(
-            UUID supplierId, String status, String search, int page, int size) {
-        Page<PurchaseOrder> result = poRepo.findByFilters(supplierId, status, search, PageRequest.of(page, size));
-        List<PurchasingDtos.PurchaseOrderResponse> content = result.getContent().stream()
-                .map(this::toResponse).toList();
-        return PagedResponse.of(content, page, size, result.getTotalElements());
+    public PagedResponse<PurchasingDtos.PurchaseOrderListResponse> list(
+            UUID supplierId,
+            String status,
+            String search,
+            int page,
+            int size
+    ) {
+        Page<PurchaseOrder> result = poRepo.findByFilters(
+                supplierId,
+                status,
+                search,
+                PageRequest.of(page, size)
+        );
+
+        List<PurchasingDtos.PurchaseOrderListResponse> content =
+                result.getContent()
+                        .stream()
+                        .map(mapper::toListPoResponse)
+                        .toList();
+
+        return PagedResponse.of(
+                content,
+                page,
+                size,
+                result.getTotalElements()
+        );
     }
 
     @Override
     @Transactional(readOnly = true)
-    public PurchasingDtos.PurchaseOrderStatistics getStatistics() {
-        return new PurchasingDtos.PurchaseOrderStatistics(
+    public PurchasingDtos.StatisticsResponse getStatistics() {return new PurchasingDtos.StatisticsResponse(
                 poRepo.countActivePurchaseOrders(),
                 poRepo.countPendingPurchaseOrders(),
                 poRepo.countReceivedPurchaseOrders(),

@@ -6,6 +6,7 @@ import com.HimalayanAuto.CFMoto.dto.dashboard.DashboardDtos;
 import com.HimalayanAuto.CFMoto.dto.inventory.InventoryDtos;
 import com.HimalayanAuto.CFMoto.dto.motorcycle.MotorcycleDtos;
 import com.HimalayanAuto.CFMoto.dto.payment.PaymentDtos;
+import com.HimalayanAuto.CFMoto.dto.purchasing.PurchasingDtos;
 import com.HimalayanAuto.CFMoto.dto.report.ReportDtos;
 import com.HimalayanAuto.CFMoto.dto.sale.SaleDtos;
 import com.HimalayanAuto.CFMoto.dto.service.ServiceDtos;
@@ -37,7 +38,7 @@ public class StatisticsController {
     private final DashboardService dashboardService;
     private final MotorcycleService motorcycleService;
     private final InventoryService inventoryService;
-    private final SupplierService supplierService;
+    private final PurchaseOrderService purchaseOrderService;
     private final SaleService saleService;
     private final ServiceAppointmentService appointmentService;
     private final PaymentService paymentService;
@@ -72,6 +73,11 @@ public class StatisticsController {
     @GetMapping("/appointment")
     public ResponseEntity<ApiResponse<ServiceDtos.StatisticsResponse>> getServiceAppointmentStatistics() {
         return ResponseEntity.ok(ApiResponse.ok(appointmentService.getStatistics()));
+    }
+
+    @GetMapping("/purchase")
+    public ResponseEntity<ApiResponse<PurchasingDtos.StatisticsResponse>> getPurchaseStatistics() {
+        return ResponseEntity.ok(ApiResponse.ok(purchaseOrderService.getStatistics()));
     }
 
     @GetMapping("/sales")

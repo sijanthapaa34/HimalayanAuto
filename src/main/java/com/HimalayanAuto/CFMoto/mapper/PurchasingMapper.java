@@ -23,6 +23,12 @@ public interface PurchasingMapper {
     @Mapping(target = "items", ignore = true)
     PurchasingDtos.PurchaseOrderResponse toPoResponse(PurchaseOrder po);
 
+
+    @Mapping(target = "supplierName", source = "supplier.name")
+    @Mapping(target = "invoiceNo", source = "invoiceNo")
+    @Mapping(target = "itemCount", expression = "java(po.getItems() == null ? 0 : po.getItems().size())")
+    PurchasingDtos.PurchaseOrderListResponse toListPoResponse(PurchaseOrder po);
+
     @Mapping(target = "itemSku", source = "inventoryItem.sku")
     @Mapping(target = "itemName", source = "inventoryItem.name")
     PurchasingDtos.PurchaseOrderItemResponse toPoItemResponse(PurchaseOrderItem item);

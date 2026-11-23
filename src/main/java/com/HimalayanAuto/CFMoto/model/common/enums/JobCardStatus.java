@@ -41,6 +41,6 @@ public enum JobCardStatus {
     /** Customer declined the estimate. Terminal. */
     CANCELLED_BY_CUSTOMER,
 
-    /** Showroom cancelled (parts unavailable, scheduling conflict, etc.). Terminal. */
+    /** Showroom canceled (parts unavailable, scheduling conflict, etc.). Terminal. */
     CANCELLED_BY_SHOWROOM
 }

@@ -37,6 +37,9 @@ public enum MotorcycleStatus {
     /** Customer return within policy; restock fee may apply. */
     RETURNED,
 
+//    Outsider is for the motorcycle which was not purchased from  us but came for services
+    OUTSIDER,
+
     /** Model end-of-life; delisted from public site. */
     DISCONTINUED,
 

@@ -34,6 +34,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.JsonNode;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -327,7 +328,7 @@ public class InventoryServiceImpl implements InventoryService {
                 attributes.put("colorHex", variant.colorHex());
             }
 
-            item.setAttributes(attributes);
+            item.setAttributes(attributes.toString());
 
             item = itemRepo.save(item);
 
@@ -716,6 +717,10 @@ public class InventoryServiceImpl implements InventoryService {
                         (existing, replacement) -> existing,
                         LinkedHashMap::new
                 ));
+    }
+
+    String jsonNodeToString(ObjectNode node) {
+        return node == null ? null : node.toString();
     }
 
 }

@@ -94,7 +94,7 @@ public class InventoryItem extends BaseEntity {
 
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(columnDefinition = "json")
-    private JsonNode attributes;
+    private String attributes;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "default_supplier_id")

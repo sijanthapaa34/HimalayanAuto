@@ -122,13 +122,10 @@ public class JobCardServiceImpl implements JobCardService {
 
         JobCard jc = new JobCard();
         jc.setJobCardNo(nextJcNo());
-        jc.setCustomerId(customer.getId());
-        jc.setCustomerName(customer.getName());
-        jc.setCustomerPhone(customer.getPhone());
-        jc.setAppointmentId(req.appointmentId());
+        jc.setCustomer(customer);
         jc.setServiceType(req.serviceType());
         jc.setOdometerKm(req.odometerKm());
-        jc.setComplaints(req.complaints());
+        jc.setComplaints(List.of(req.complaints()));
         jc.setNotes(req.notes());
         jc.setLaborDescription(req.laborDescription());
         jc.setLaborCharge(nz(req.laborCharge()));
@@ -139,23 +136,24 @@ public class JobCardServiceImpl implements JobCardService {
         if (req.motorcycleId() != null) {
             Motorcycle mc = motorcycleRepo.findById(req.motorcycleId())
                     .orElseThrow(() -> new ResourceNotFoundException("Motorcycle", req.motorcycleId()));
-            jc.setMotorcycleId(mc.getId());
+            jc.setMotorcycle(mc);
             applySnapshotFromMotorcycle(jc, mc);
         } else {
             if (isBlank(req.bikeBrand()) || isBlank(req.bikeModel())) {
                 throw new BusinessException("JOB_CARD_BIKE_REQUIRED",
                         "Walk-in job cards need bikeBrand and bikeModel (no motorcycleId given)");
             }
-            jc.setBikeBrand(req.bikeBrand().trim());
-            jc.setBikeModel(req.bikeModel().trim());
-            jc.setBikeColor(req.bikeColor());
-            jc.setBikeRegNo(req.bikeRegNo());
-            jc.setBikeChassisNo(req.bikeChassisNo());
-            jc.setBikeEngineNo(req.bikeEngineNo());
+//            jc.setBike(req.bikeBrand().trim());
+//            jc.setBikeModel(req.bikeModel().trim());
+//            jc.setBikeColor(req.bikeColor());
+//            jc.setBikeRegNo(req.bikeRegNo());
+//            jc.setBikeChassisNo(req.bikeChassisNo());
+//            jc.setBikeEngineNo(req.bikeEngineNo());
         }
 
         jc.setStatus(JobCardStatus.CREATED);
-        if (actor != null) jc.setServiceAdvisorId(actor.getId());
+
+//        if (actor != null) jc.setServiceAdvisorId(actor);
 //        if (req.technicianId() != null) assignTechnician(jc, req.technicianId());
 
         jc = jobCardRepo.save(jc);
@@ -179,7 +177,7 @@ public class JobCardServiceImpl implements JobCardService {
 
         if (req.technicianId() != null) assignTechnician(jc, req.technicianId());
         if (req.odometerKm() != null) jc.setOdometerKm(req.odometerKm());
-        if (req.complaints() != null) jc.setComplaints(req.complaints());
+        if (req.complaints() != null) jc.setComplaints(List.of(req.complaints()));
         if (req.diagnosis() != null) jc.setDiagnosis(req.diagnosis());
         if (req.workPerformed() != null) jc.setWorkPerformed(req.workPerformed());
         if (req.laborDescription() != null) jc.setLaborDescription(req.laborDescription());
@@ -382,8 +380,8 @@ public class JobCardServiceImpl implements JobCardService {
     private void assignTechnician(JobCard jc, UUID technicianId) {
         User tech = userRepo.findById(technicianId)
                 .orElseThrow(() -> new ResourceNotFoundException("User", technicianId));
-        jc.setTechnicianId(tech.getId());
-        jc.setTechnicianName(tech.getFullName());
+        jc.setTechnicianId(tech);
+//        jc.setTechnicianName(tech.getFullName());
         if (jc.getAssignedAt() == null) jc.setAssignedAt(Instant.now());
     }
 
@@ -397,12 +395,12 @@ public class JobCardServiceImpl implements JobCardService {
                 brand = mm.getBrand().getName();
             }
         }
-        jc.setBikeBrand(brand);
-        jc.setBikeModel(model);
-        jc.setBikeColor(mc.getVariant() != null ? mc.getVariant().getColor() : null);
-        jc.setBikeRegNo(mc.getRegNo());
-        jc.setBikeChassisNo(mc.getVin());
-        jc.setBikeEngineNo(mc.getEngineNo());
+//        jc.setBikeBrand(brand);
+//        jc.setBikeModel(model);
+//        jc.setBikeColor(mc.getVariant() != null ? mc.getVariant().getColor() : null);
+//        jc.setBikeRegNo(mc.getRegNo());
+//        jc.setBikeChassisNo(mc.getVin());
+//        jc.setBikeEngineNo(mc.getEngineNo());
     }
 
     /** partsTotal = billable part lines; total = partsTotal + laborCharge (entity contract). */

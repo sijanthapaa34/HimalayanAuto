@@ -48,6 +48,7 @@ public interface MotorcycleMapper {
     @Mapping(target = "variantName", source = "variant.name")
     @Mapping(target = "brandName", source = "variant.model.brand.name")
     @Mapping(target = "modelSlug", source = "variant.model.slug")
+    @Mapping(target = "color", source = "variant.color")
     @Mapping(target = "variantSlug", ignore = true)
     @Mapping(target = "imageUrl", source = "variant.model.heroImageUrl")
     MotorcycleDtos.PublicMotorcycleResponse toPublicResponse(Motorcycle motorcycle);

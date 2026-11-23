@@ -7,6 +7,7 @@ import com.HimalayanAuto.CFMoto.model.service.ServiceAppointment;
 import com.HimalayanAuto.CFMoto.model.service.TestRide;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
+import org.mapstruct.Named;
 import org.mapstruct.factory.Mappers;
 
 import java.util.List;
@@ -43,7 +44,18 @@ public interface ServiceMapper {
      * JobCardPartRepository.
      */
     @Mapping(target = "parts", source = "parts")
-    ServiceDtos.JobCardResponse toJobCardResponse(JobCard jobCard, List<ServiceDtos.JobCardPartResponse> parts);
-
+    @Mapping(target = "serviceAdvisorId", source = "jobCard.serviceAdvisorId.id")
+    @Mapping(target = "technicianId", source = "jobCard.technicianId.id")
+    @Mapping(target = "complaints", source = "jobCard.complaints", qualifiedByName = "complaintsToString")
+    @Mapping(target = "saleId", source = "jobCard.saleId.id")
+    ServiceDtos.JobCardResponse toJobCardResponse(
+            JobCard jobCard,
+            List<ServiceDtos.JobCardPartResponse> parts
+    );
     ServiceDtos.JobCardPartResponse toJobCardPartResponse(JobCardPart part);
+
+    @Named("complaintsToString")
+    default String complaintsToString(List<String> complaints) {
+        return complaints == null ? null : String.join(", ", complaints);
+    }
 }

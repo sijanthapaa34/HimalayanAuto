@@ -457,9 +457,9 @@ public class DashboardServiceImpl implements DashboardService {
                     j.getStatus() == null ? "" : j.getStatus().name(),
                     j.getServiceType() == null ? "" : j.getServiceType().name(),
                     j.getTotal() == null ? BigDecimal.ZERO : j.getTotal(),
-                    j.getCustomerName() == null ? "" : j.getCustomerName(),
+                    j.getCustomer() == null ? "" : j.getCustomer().getName(),
                     bikeLabel(j),
-                    j.getTechnicianName()));
+                    j.getTechnicianId().getFullName()));
         }
         return list;
     }
@@ -627,13 +627,13 @@ public class DashboardServiceImpl implements DashboardService {
 
     private String bikeLabel(JobCard j) {
         StringBuilder sb = new StringBuilder();
-        if (j.getBikeBrand() != null) sb.append(j.getBikeBrand());
-        if (j.getBikeModel() != null) {
+        if (j.getMotorcycle().getVariant().getModel().getBrand() != null) sb.append(j.getMotorcycle().getVariant().getModel().getBrand());
+        if (j.getMotorcycle().getVariant().getModel() != null) {
             if (sb.length() > 0) sb.append(' ');
-            sb.append(j.getBikeModel());
+            sb.append(j.getMotorcycle().getVariant().getModel());
         }
-        if (j.getBikeRegNo() != null && !j.getBikeRegNo().isBlank()) {
-            sb.append(" (").append(j.getBikeRegNo()).append(')');
+        if (j.getMotorcycle().getRegNo() != null && !j.getMotorcycle().getRegNo().isBlank()) {
+            sb.append(" (").append(j.getMotorcycle().getRegNo()).append(')');
         }
         return sb.toString();
     }

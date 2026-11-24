@@ -8,12 +8,20 @@ import com.HimalayanAuto.CFMoto.model.identity.UserPrincipal;
 import com.HimalayanAuto.CFMoto.service.JobCardService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.UUID;
+
+import static java.time.temporal.WeekFields.ISO;
 
 /**
  * Job card controller — service workshop job cards.
@@ -41,13 +49,19 @@ public class JobCardController {
     private final JobCardService jobCardService;
 
     @GetMapping
-    public ResponseEntity<ApiResponse<PagedResponse<ServiceDtos.JobCardResponse>>> list(
-            @RequestParam(required = false) UUID technicianId,
-            @RequestParam(required = false) UUID advisorId,
+    public Page<ServiceDtos.JobCardSummaryResponse> search(
+            @RequestParam(required = false) String customer,      // name or phone
+            @RequestParam(required = false) String technician,    // name
             @RequestParam(required = false) JobCardStatus status,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
-        return ResponseEntity.ok(ApiResponse.ok(jobCardService.list(technicianId, advisorId, status, page, size)));
+            @RequestParam(required = false) String jobCardNo,
+            @RequestParam(required = false) String regNo,         // bike reg no
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
+
+        return jobCardService.list(
+                new ServiceDtos.JobCardSearchCriteria(customer, technician, status, jobCardNo, regNo, from, to),
+                pageable);
     }
 
     @GetMapping("/{id:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}}")
@@ -70,13 +84,13 @@ public class JobCardController {
         return ResponseEntity.ok(ApiResponse.ok(jobCardService.update(id, request, actor)));
     }
 
-    @PatchMapping("/{id}/status")
-    public ResponseEntity<ApiResponse<ServiceDtos.JobCardResponse>> advanceStatus(
-            @PathVariable UUID id,
-            @Valid @RequestBody ServiceDtos.AdvanceJobCardStatusRequest request,
-            @AuthenticationPrincipal UserPrincipal actor) {
-        return ResponseEntity.ok(ApiResponse.ok(jobCardService.advanceStatus(id, request, actor)));
-    }
+//    @PatchMapping("/{id}/status")
+//    public ResponseEntity<ApiResponse<ServiceDtos.JobCardResponse>> advanceStatus(
+//            @PathVariable UUID id,
+//            @Valid @RequestBody ServiceDtos.AdvanceJobCardStatusRequest request,
+//            @AuthenticationPrincipal UserPrincipal actor) {
+//        return ResponseEntity.ok(ApiResponse.ok(jobCardService.advanceStatus(id, request, actor)));
+//    }
 
     @PostMapping("/{id}/parts")
     public ResponseEntity<ApiResponse<ServiceDtos.JobCardResponse>> addPart(

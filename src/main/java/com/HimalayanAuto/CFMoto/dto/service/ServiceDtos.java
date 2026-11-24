@@ -4,12 +4,13 @@ import com.HimalayanAuto.CFMoto.model.common.enums.JobCardStatus;
 import com.HimalayanAuto.CFMoto.model.common.enums.ServiceAppointmentStatus;
 import com.HimalayanAuto.CFMoto.model.common.enums.ServiceType;
 import com.HimalayanAuto.CFMoto.model.common.enums.TestRideStatus;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Positive;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -107,41 +108,59 @@ public record ServiceDtos() {
     public record JobCardResponse(
             UUID id,
             String jobCardNo,
+            JobCardStatus status,
+            ServiceType serviceType,
+
             UUID customerId,
             String customerName,
             String customerPhone,
-            UUID motorcycleId,
-            UUID appointmentId,
-            UUID serviceAdvisorId,
-            UUID technicianId,
-            String technicianName,
-            Instant assignedAt,
-            Integer odometerKm,
-            ServiceType serviceType,
+
+            UUID motorcycleId,          // null for unregistered bikes
             String bikeBrand,
             String bikeModel,
-            String bikeColor,
             String bikeRegNo,
-            String bikeChassisNo,
             String bikeEngineNo,
-            String complaints,
+            String bikeColor,
+
+            UUID serviceAdvisorId,
+            String serviceAdvisorName,
+            UUID technicianId,          // null if unassigned
+            String technicianName,
+
+            Integer odometerKm,
+            List<String> complaints,
             String diagnosis,
-            String workPerformed,
             String laborDescription,
-            BigDecimal laborCharge,
             Integer timeSpentMinutes,
             Boolean warrantyClaim,
+            String internalNotes,
+
+            BigDecimal laborCharge,
             BigDecimal partsTotal,
             BigDecimal total,
             BigDecimal paidAmount,
-            JobCardStatus status,
+            UUID saleId,                // null until invoiced
+
+            List<JobCardPartResponse> parts,
+
+            Instant assignedAt,
             Instant completedAt,
             Instant deliveredAt,
-            UUID saleId,
-            String notes,
-            List<JobCardPartResponse> parts,
             Instant createdAt
     ) {}
+
+    public record JobCardSummaryResponse(
+            String jobCardNo,
+            JobCardStatus status,
+            String customerName,
+            String customerPhone,
+            String bikeBrand,
+            String bikeModel,
+            String bikeRegNo,
+            String technicianName
+    ) {}
+
+
 
     public record JobCardPartResponse(
             UUID id,
@@ -156,40 +175,74 @@ public record ServiceDtos() {
             UUID addedBy
     ) {}
 
+    public record JobCardSearchCriteria(
+            String customer, String technician, JobCardStatus status,
+            String jobCardNo, String regNo, LocalDate from, LocalDate to
+    ) {}
+
     /**
      * motorcycleId is optional: a tracked inventory unit copies its snapshot
      * (brand/model/color/reg/chassis/engine) into the card; a walk-in must
      * provide bikeBrand + bikeModel explicitly (validated in the service).
      */
     public record CreateJobCardRequest(
-            UUID appointmentId,
+
             @NotNull UUID customerId,
+
+            // bike: registered OR walk-in details
             UUID motorcycleId,
-            String bikeBrand,
-            String bikeModel,
-            String bikeColor,
-            String bikeRegNo,
-            String bikeChassisNo,
-            String bikeEngineNo,
+            @Valid BikeDetails bikeDetails,
+
+            UUID technicianId,         // optional, can be assigned later
+
+            @Min(0) Integer odometerKm,
             @NotNull ServiceType serviceType,
-            Integer odometerKm,
-            String complaints,
-            String laborDescription,
-            BigDecimal laborCharge,
-            Boolean warrantyClaim,
-            String notes
-    ) {}
+
+            @Size(max = 20) List<@NotBlank @Size(max = 300) String> complaints,
+
+            Boolean warrantyClaim,     // null -> false
+            @Size(max = 200) String laborDescription,
+            @DecimalMin("0.00") BigDecimal laborCharge,
+            String internalNotes
+    ) {
+
+        public record BikeDetails(
+                @NotBlank @Size(max = 50) String brand,
+                @NotBlank @Size(max = 80) String model,
+                @Size(max = 30) String regNo,
+                @Size(max = 50) String engineNo,
+                @Size(max = 30) String color
+        ) {}
+
+        @JsonIgnore
+        @AssertTrue(message = "Provide either motorcycleId or bikeDetails, not both/neither")
+        public boolean isBikeValid() {
+            return (motorcycleId != null) ^ (bikeDetails != null);
+        }
+
+        @JsonIgnore
+        @AssertTrue(message = "bikeDetails needs regNo or engineNo")
+        public boolean isBikeIdentifierPresent() {
+            if (bikeDetails == null) return true;
+            return notBlank(bikeDetails.regNo()) || notBlank(bikeDetails.engineNo());
+        }
+
+        private static boolean notBlank(String s) {
+            return s != null && !s.isBlank();
+        }
+    }
 
     public record UpdateJobCardRequest(
             UUID technicianId,
+            ServiceType serviceType,
             Integer odometerKm,
             String complaints,
             String diagnosis,
-            String workPerformed,
             String laborDescription,
             BigDecimal laborCharge,
             Integer timeSpentMinutes,
-            String notes
+            Boolean warrantyClaim,
+            String internalNotes
     ) {}
 
     /**

@@ -44,14 +44,36 @@ public interface ServiceMapper {
      * JobCardPartRepository.
      */
     @Mapping(target = "parts", source = "parts")
-    @Mapping(target = "serviceAdvisorId", source = "jobCard.serviceAdvisorId.id")
-    @Mapping(target = "technicianId", source = "jobCard.technicianId.id")
-    @Mapping(target = "complaints", source = "jobCard.complaints", qualifiedByName = "complaintsToString")
-    @Mapping(target = "saleId", source = "jobCard.saleId.id")
+
+    @Mapping(target = "customerId",    source = "jobCard.customer.id")
+    @Mapping(target = "customerName",  source = "jobCard.customer.name")
+    @Mapping(target = "customerPhone", source = "jobCard.customer.phone")
+
+    @Mapping(target = "motorcycleId",  source = "jobCard.motorcycle.id")
+    @Mapping(target = "bikeBrand",     source = "jobCard.bikeDetails.brand")
+    @Mapping(target = "bikeModel",     source = "jobCard.bikeDetails.model")
+    @Mapping(target = "bikeRegNo",     source = "jobCard.bikeDetails.regNo")
+    @Mapping(target = "bikeEngineNo",  source = "jobCard.bikeDetails.engineNo")
+    @Mapping(target = "bikeColor",     source = "jobCard.bikeDetails.color")
+
+    @Mapping(target = "serviceAdvisorId",   source = "jobCard.serviceAdvisor.id")
+    @Mapping(target = "serviceAdvisorName", source = "jobCard.serviceAdvisor.fullName")
+    @Mapping(target = "technicianId",       source = "jobCard.technician.id")
+    @Mapping(target = "technicianName",     source = "jobCard.technician.fullName")
+    @Mapping(target = "saleId",             source = "jobCard.sale.id")
     ServiceDtos.JobCardResponse toJobCardResponse(
             JobCard jobCard,
             List<ServiceDtos.JobCardPartResponse> parts
     );
+
+    @Mapping(target = "customerName",   source = "customer.name")
+    @Mapping(target = "customerPhone",  source = "customer.phone")
+    @Mapping(target = "bikeBrand",     source = "jobCard.bikeDetails.brand")
+    @Mapping(target = "bikeModel",     source = "jobCard.bikeDetails.model")
+    @Mapping(target = "bikeRegNo",     source = "jobCard.bikeDetails.regNo")
+    @Mapping(target = "technicianName", source = "technician.fullName")
+    ServiceDtos.JobCardSummaryResponse toSummary(JobCard jobCard);
+
     ServiceDtos.JobCardPartResponse toJobCardPartResponse(JobCardPart part);
 
     @Named("complaintsToString")

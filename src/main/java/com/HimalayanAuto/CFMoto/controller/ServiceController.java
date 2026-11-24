@@ -37,8 +37,8 @@ public class ServiceController {
                 .atStartOfDay(java.time.ZoneOffset.UTC).toInstant();
         Instant tomorrowStart = todayStart.plusSeconds(86400);
         return ResponseEntity.ok(ApiResponse.ok(Map.of(
-            "appointmentsToday", appointmentService.listByDateRange(null, null, todayStart, tomorrowStart).size(),
-            "activeJobCards", jobCardService.list(null, null, null, 0, 1000).getTotalElements()
+            "appointmentsToday", appointmentService.listByDateRange(null, null, todayStart, tomorrowStart).size()
+//            "activeJobCards", jobCardService.list(null, null, null, 0, 1000).getTotalElements()
         )));
     }
 

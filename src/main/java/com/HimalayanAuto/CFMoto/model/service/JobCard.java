@@ -17,7 +17,9 @@ import org.hibernate.type.SqlTypes;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -81,21 +83,19 @@ public class JobCard extends BaseEntity {
     private Customer customer;
 
     /** Set if the bike is a tracked unit in motorcycles (bought/serviced here). */
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name="motorcycle_id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name="motorcycle_id")
     private Motorcycle motorcycle;
 
-    /** Service appointment this job card was converted from (NULL for walk-ins). */
-    @OneToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "service_appointment_id")
-    private ServiceAppointment appointment;
+    @Embedded
+    private BikeSnapshot bikeDetails;
 
     /**
      * Service advisor who created the job card.
      */
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name="service_advisor_id", nullable = false)
-    private User serviceAdvisorId;
+    private User serviceAdvisor;
 
     /** Odometer reading at drop-off (km). */
     @Column(name = "odometer_km")
@@ -107,10 +107,9 @@ public class JobCard extends BaseEntity {
 
     // ---- Technician assignment ----
 
-    /** Assigned technician = User with role SERVICEPERSON. */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name="technician_id")
-    private User technicianId;
+    private Technician technician;
 
     /** When the card was assigned to the technician. */
     @Column(name = "assigned_at")
@@ -129,14 +128,6 @@ public class JobCard extends BaseEntity {
     /** Technician's findings after diagnosis (shown to customer with the estimate). */
     @Column(name = "diagnosis", columnDefinition = "TEXT")
     private String diagnosis;
-
-    /**
-     * Work performed as a JSONB string array, e.g.
-     * ["Replaced front brake pads","Adjusted chain slack","Oil + filter change"].
-     */
-    @JdbcTypeCode(SqlTypes.JSON)
-    @Column(name = "work_performed")
-    private String workPerformed;
 
     /** Labor line description on the job sheet: 'Periodic service (labor)'. */
     @Column(name = "labor_description", length = 200)
@@ -157,15 +148,15 @@ public class JobCard extends BaseEntity {
     // ---- Money ----
 
     /** SUM of billable JobCardPart line totals (service layer maintained). */
-    @Column(name = "parts_total", nullable = false, precision = 14, scale = 2)
+    @Column(name = "parts_total", precision = 14, scale = 2)
     private BigDecimal partsTotal = BigDecimal.ZERO;
 
     /** partsTotal + laborCharge. The amount on the generated invoice. */
-    @Column(name = "total", nullable = false, precision = 14, scale = 2)
+    @Column(name = "total", precision = 14, scale = 2)
     private BigDecimal total = BigDecimal.ZERO;
 
     /** Amount collected at delivery (mirrors the linked Sale.paidAmount). */
-    @Column(name = "paid_amount", nullable = false, precision = 14, scale = 2)
+    @Column(name = "paid_amount", precision = 14, scale = 2)
     private BigDecimal paidAmount = BigDecimal.ZERO;
 
     // ---- Lifecycle ----
@@ -183,9 +174,9 @@ public class JobCard extends BaseEntity {
     /** Set when the invoice for this job is generated (Sale with labor + billable parts). */
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "sale_id")
-    private Sale saleId;
+    private Sale sale;
 
     /** Internal notes (warranty claim reference, insurance details, etc.). */
     @Column(columnDefinition = "TEXT")
-    private String notes;
+    private String internalNotes;
 }

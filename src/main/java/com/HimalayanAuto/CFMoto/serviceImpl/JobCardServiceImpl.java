@@ -1,6 +1,7 @@
 package com.HimalayanAuto.CFMoto.serviceImpl;
 
-import com.HimalayanAuto.CFMoto.dto.api.PagedResponse;
+import com.HimalayanAuto.CFMoto.Specification.JobCardSpecs;
+import com.HimalayanAuto.CFMoto.config.Helper;
 import com.HimalayanAuto.CFMoto.dto.inventory.InventoryDtos;
 import com.HimalayanAuto.CFMoto.dto.service.ServiceDtos;
 import com.HimalayanAuto.CFMoto.dto.workshop.WorkshopDtos;
@@ -9,33 +10,26 @@ import com.HimalayanAuto.CFMoto.exception.ResourceNotFoundException;
 import com.HimalayanAuto.CFMoto.mapper.ServiceMapper;
 import com.HimalayanAuto.CFMoto.model.catalog.MotorcycleModel;
 import com.HimalayanAuto.CFMoto.model.common.enums.JobCardStatus;
-import com.HimalayanAuto.CFMoto.model.common.enums.ServiceType;
 import com.HimalayanAuto.CFMoto.model.common.enums.StockMovementType;
 import com.HimalayanAuto.CFMoto.model.crm.Customer;
 import com.HimalayanAuto.CFMoto.model.identity.User;
 import com.HimalayanAuto.CFMoto.model.identity.UserPrincipal;
 import com.HimalayanAuto.CFMoto.model.inventory.InventoryItem;
 import com.HimalayanAuto.CFMoto.model.inventory.Motorcycle;
-import com.HimalayanAuto.CFMoto.model.service.JobCard;
-import com.HimalayanAuto.CFMoto.model.service.JobCardPart;
+import com.HimalayanAuto.CFMoto.model.service.*;
 import com.HimalayanAuto.CFMoto.repository.crm.CustomerRepository;
 import com.HimalayanAuto.CFMoto.repository.identity.UserRepository;
 import com.HimalayanAuto.CFMoto.repository.inventory.InventoryItemRepository;
 import com.HimalayanAuto.CFMoto.repository.inventory.MotorcycleRepository;
 import com.HimalayanAuto.CFMoto.repository.service.JobCardPartRepository;
 import com.HimalayanAuto.CFMoto.repository.service.JobCardRepository;
+import com.HimalayanAuto.CFMoto.repository.service.TechnicianRepository;
 import com.HimalayanAuto.CFMoto.service.InventoryService;
 import com.HimalayanAuto.CFMoto.service.JobCardService;
-import jakarta.persistence.criteria.CriteriaBuilder;
-import jakarta.persistence.criteria.CriteriaQuery;
-import jakarta.persistence.criteria.Predicate;
-import jakarta.persistence.criteria.Root;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
-import org.springframework.data.jpa.domain.Specification;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -43,13 +37,9 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.EnumMap;
-import java.util.EnumSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
+
+import static org.springframework.data.jpa.domain.AbstractPersistable_.id;
 
 /**
  * Job card flow, rewritten against the REAL JobCard entity.
@@ -86,9 +76,11 @@ public class JobCardServiceImpl implements JobCardService {
     private final InventoryItemRepository inventoryRepo;
     private final MotorcycleRepository motorcycleRepo;
     private final CustomerRepository customerRepo;
-    private final UserRepository userRepo;
     private final ServiceMapper mapper;
     private final InventoryService inventoryService;
+    private final TechnicianRepository technicianRepo;
+    private final Helper helper;
+    private final UserRepository userRepo;
 
     // ---- state machine (mirrors the JobCardStatus javadoc) ----
 
@@ -115,51 +107,60 @@ public class JobCardServiceImpl implements JobCardService {
         return m;
     }
 
-    @Override
-    public ServiceDtos.JobCardResponse create(ServiceDtos.CreateJobCardRequest req, UserPrincipal actor) {
+    @Transactional
+    public ServiceDtos.JobCardResponse create(ServiceDtos.CreateJobCardRequest req, UserPrincipal currentUser) {
+
         Customer customer = customerRepo.findById(req.customerId())
-                .orElseThrow(() -> new ResourceNotFoundException("Customer", req.customerId()));
+                .orElseThrow(() -> new ResourceNotFoundException("Customer not found", id));
 
-        JobCard jc = new JobCard();
-        jc.setJobCardNo(nextJcNo());
-        jc.setCustomer(customer);
-        jc.setServiceType(req.serviceType());
-        jc.setOdometerKm(req.odometerKm());
-        jc.setComplaints(List.of(req.complaints()));
-        jc.setNotes(req.notes());
-        jc.setLaborDescription(req.laborDescription());
-        jc.setLaborCharge(nz(req.laborCharge()));
-        // warranty work is never billed, whichever way it was flagged
-        jc.setWarrantyClaim(Boolean.TRUE.equals(req.warrantyClaim())
-                || req.serviceType() == ServiceType.WARRANTY_SERVICE);
+        User actor = userRepo.findById(currentUser.getId()).orElseThrow(() -> new ResourceNotFoundException("Actor not found", currentUser.getId()));
+        JobCard job = new JobCard();
+        job.setCustomer(customer);
+        job.setServiceAdvisor(actor);           // from the logged-in staff user
+        job.setServiceType(req.serviceType());
+        job.setOdometerKm(req.odometerKm());
+        job.setStatus(JobCardStatus.CREATED);
 
+        // ---- Bike: registered unit OR walk-in details; snapshot is always filled ----
         if (req.motorcycleId() != null) {
-            Motorcycle mc = motorcycleRepo.findById(req.motorcycleId())
-                    .orElseThrow(() -> new ResourceNotFoundException("Motorcycle", req.motorcycleId()));
-            jc.setMotorcycle(mc);
-            applySnapshotFromMotorcycle(jc, mc);
+            Motorcycle bike = motorcycleRepo.findById(req.motorcycleId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Motorcycle not found", req.motorcycleId()));
+            job.setMotorcycle(bike);
+            job.setBikeDetails(snapshotOf(bike));
         } else {
-            if (isBlank(req.bikeBrand()) || isBlank(req.bikeModel())) {
-                throw new BusinessException("JOB_CARD_BIKE_REQUIRED",
-                        "Walk-in job cards need bikeBrand and bikeModel (no motorcycleId given)");
-            }
-//            jc.setBike(req.bikeBrand().trim());
-//            jc.setBikeModel(req.bikeModel().trim());
-//            jc.setBikeColor(req.bikeColor());
-//            jc.setBikeRegNo(req.bikeRegNo());
-//            jc.setBikeChassisNo(req.bikeChassisNo());
-//            jc.setBikeEngineNo(req.bikeEngineNo());
+            job.setBikeDetails(snapshotOf(req.bikeDetails()));
         }
 
-        jc.setStatus(JobCardStatus.CREATED);
+        if (req.technicianId() != null) {
+            assignTechnician(job, req.technicianId());
+        }
 
-//        if (actor != null) jc.setServiceAdvisorId(actor);
-//        if (req.technicianId() != null) assignTechnician(jc, req.technicianId());
+        // ---- Simple fields with defaults ----
+        job.setComplaints(req.complaints() != null ? req.complaints() : new ArrayList<>());
+        job.setWarrantyClaim(Boolean.TRUE.equals(req.warrantyClaim()));
+        job.setLaborDescription(req.laborDescription());
+        job.setLaborCharge(req.laborCharge() != null ? req.laborCharge() : BigDecimal.ZERO);
+        job.setInternalNotes(req.internalNotes());
 
-        jc = jobCardRepo.save(jc);
-        log.info("Job card {} created for customer {} by {}",
-                jc.getJobCardNo(), customer.getName(), actor == null ? "system" : actor.getUsername());
-        return toResponse(jc);
+        // ---- Totals: no parts yet, so total = labor ----
+        job.setPartsTotal(BigDecimal.ZERO);
+        job.setTotal(job.getLaborCharge());
+        job.setPaidAmount(BigDecimal.ZERO);
+
+        String jobCardNo=helper.generateJobCardNo();
+        while(!jobCardRepo.existsByJobCardNo(jobCardNo)){
+            jobCardNo=helper.generateJobCardNo();
+        }
+        job.setJobCardNo(jobCardNo);
+
+        return toResponse(jobCardRepo.save(job));
+    }
+
+    @Override
+    public List<ServiceDtos.JobCardSummaryResponse> recent() {
+        return jobCardRepo.findRecent().stream()
+                .map(mapper::toSummary)
+                .toList();
     }
 
     @Override
@@ -176,13 +177,14 @@ public class JobCardServiceImpl implements JobCardService {
         assertEditable(jc);
 
         if (req.technicianId() != null) assignTechnician(jc, req.technicianId());
+        if(req.serviceType()!=null) jc.setServiceType(req.serviceType());
+        if (req.warrantyClaim() != null) {jc.setWarrantyClaim(req.warrantyClaim());}
         if (req.odometerKm() != null) jc.setOdometerKm(req.odometerKm());
         if (req.complaints() != null) jc.setComplaints(List.of(req.complaints()));
         if (req.diagnosis() != null) jc.setDiagnosis(req.diagnosis());
-        if (req.workPerformed() != null) jc.setWorkPerformed(req.workPerformed());
         if (req.laborDescription() != null) jc.setLaborDescription(req.laborDescription());
         if (req.timeSpentMinutes() != null) jc.setTimeSpentMinutes(req.timeSpentMinutes());
-        if (req.notes() != null) jc.setNotes(req.notes());
+        if (req.internalNotes() != null) jc.setInternalNotes(req.internalNotes());
         if (req.laborCharge() != null) {
             jc.setLaborCharge(req.laborCharge());
             recalculateTotals(jc);
@@ -193,64 +195,65 @@ public class JobCardServiceImpl implements JobCardService {
         return toResponse(jc);
     }
 
+//    @Override
+//    public ServiceDtos.JobCardResponse advanceStatus(UUID id, ServiceDtos.AdvanceJobCardStatusRequest req, UserPrincipal actor) {
+//        JobCard jc = jobCardRepo.findById(id)
+//                .orElseThrow(() -> new ResourceNotFoundException("JobCard", id));
+//        JobCardStatus from = jc.getStatus();
+//        JobCardStatus to = req.newStatus();
+//
+//        Set<JobCardStatus> allowed = LEGAL_TRANSITIONS.get(from);
+//        if (allowed == null || !allowed.contains(to)) {
+//            throw new BusinessException("JOB_CARD_BAD_TRANSITION",
+//                    "Illegal job card transition " + from + " → " + to);
+//        }
+//
+//        switch (to) {
+//            case DIAGNOSING:
+//                // assignment happens at DIAGNOSING per the entity contract
+//                if (jc.getTechnicianId() == null) {
+//                    throw new BusinessException("JOB_CARD_TECHNICIAN_REQUIRED",
+//                            "Assign a technician (PUT /api/job-cards/" + id + ") before moving to DIAGNOSING");
+//                }
+//                jc.setAssignedAt(Instant.now());
+//                break;
+//            case READY_FOR_DELIVERY:
+//                // finalize is the normal route here; a direct jump still stamps completion
+//                if (jc.getCompletedAt() == null) jc.setCompletedAt(Instant.now());
+//                break;
+//            case DELIVERED:
+//                BigDecimal total = nz(jc.getTotal());
+//                if (total.signum() > 0) {
+//                    if (req.collectedAmount() == null) {
+//                        throw new BusinessException("JOB_CARD_PAYMENT_REQUIRED",
+//                                "Collect " + total + " NPR (pass collectedAmount) before delivering job card "
+//                                        + jc.getJobCardNo());
+//                    }
+//                    jc.setPaidAmount(req.collectedAmount());
+//                }
+//                jc.setDeliveredAt(Instant.now());
+//                break;
+//            case CANCELLED_BY_CUSTOMER:
+//            case CANCELLED_BY_SHOWROOM:
+//                jc.setNotes(appendNote(jc.getNotes(),
+//                        "Cancelled (" + to + ")" + (isBlank(req.reason()) ? "" : ": " + req.reason())));
+//                break;
+//            default:
+//                break;
+//        }
+//
+//        jc.setStatus(to);
+//        jc = jobCardRepo.save(jc);
+//        log.info("Job card {} status {} → {} by {}",
+//                jc.getJobCardNo(), from, to, actor == null ? "system" : actor.getUsername());
+//        return toResponse(jc);
+//    }
+
     @Override
-    public ServiceDtos.JobCardResponse advanceStatus(UUID id, ServiceDtos.AdvanceJobCardStatusRequest req, UserPrincipal actor) {
-        JobCard jc = jobCardRepo.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("JobCard", id));
-        JobCardStatus from = jc.getStatus();
-        JobCardStatus to = req.newStatus();
-
-        Set<JobCardStatus> allowed = LEGAL_TRANSITIONS.get(from);
-        if (allowed == null || !allowed.contains(to)) {
-            throw new BusinessException("JOB_CARD_BAD_TRANSITION",
-                    "Illegal job card transition " + from + " → " + to);
-        }
-
-        switch (to) {
-            case DIAGNOSING:
-                // assignment happens at DIAGNOSING per the entity contract
-                if (jc.getTechnicianId() == null) {
-                    throw new BusinessException("JOB_CARD_TECHNICIAN_REQUIRED",
-                            "Assign a technician (PUT /api/job-cards/" + id + ") before moving to DIAGNOSING");
-                }
-                jc.setAssignedAt(Instant.now());
-                break;
-            case READY_FOR_DELIVERY:
-                // finalize is the normal route here; a direct jump still stamps completion
-                if (jc.getCompletedAt() == null) jc.setCompletedAt(Instant.now());
-                break;
-            case DELIVERED:
-                BigDecimal total = nz(jc.getTotal());
-                if (total.signum() > 0) {
-                    if (req.collectedAmount() == null) {
-                        throw new BusinessException("JOB_CARD_PAYMENT_REQUIRED",
-                                "Collect " + total + " NPR (pass collectedAmount) before delivering job card "
-                                        + jc.getJobCardNo());
-                    }
-                    jc.setPaidAmount(req.collectedAmount());
-                }
-                jc.setDeliveredAt(Instant.now());
-                break;
-            case CANCELLED_BY_CUSTOMER:
-            case CANCELLED_BY_SHOWROOM:
-                jc.setNotes(appendNote(jc.getNotes(),
-                        "Cancelled (" + to + ")" + (isBlank(req.reason()) ? "" : ": " + req.reason())));
-                break;
-            default:
-                break;
-        }
-
-        jc.setStatus(to);
-        jc = jobCardRepo.save(jc);
-        log.info("Job card {} status {} → {} by {}",
-                jc.getJobCardNo(), from, to, actor == null ? "system" : actor.getUsername());
-        return toResponse(jc);
-    }
-
-    @Override
-    public ServiceDtos.JobCardResponse addPart(UUID id, ServiceDtos.AddJobCardPartRequest req, UserPrincipal actor) {
-        JobCard jc = jobCardRepo.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("JobCard", id));
+    @Transactional
+    public ServiceDtos.JobCardResponse addPart(UUID jobCardId, ServiceDtos.AddJobCardPartRequest req, UserPrincipal actor) {
+        JobCard jc = jobCardRepo.findById(jobCardId)
+                .orElseThrow(() -> new ResourceNotFoundException("JobCard", jobCardId));
         assertWorkOpen(jc);
 
         InventoryItem item = inventoryRepo.findById(req.inventoryItemId())
@@ -262,7 +265,7 @@ public class JobCardServiceImpl implements JobCardService {
 
         JobCardPart part = new JobCardPart();
         part.setJobCard(jc);
-        part.setInventoryItemId(item.getId());
+        part.setInventoryItem(item);
         part.setDescription(item.getName());
         part.setPartNo(item.getSku()); // no manufacturer part-no column on InventoryItem; sku is the traceable code
         part.setQty(req.qty());
@@ -314,7 +317,6 @@ public class JobCardServiceImpl implements JobCardService {
         }
         jc.setLaborDescription(req.operation());
         if (req.technicianId() != null) assignTechnician(jc, req.technicianId());
-        if (!isBlank(req.notes())) jc.setNotes(appendNote(jc.getNotes(), req.notes()));
 
         recalculateTotals(jc);
         jc = jobCardRepo.save(jc);
@@ -333,7 +335,7 @@ public class JobCardServiceImpl implements JobCardService {
                     "Job card " + jc.getJobCardNo() + " is " + jc.getStatus()
                             + " — only IN_PROGRESS or QUALITY_CHECK cards can be finalized");
         }
-        if (!isBlank(req.notes())) jc.setNotes(appendNote(jc.getNotes(), req.notes()));
+//        if (!isBlank(req.notes())) jc.setNotes(appendNote(jc.getNotes(), req.notes()));
 
         recalculateTotals(jc);
         jc.setCompletedAt(Instant.now());
@@ -346,25 +348,10 @@ public class JobCardServiceImpl implements JobCardService {
 
     @Override
     @Transactional(readOnly = true)
-    public PagedResponse<ServiceDtos.JobCardResponse> list(UUID technicianId, UUID advisorId,
-                                                           JobCardStatus status, int page, int size) {
-        Specification<JobCard> spec =
-                (Root<JobCard> root, CriteriaQuery<?> query, CriteriaBuilder cb) -> {
-                    List<Predicate> ps = new ArrayList<Predicate>();
-                    ps.add(cb.isNull(root.get("deletedAt")));
-                    if (technicianId != null) ps.add(cb.equal(root.get("technicianId"), technicianId));
-                    if (advisorId != null) ps.add(cb.equal(root.get("serviceAdvisorId"), advisorId));
-                    if (status != null) ps.add(cb.equal(root.get("status"), status));
-                    return cb.and(ps.toArray(new Predicate[0]));
-                };
-
-        Page<JobCard> result = jobCardRepo.findAll(spec,
-                PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt")));
-        List<ServiceDtos.JobCardResponse> content = new ArrayList<ServiceDtos.JobCardResponse>();
-        for (JobCard jc : result.getContent()) {
-            content.add(toResponse(jc));
-        }
-        return PagedResponse.of(content, page, size, result.getTotalElements());
+    public Page<ServiceDtos.JobCardSummaryResponse> list
+            (ServiceDtos.JobCardSearchCriteria jobCardSearchCriteria, Pageable pageable) {
+        return jobCardRepo.findAll(JobCardSpecs.from(jobCardSearchCriteria), pageable)
+                .map(mapper::toSummary);
     }
 
     // ------------------------------------------------------------ helpers
@@ -378,10 +365,9 @@ public class JobCardServiceImpl implements JobCardService {
     }
 
     private void assignTechnician(JobCard jc, UUID technicianId) {
-        User tech = userRepo.findById(technicianId)
-                .orElseThrow(() -> new ResourceNotFoundException("User", technicianId));
-        jc.setTechnicianId(tech);
-//        jc.setTechnicianName(tech.getFullName());
+        Technician tech = technicianRepo.findById(technicianId)
+                .orElseThrow(() -> new ResourceNotFoundException("Technician", technicianId));
+        jc.setTechnician(tech);
         if (jc.getAssignedAt() == null) jc.setAssignedAt(Instant.now());
     }
 
@@ -469,5 +455,27 @@ public class JobCardServiceImpl implements JobCardService {
                 .map(JobCard::getTotal)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         return new WorkshopDtos.StatisticsResponse(totalJobCards, inProgress, completed, pending, totalRevenue);
+    }
+
+    // ---------- snapshot helpers ----------
+
+    private BikeSnapshot snapshotOf(Motorcycle m) {
+        BikeSnapshot bikeSnapshot=new BikeSnapshot();
+        bikeSnapshot.setBrand(m.getVariant().getModel().getBrand().getName());
+        bikeSnapshot.setColor(m.getVariant().getColor());
+        bikeSnapshot.setRegNo(m.getRegNo());
+        bikeSnapshot.setEngineNo(m.getEngineNo());
+        bikeSnapshot.setModel(m.getVariant().getModel().getName());
+        return bikeSnapshot;
+    }
+
+    private BikeSnapshot snapshotOf(ServiceDtos.CreateJobCardRequest.BikeDetails b) {
+        BikeSnapshot bikeSnapshot=new BikeSnapshot();
+        bikeSnapshot.setBrand(b.brand());
+        bikeSnapshot.setColor(b.color());
+        bikeSnapshot.setRegNo(b.regNo());
+        bikeSnapshot.setEngineNo(b.engineNo());
+        bikeSnapshot.setModel(b.model());
+        return bikeSnapshot;
     }
 }

@@ -53,10 +53,6 @@ public class JobCardPart extends BaseEntity {
     @JoinColumn(name = "job_card_id", nullable = false)
     private JobCard jobCard;
 
-    /** Consumed item from inventory. NULL for externally sourced parts (rare). */
-    @Column(name = "inventory_item_id")
-    private UUID inventoryItemId;
-
     /** Convenience link to InventoryItem (nullable; for JPA queries). */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "inventory_item_id", insertable = false, updatable = false)

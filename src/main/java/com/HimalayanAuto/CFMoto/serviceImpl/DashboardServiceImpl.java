@@ -459,7 +459,7 @@ public class DashboardServiceImpl implements DashboardService {
                     j.getTotal() == null ? BigDecimal.ZERO : j.getTotal(),
                     j.getCustomer() == null ? "" : j.getCustomer().getName(),
                     bikeLabel(j),
-                    j.getTechnicianId().getFullName()));
+                    j.getTechnician().getFullName()));
         }
         return list;
     }

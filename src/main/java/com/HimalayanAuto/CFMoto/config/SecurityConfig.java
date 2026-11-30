@@ -82,11 +82,13 @@ public class SecurityConfig {
                             // ---- Auth endpoints (unauthenticated by definition) ----
                             .requestMatchers("/api/auth/login").permitAll()
                             .requestMatchers("/api/auth/refresh").permitAll()
-                            .requestMatchers("/api/customers").permitAll()
+                            .requestMatchers("/api/customers/**").permitAll()
                             .requestMatchers("/api/suppliers").permitAll()
 
                             // ---- Public website (read-only catalogue & CMS) ----
                             // TODO: align with your public catalogue controllers
+                            .requestMatchers("/api/motorcycles/public").permitAll()
+                            .requestMatchers("/api/motorcycles/public/models/**").permitAll()
                             .requestMatchers(HttpMethod.GET, "/api/public/**").permitAll()
                             .requestMatchers(HttpMethod.GET, "/api/brands/**").permitAll()
                             .requestMatchers(HttpMethod.GET, "/api/models/**").permitAll()

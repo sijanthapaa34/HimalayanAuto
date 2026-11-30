@@ -1,7 +1,6 @@
 package com.HimalayanAuto.CFMoto.controller;
 
 import com.HimalayanAuto.CFMoto.dto.api.ApiResponse;
-import com.HimalayanAuto.CFMoto.dto.api.PagedResponse;
 import com.HimalayanAuto.CFMoto.dto.service.ServiceDtos;
 import com.HimalayanAuto.CFMoto.model.common.enums.JobCardStatus;
 import com.HimalayanAuto.CFMoto.model.identity.UserPrincipal;
@@ -14,14 +13,11 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
 import java.util.UUID;
-
-import static java.time.temporal.WeekFields.ISO;
 
 /**
  * Job card controller — service workshop job cards.

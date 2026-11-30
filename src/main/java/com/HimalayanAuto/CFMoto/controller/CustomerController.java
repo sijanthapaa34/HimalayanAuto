@@ -36,11 +36,14 @@ public class CustomerController {
         return ResponseEntity.ok(ApiResponse.ok(customerService.list(search, page, size)));
     }
 
+
+    //testing done: no bug at all.
     @GetMapping("/{id:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}}")
     public ResponseEntity<ApiResponse<CustomerDtos.CustomerResponse>> getById(@PathVariable UUID id) {
         return ResponseEntity.ok(ApiResponse.ok(customerService.getById(id)));
     }
 
+    //created is done: bugs: created at is null.
     @PostMapping
     public ResponseEntity<ApiResponse<CustomerDtos.CustomerResponse>> create(
             @Valid @RequestBody CustomerDtos.CreateCustomerRequest request) {

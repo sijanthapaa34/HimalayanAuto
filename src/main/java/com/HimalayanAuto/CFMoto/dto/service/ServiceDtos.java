@@ -4,6 +4,7 @@ import com.HimalayanAuto.CFMoto.model.common.enums.JobCardStatus;
 import com.HimalayanAuto.CFMoto.model.common.enums.ServiceAppointmentStatus;
 import com.HimalayanAuto.CFMoto.model.common.enums.ServiceType;
 import com.HimalayanAuto.CFMoto.model.common.enums.TestRideStatus;
+import com.HimalayanAuto.CFMoto.model.service.Technician;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
@@ -287,4 +288,20 @@ public record ServiceDtos() {
             long completed,
             long cancelled
     ) {}
+
+    public record CreateTechnicianRequest(
+            @NotBlank @Size(max = 100) String fullName,
+            @Size(max = 20) String phone
+    ) {}
+
+    public record TechnicianResponse(
+            UUID id,
+            String fullName,
+            String phone,
+            Instant createdAt
+    ) {
+        public static TechnicianResponse from(Technician t) {
+            return new TechnicianResponse(t.getId(), t.getFullName(), t.getPhone(), t.getCreatedAt());
+        }
+    }
 }

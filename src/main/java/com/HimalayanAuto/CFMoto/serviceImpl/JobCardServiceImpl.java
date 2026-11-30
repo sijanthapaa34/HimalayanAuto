@@ -148,7 +148,7 @@ public class JobCardServiceImpl implements JobCardService {
         job.setPaidAmount(BigDecimal.ZERO);
 
         String jobCardNo=helper.generateJobCardNo();
-        while(!jobCardRepo.existsByJobCardNo(jobCardNo)){
+        while(jobCardRepo.existsByJobCardNo(jobCardNo)){
             jobCardNo=helper.generateJobCardNo();
         }
         job.setJobCardNo(jobCardNo);

@@ -31,7 +31,7 @@ public interface MotorcycleRepository extends JpaRepository<Motorcycle, UUID> {
            "     LOWER(m.regNo) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
            "     LOWER(model.name) LIKE LOWER(CONCAT('%', :search, '%'))) " +
            "ORDER BY m.createdAt DESC")
-    Page<Motorcycle> findByFilters(@Param("status") String status,
+    Page<Motorcycle> findByFilters(@Param("status")MotorcycleStatus status,
                                    @Param("variantId") UUID variantId,
                                    @Param("brand") String brand,
                                    @Param("search") String search,

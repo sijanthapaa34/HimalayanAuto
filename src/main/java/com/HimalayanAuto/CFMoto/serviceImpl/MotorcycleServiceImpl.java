@@ -334,7 +334,7 @@ public class MotorcycleServiceImpl implements MotorcycleService {
     @Transactional(readOnly = true)
     public PagedResponse<MotorcycleDtos.MotorcycleListResponse> list(MotorcycleStatus status, UUID variantId, String brand, String search, int page, int size) {
         Page<Motorcycle> result = motorcycleRepo.findByFilters(
-                status != null ? status.name() : null,
+                status ,
                 variantId,
                 brand != null && !brand.isBlank() ? brand.trim() : null,
                 search != null && !search.isBlank() ? search.trim() : null,

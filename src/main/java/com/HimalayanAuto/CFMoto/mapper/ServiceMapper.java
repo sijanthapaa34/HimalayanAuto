@@ -3,7 +3,6 @@ package com.HimalayanAuto.CFMoto.mapper;
 import com.HimalayanAuto.CFMoto.dto.service.ServiceDtos;
 import com.HimalayanAuto.CFMoto.model.service.JobCard;
 import com.HimalayanAuto.CFMoto.model.service.JobCardPart;
-import com.HimalayanAuto.CFMoto.model.service.ServiceAppointment;
 import com.HimalayanAuto.CFMoto.model.service.TestRide;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
@@ -13,7 +12,7 @@ import org.mapstruct.factory.Mappers;
 import java.util.List;
 
 /**
- * Maps between Service entities (TestRide, ServiceAppointment, JobCard) and DTOs.
+ * Maps between service entities (TestRide, JobCard) and DTOs.
  */
 @Mapper(componentModel = "spring")
 public interface ServiceMapper {
@@ -28,12 +27,6 @@ public interface ServiceMapper {
     @Mapping(target = "interestedVariantName", ignore = true)
     @Mapping(target = "salespersonName", ignore = true)
     ServiceDtos.TestRideResponse toTestRideResponse(TestRide testRide);
-
-    // ===== Service Appointment =====
-
-    @Mapping(target = "customerName", ignore = true)
-    @Mapping(target = "serviceAdvisorName", ignore = true)
-    ServiceDtos.ServiceAppointmentResponse toAppointmentResponse(ServiceAppointment appointment);
 
     // ===== Job Card =====
 
@@ -66,12 +59,16 @@ public interface ServiceMapper {
             List<ServiceDtos.JobCardPartResponse> parts
     );
 
-    @Mapping(target = "customerName",   source = "customer.name")
-    @Mapping(target = "customerPhone",  source = "customer.phone")
-    @Mapping(target = "bikeBrand",     source = "jobCard.bikeDetails.brand")
-    @Mapping(target = "bikeModel",     source = "jobCard.bikeDetails.model")
-    @Mapping(target = "bikeRegNo",     source = "jobCard.bikeDetails.regNo")
+    @Mapping(target = "id", source = "id")
+    @Mapping(target = "customerName", source = "customer.name")
+    @Mapping(target = "customerPhone", source = "customer.phone")
+    @Mapping(target = "bikeBrand", source = "bikeDetails.brand")
+    @Mapping(target = "bikeModel", source = "bikeDetails.model")
+    @Mapping(target = "bikeRegNo", source = "bikeDetails.regNo")
     @Mapping(target = "technicianName", source = "technician.fullName")
+    @Mapping(target = "createdAt", source = "createdAt")
+    @Mapping(target = "serviceType", source = "serviceType")
+    @Mapping(target = "total", source = "total")
     ServiceDtos.JobCardSummaryResponse toSummary(JobCard jobCard);
 
     ServiceDtos.JobCardPartResponse toJobCardPartResponse(JobCardPart part);

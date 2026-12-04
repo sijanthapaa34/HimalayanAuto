@@ -6,6 +6,7 @@ import com.HimalayanAuto.CFMoto.dto.customer.CustomerDtos;
 import com.HimalayanAuto.CFMoto.exception.BusinessException;
 import com.HimalayanAuto.CFMoto.exception.ResourceNotFoundException;
 import com.HimalayanAuto.CFMoto.mapper.CustomerMapper;
+import com.HimalayanAuto.CFMoto.model.common.enums.CustomerType;
 import com.HimalayanAuto.CFMoto.model.crm.Customer;
 import com.HimalayanAuto.CFMoto.model.identity.UserPrincipal;
 import com.HimalayanAuto.CFMoto.repository.crm.CustomerRepository;
@@ -105,7 +106,9 @@ public class CustomerServiceImpl implements CustomerService {
         customer.setCity(req.city());
         customer.setDistrict(req.district());
         customer.setProvince(req.province());
-        customer.setType(req.type());
+        customer.setType(
+                req.type() != null ? req.type() : CustomerType.INDIVIDUAL
+        );
         customer.setPanOrVat(req.panOrVat());
         customer.setConsentSms(req.consentSms() != null && req.consentSms());
         customer.setConsentEmail(req.consentEmail() != null && req.consentEmail());

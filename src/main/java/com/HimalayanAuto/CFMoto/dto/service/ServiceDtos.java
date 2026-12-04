@@ -1,7 +1,6 @@
 package com.HimalayanAuto.CFMoto.dto.service;
 
 import com.HimalayanAuto.CFMoto.model.common.enums.JobCardStatus;
-import com.HimalayanAuto.CFMoto.model.common.enums.ServiceAppointmentStatus;
 import com.HimalayanAuto.CFMoto.model.common.enums.ServiceType;
 import com.HimalayanAuto.CFMoto.model.common.enums.TestRideStatus;
 import com.HimalayanAuto.CFMoto.model.service.Technician;
@@ -12,6 +11,7 @@ import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -59,45 +59,6 @@ public record ServiceDtos() {
             String agreementUrl,
             String feedbackNotes,
             Integer customerRating,
-            String cancellationReason
-    ) {}
-
-    public record PublicServiceAppointmentRequest(
-            @NotBlank String customerName,
-            @NotBlank String customerPhone,
-            String customerEmail,
-            @NotNull UUID motorcycleId,
-            String externalBikeDetails,
-            @NotNull Instant scheduledAt,
-            Integer estimatedDurationMinutes,
-            @NotBlank String serviceType,
-            @NotBlank String complaint
-    ) {}
-
-    public record ServiceAppointmentResponse(
-            UUID id,
-            UUID customerId,
-            String customerName,
-            UUID motorcycleId,
-            String externalBikeDetails,
-            UUID serviceAdvisorId,
-            String serviceAdvisorName,
-            Instant scheduledAt,
-            Integer estimatedDurationMinutes,
-            String serviceType,
-            String complaint,
-            ServiceAppointmentStatus status,
-            Instant confirmedAt,
-            Instant completedAt,
-            Instant cancelledAt,
-            String cancellationReason,
-            UUID jobCardId,
-            Instant createdAt
-    ) {}
-
-    public record UpdateServiceAppointmentRequest(
-            UUID serviceAdvisorId,
-            ServiceAppointmentStatus status,
             String cancellationReason
     ) {}
 
@@ -151,6 +112,7 @@ public record ServiceDtos() {
     ) {}
 
     public record JobCardSummaryResponse(
+            UUID id,
             String jobCardNo,
             JobCardStatus status,
             String customerName,
@@ -158,7 +120,10 @@ public record ServiceDtos() {
             String bikeBrand,
             String bikeModel,
             String bikeRegNo,
-            String technicianName
+            String technicianName,
+            Instant createdAt,
+            ServiceType serviceType,
+            BigDecimal total
     ) {}
 
 
@@ -177,8 +142,8 @@ public record ServiceDtos() {
     ) {}
 
     public record JobCardSearchCriteria(
-            String customer, String technician, JobCardStatus status,
-            String jobCardNo, String regNo, LocalDate from, LocalDate to
+            String customer, String technician, UUID technicianId, JobCardStatus status,
+            String jobCardNo, String regNo, String search, LocalDate from, LocalDate to
     ) {}
 
     /**
@@ -280,14 +245,6 @@ public record ServiceDtos() {
     ) {}
 
     public record FinalizeJobCardRequest(String notes) {}
-
-    public record StatisticsResponse(
-            long totalAppointments,
-            long pending,
-            long confirmed,
-            long completed,
-            long cancelled
-    ) {}
 
     public record CreateTechnicianRequest(
             @NotBlank @Size(max = 100) String fullName,

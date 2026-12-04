@@ -9,7 +9,7 @@ import com.HimalayanAuto.CFMoto.model.identity.UserPrincipal;
  *
  * One call builds everything the dashboard needs: 8 stat numbers, 4 chart
  * series and 8 lists, aggregated from sales, job cards, inventory,
- * appointments, purchases and customers. All "today"/"month" windows are
+ * purchases and customers. All "today"/"month" windows are
  * resolved in dealership time (app.business-timezone, default
  * Asia/Kathmandu), NOT server time.
  */

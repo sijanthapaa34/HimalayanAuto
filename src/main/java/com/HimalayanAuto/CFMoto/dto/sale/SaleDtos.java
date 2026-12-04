@@ -6,6 +6,7 @@ import com.HimalayanAuto.CFMoto.model.common.enums.SaleStatus;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -63,7 +64,8 @@ public record SaleDtos() {
     ) {}
 
     public record CreateSaleRequest(
-            @NotNull UUID customerId,
+            UUID customerId,
+            String customerName,
             UUID salespersonId,
             BigDecimal discount,
             String notes,
@@ -71,7 +73,8 @@ public record SaleDtos() {
     ) {}
 
     public record PosCheckoutRequest(
-            @NotNull UUID customerId,
+            UUID customerId,
+            String customerName,
             @NotNull List<@jakarta.validation.Valid CreateSaleItemRequest> items,
             @NotNull PaymentMethod paymentMethod,
             @NotNull @jakarta.validation.constraints.PositiveOrZero BigDecimal amountPaid
@@ -110,19 +113,52 @@ public record SaleDtos() {
             LocalDate instrumentDate
     ) {}
 
+    public record ChangeSaleStatusRequest(
+            @NotNull SaleStatus status,
+            @Size(max = 200)
+            String reason
+    ) {}
+
+    public record ChangePaymentStatusRequest(
+            @NotNull PaymentStatus status,
+            @Size(max = 500)
+            String reason
+    ) {}
+
     public record RefundRequest(
             @NotNull @Positive BigDecimal amount,
-            String reason
+            @NotBlank String reason
     ) {}
 
     public record SaleSummary(
             UUID id,
             String invoiceNo,
             String customerName,
+            String salespersonName,
+            BigDecimal subtotal,
+            BigDecimal discount,
             BigDecimal grandTotal,
             BigDecimal paidAmount,
+            BigDecimal outstanding,
             SaleStatus status,
-            Instant invoicedAt
+            Instant invoicedAt,
+            Instant createdAt
+    ) {}
+
+    public record PaymentListItem(
+            UUID id,
+            UUID saleId,
+            String invoiceNo,
+            String customerName,
+            PaymentMethod method,
+            BigDecimal amount,
+            PaymentStatus status,
+            String reference,
+            String bankOrPayer,
+            LocalDate instrumentDate,
+            Instant clearedAt,
+            UUID recordedBy,
+            Instant createdAt
     ) {}
 
     public record StatisticsResponse(

@@ -41,7 +41,6 @@ public record ReportDtos() {
     ) {}
 
     public record ServiceSummary(
-            long appointmentsToday,
             long activeJobCards,
             long jobCardsCompletedToday
     ) {}

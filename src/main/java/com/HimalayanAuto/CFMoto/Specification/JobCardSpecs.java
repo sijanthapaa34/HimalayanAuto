@@ -5,6 +5,7 @@ import com.HimalayanAuto.CFMoto.model.crm.Customer;
 import com.HimalayanAuto.CFMoto.model.service.JobCard;
 import com.HimalayanAuto.CFMoto.model.service.Technician;
 import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.jpa.domain.Specification;
 
@@ -32,6 +33,9 @@ public final class JobCardSpecs {
                 p.add(cb.like(cb.lower(tech.get("fullName")),                // ASSUMPTION: your field name
                         "%" + c.technician().trim().toLowerCase() + "%"));
             }
+            if (c.technicianId() != null) {
+                p.add(cb.equal(root.join("technician").get("id"), c.technicianId()));
+            }
             if (c.status() != null) {
                 p.add(cb.equal(root.get("status"), c.status()));
             }
@@ -40,8 +44,20 @@ public final class JobCardSpecs {
                         "%" + c.jobCardNo().trim().toLowerCase() + "%"));
             }
             if (hasText(c.regNo())) {
-                p.add(cb.like(cb.lower(root.get("bikeSnapshot").get("regNo")),
+                p.add(cb.like(cb.lower(root.get("bikeDetails").get("regNo")),
                         "%" + c.regNo().trim().toLowerCase() + "%"));
+            }
+            if (hasText(c.search())) {
+                String search = "%" + c.search().trim().toLowerCase() + "%";
+                String phoneSearch = "%" + c.search().trim() + "%";
+                Join<JobCard, Customer> cust = root.join("customer", JoinType.LEFT);
+                p.add(cb.or(
+                        cb.like(cb.lower(root.get("jobCardNo")), search),
+                        cb.like(cb.lower(cust.get("name")), search),
+                        cb.like(cust.get("phone"), phoneSearch),
+                        cb.like(cb.lower(root.get("bikeDetails").get("regNo")), search),
+                        cb.like(cb.lower(root.get("bikeDetails").get("engineNo")), search)
+                ));
             }
             if (c.from() != null) {
                 p.add(cb.greaterThanOrEqualTo(root.get("createdAt"),

@@ -114,7 +114,6 @@ public record MotorcycleDtos() {
                 String warranty,
                 String description,
                 String websiteDescription,
-                String heroImageUrl,
                 Boolean isActive,
                 Boolean isPublished
         ) {}

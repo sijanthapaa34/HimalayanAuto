@@ -4,7 +4,6 @@ import com.HimalayanAuto.CFMoto.Specification.JobCardSpecs;
 import com.HimalayanAuto.CFMoto.config.Helper;
 import com.HimalayanAuto.CFMoto.dto.inventory.InventoryDtos;
 import com.HimalayanAuto.CFMoto.dto.service.ServiceDtos;
-import com.HimalayanAuto.CFMoto.dto.workshop.WorkshopDtos;
 import com.HimalayanAuto.CFMoto.exception.BusinessException;
 import com.HimalayanAuto.CFMoto.exception.ResourceNotFoundException;
 import com.HimalayanAuto.CFMoto.mapper.ServiceMapper;
@@ -102,7 +101,7 @@ public class JobCardServiceImpl implements JobCardService {
         m.put(JobCardStatus.IN_PROGRESS, EnumSet.of(JobCardStatus.QUALITY_CHECK));
         // QUALITY_CHECK fail → back to IN_PROGRESS for rework
         m.put(JobCardStatus.QUALITY_CHECK,
-                EnumSet.of(JobCardStatus.READY_FOR_DELIVERY, JobCardStatus.IN_PROGRESS));
+                EnumSet.of(JobCardStatus.IN_PROGRESS));
         m.put(JobCardStatus.READY_FOR_DELIVERY, EnumSet.of(JobCardStatus.DELIVERED));
         return m;
     }
@@ -195,59 +194,66 @@ public class JobCardServiceImpl implements JobCardService {
         return toResponse(jc);
     }
 
-//    @Override
-//    public ServiceDtos.JobCardResponse advanceStatus(UUID id, ServiceDtos.AdvanceJobCardStatusRequest req, UserPrincipal actor) {
-//        JobCard jc = jobCardRepo.findById(id)
-//                .orElseThrow(() -> new ResourceNotFoundException("JobCard", id));
-//        JobCardStatus from = jc.getStatus();
-//        JobCardStatus to = req.newStatus();
-//
-//        Set<JobCardStatus> allowed = LEGAL_TRANSITIONS.get(from);
-//        if (allowed == null || !allowed.contains(to)) {
-//            throw new BusinessException("JOB_CARD_BAD_TRANSITION",
-//                    "Illegal job card transition " + from + " → " + to);
-//        }
-//
-//        switch (to) {
-//            case DIAGNOSING:
-//                // assignment happens at DIAGNOSING per the entity contract
-//                if (jc.getTechnicianId() == null) {
-//                    throw new BusinessException("JOB_CARD_TECHNICIAN_REQUIRED",
-//                            "Assign a technician (PUT /api/job-cards/" + id + ") before moving to DIAGNOSING");
-//                }
-//                jc.setAssignedAt(Instant.now());
-//                break;
-//            case READY_FOR_DELIVERY:
-//                // finalize is the normal route here; a direct jump still stamps completion
-//                if (jc.getCompletedAt() == null) jc.setCompletedAt(Instant.now());
-//                break;
-//            case DELIVERED:
-//                BigDecimal total = nz(jc.getTotal());
-//                if (total.signum() > 0) {
-//                    if (req.collectedAmount() == null) {
-//                        throw new BusinessException("JOB_CARD_PAYMENT_REQUIRED",
-//                                "Collect " + total + " NPR (pass collectedAmount) before delivering job card "
-//                                        + jc.getJobCardNo());
-//                    }
-//                    jc.setPaidAmount(req.collectedAmount());
-//                }
-//                jc.setDeliveredAt(Instant.now());
-//                break;
-//            case CANCELLED_BY_CUSTOMER:
-//            case CANCELLED_BY_SHOWROOM:
-//                jc.setNotes(appendNote(jc.getNotes(),
-//                        "Cancelled (" + to + ")" + (isBlank(req.reason()) ? "" : ": " + req.reason())));
-//                break;
-//            default:
-//                break;
-//        }
-//
-//        jc.setStatus(to);
-//        jc = jobCardRepo.save(jc);
-//        log.info("Job card {} status {} → {} by {}",
-//                jc.getJobCardNo(), from, to, actor == null ? "system" : actor.getUsername());
-//        return toResponse(jc);
-//    }
+    @Override
+    public ServiceDtos.JobCardResponse advanceStatus(
+            UUID id,
+            ServiceDtos.AdvanceJobCardStatusRequest req,
+            UserPrincipal actor) {
+        JobCard jc = jobCardRepo.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("JobCard", id));
+        JobCardStatus from = jc.getStatus();
+        JobCardStatus to = req.newStatus();
+
+        Set<JobCardStatus> allowed = LEGAL_TRANSITIONS.get(from);
+        if (allowed == null || !allowed.contains(to)) {
+            throw new BusinessException("JOB_CARD_BAD_TRANSITION",
+                    "Illegal job card transition " + from + " → " + to);
+        }
+
+        switch (to) {
+            case DIAGNOSING:
+                if (jc.getTechnician() == null) {
+                    throw new BusinessException("JOB_CARD_TECHNICIAN_REQUIRED",
+                            "Assign a technician before moving the job card to DIAGNOSING");
+                }
+                jc.setAssignedAt(Instant.now());
+                break;
+            case DELIVERED:
+                BigDecimal total = nz(jc.getTotal());
+                BigDecimal paid = nz(jc.getPaidAmount());
+                BigDecimal balance = total.subtract(paid);
+                if (balance.signum() > 0) {
+                    BigDecimal collected = req.collectedAmount();
+                    if (collected == null || collected.signum() <= 0) {
+                        throw new BusinessException("JOB_CARD_PAYMENT_REQUIRED",
+                                "Enter the amount collected before delivering this job card");
+                    }
+                    if (collected.compareTo(balance) > 0) {
+                        throw new BusinessException("JOB_CARD_OVERPAYMENT",
+                                "Collected amount exceeds the remaining job card balance");
+                    }
+                    jc.setPaidAmount(paid.add(collected));
+                } else if (req.collectedAmount() != null && req.collectedAmount().signum() > 0) {
+                    throw new BusinessException("JOB_CARD_OVERPAYMENT",
+                            "A zero-balance job card cannot record a payment");
+                }
+                jc.setDeliveredAt(Instant.now());
+                break;
+            case CANCELLED_BY_CUSTOMER:
+            case CANCELLED_BY_SHOWROOM:
+                jc.setInternalNotes(appendNote(jc.getInternalNotes(),
+                        "Cancelled (" + to + ")" + (isBlank(req.reason()) ? "" : ": " + req.reason())));
+                break;
+            default:
+                break;
+        }
+
+        jc.setStatus(to);
+        jc = jobCardRepo.save(jc);
+        log.info("Job card {} status {} → {} by {}",
+                jc.getJobCardNo(), from, to, actor == null ? "system" : actor.getUsername());
+        return toResponse(jc);
+    }
 
     @Override
     @Transactional
@@ -438,24 +444,7 @@ public class JobCardServiceImpl implements JobCardService {
         return v == null ? BigDecimal.ZERO : v;
     }
 
-    @Override
-    @Transactional(readOnly = true)
-    public WorkshopDtos.StatisticsResponse getStatistics() {
-        long totalJobCards = jobCardRepo.count();
-        long inProgress    = jobCardRepo.countByStatus(JobCardStatus.IN_PROGRESS)
-                           + jobCardRepo.countByStatus(JobCardStatus.DIAGNOSING)
-                           + jobCardRepo.countByStatus(JobCardStatus.APPROVED)
-                           + jobCardRepo.countByStatus(JobCardStatus.QUALITY_CHECK);
-        long completed     = jobCardRepo.countByStatus(JobCardStatus.DELIVERED);
-        long pending       = jobCardRepo.countByStatus(JobCardStatus.CREATED)
-                           + jobCardRepo.countByStatus(JobCardStatus.AWAITING_APPROVAL)
-                           + jobCardRepo.countByStatus(JobCardStatus.READY_FOR_DELIVERY);
-        BigDecimal totalRevenue = jobCardRepo.findAll().stream()
-                .filter(jc -> jc.getTotal() != null)
-                .map(JobCard::getTotal)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-        return new WorkshopDtos.StatisticsResponse(totalJobCards, inProgress, completed, pending, totalRevenue);
-    }
+
 
     // ---------- snapshot helpers ----------
 

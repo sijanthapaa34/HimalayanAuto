@@ -50,17 +50,6 @@
 //        return ResponseEntity.ok(ApiResponse.ok());
 //    }
 //
-//    /** POST /api/emails/service-reminder — send service appointment reminder. */
-//    @PostMapping("/service-reminder")
-//    public ResponseEntity<ApiResponse<Void>> sendServiceReminder(
-//            @RequestParam String toEmail,
-//            @RequestParam String customerName,
-//            @RequestParam java.time.Instant scheduledAt,
-//            @RequestParam String serviceType) {
-//        emailService.sendServiceAppointmentConfirmation(toEmail, customerName, scheduledAt, serviceType);
-//        return ResponseEntity.ok(ApiResponse.ok());
-//    }
-//
 //    /** POST /api/emails/sale-invoice — send sale invoice email. */
 //    @PostMapping("/sale-invoice")
 //    public ResponseEntity<ApiResponse<Void>> sendSaleInvoice(
@@ -101,7 +90,6 @@
 //            Map.of("code", "inquiry_confirmation", "name", "Inquiry Confirmation"),
 //            Map.of("code", "test_ride_confirmation", "name", "Test Ride Confirmation"),
 //            Map.of("code", "test_ride_reminder", "name", "Test Ride Reminder"),
-//            Map.of("code", "service_appointment_confirmation", "name", "Service Appointment Confirmation"),
 //            Map.of("code", "sale_invoice", "name", "Sale Invoice"),
 //            Map.of("code", "service_invoice", "name", "Service Invoice"),
 //            Map.of("code", "password_reset", "name", "Password Reset"),

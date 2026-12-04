@@ -109,6 +109,13 @@ public class UserManagementServiceImpl implements UserManagementService {
 
     @Override
     @Transactional(readOnly = true)
+    public User findById(UUID id) {
+        return userRepo.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("user", id));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<MiscDtos.UserManagementResponseSummary> list() {
         return userRepo.findAll().stream()
                 .filter(u -> u.getDeletedAt() == null)

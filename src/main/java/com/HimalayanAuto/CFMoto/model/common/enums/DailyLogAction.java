@@ -12,7 +12,7 @@ package com.HimalayanAuto.CFMoto.model.common.enums;
  *   - PAYMENT_*    — money in (payments cleared, deposits received)
  *   - INVENTORY_*  — stock movements (received, issued, adjusted, damaged)
  *   - MOTORCYCLE_* — motorcycle lifecycle events (reserved, sold, delivered)
- *   - SERVICE_*    — service appointments and job cards
+ *   - SERVICE_*    — job cards
  *   - CRM_*        — inquiries, test rides, customer registrations
  *   - USER_*       — staff actions (login, role change, price edit)
  */
@@ -46,6 +46,7 @@ public enum DailyLogAction {
     MOTORCYCLE_DELIVERED,
 
     // Service
+    // Legacy persisted actions retained for historical activity rows.
     SERVICE_APPOINTMENT_BOOKED,
     SERVICE_APPOINTMENT_COMPLETED,
     JOB_CARD_CREATED,

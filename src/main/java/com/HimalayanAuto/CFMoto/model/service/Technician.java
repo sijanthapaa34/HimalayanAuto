@@ -10,7 +10,7 @@ import lombok.Setter;
 @Getter
 @Setter
 public class Technician extends BaseEntity {
-    @Column(name = "full_name", nullable = false, length = 10)
+    @Column(name = "full_name", nullable = false, length = 150)
     private String fullName;
 
     @Column(name = "phone", length = 20)

@@ -16,29 +16,29 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public enum ServiceType {
 
-    /** Scheduled periodic maintenance (1st/2nd/3rd... service, oil change). */
+    /** Scheduled periodic maintenance (1st/2nd/3rd service, oil change). */
     REGULAR_SERVICE("Regular Service"),
 
-    /** Unscheduled repair of a specific fault (engine, brake, suspension...). */
-    REPAIR("Regular Service"),
+    /** Unscheduled repair of a specific fault. */
+    REPAIR("Repair"),
 
-    /** Work performed under manufacturer warranty; not billed to customer. */
-    WARRANTY_SERVICE("Regular Service"),
+    /** Work performed under manufacturer warranty. */
+    WARRANTY_SERVICE("Warranty Service"),
 
-    /** Collision / accident damage restoration (usually insurance-backed). */
-    ACCIDENT_REPAIR("Regular Service"),
+    /** Collision or accident damage restoration. */
+    ACCIDENT_REPAIR("Accident Repair"),
 
-    /** Pre-delivery inspection and setup before handing over a new unit. */
-    PRE_DELIVERY_INSPECTION("Regular Service"),
+    /** Pre-delivery inspection before handing over a new unit. */
+    PRE_DELIVERY_INSPECTION("Pre-Delivery Inspection"),
 
-    /** Fitting of accessories or spare parts purchased over the counter. */
-    PARTS_FITTING("Regular Service"),
+    /** Fitting of accessories or spare parts. */
+    PARTS_FITTING("Parts Fitting"),
 
-    /** Electrical / diagnostics-only work (ECU, wiring, lights, battery). */
-    ELECTRICAL_WORK("Regular Service"),
+    /** Electrical and diagnostics work. */
+    ELECTRICAL_WORK("Electrical Work"),
 
-    /** Anything that does not fit the categories above. */
-    OTHER("Regular Service");
+    /** Work that does not fit the categories above. */
+    OTHER("Other");
 
     private final String displayName;
 }

@@ -18,7 +18,7 @@ public interface SaleMapper {
 
     SaleMapper INSTANCE = Mappers.getMapper(SaleMapper.class);
 
-    @Mapping(target = "customerName", ignore = true)
+    @Mapping(target = "customerName", source = "customerName")
     @Mapping(target = "salespersonName", ignore = true)
     @Mapping(target = "outstanding", expression = "java(sale.getGrandTotal().subtract(sale.getPaidAmount()))")
     @Mapping(target = "items", ignore = true)
@@ -30,5 +30,7 @@ public interface SaleMapper {
     SaleDtos.PaymentResponse toPaymentResponse(Payment payment);
 
     @Mapping(target = "customerName", ignore = true)
+    @Mapping(target = "salespersonName", ignore = true)
+    @Mapping(target = "outstanding", ignore = true)
     SaleDtos.SaleSummary toSummary(Sale sale);
 }

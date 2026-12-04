@@ -68,8 +68,7 @@ public class ReportServiceImpl implements ReportService {
         );
 
         // Service
-        ReportDtos.ServiceSummary service = new ReportDtos.ServiceSummary(0L, 0L, 0L);
-        // TODO: Query service appointment + job card repos
+        ReportDtos.ServiceSummary service = new ReportDtos.ServiceSummary(0L, 0L);
 
         // Financial
         ReportDtos.FinancialSummary financial = new ReportDtos.FinancialSummary(

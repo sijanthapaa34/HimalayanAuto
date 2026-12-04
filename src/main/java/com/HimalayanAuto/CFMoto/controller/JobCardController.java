@@ -13,6 +13,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
@@ -48,15 +49,18 @@ public class JobCardController {
     public Page<ServiceDtos.JobCardSummaryResponse> search(
             @RequestParam(required = false) String customer,      // name or phone
             @RequestParam(required = false) String technician,    // name
+            @RequestParam(required = false) UUID technicianId,
             @RequestParam(required = false) JobCardStatus status,
             @RequestParam(required = false) String jobCardNo,
             @RequestParam(required = false) String regNo,         // bike reg no
+            @RequestParam(required = false) String search,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
             @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
 
         return jobCardService.list(
-                new ServiceDtos.JobCardSearchCriteria(customer, technician, status, jobCardNo, regNo, from, to),
+                new ServiceDtos.JobCardSearchCriteria(
+                        customer, technician, technicianId, status, jobCardNo, regNo, search, from, to),
                 pageable);
     }
 
@@ -66,6 +70,7 @@ public class JobCardController {
     }
 
     @PostMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'SERVICE')")
     public ResponseEntity<ApiResponse<ServiceDtos.JobCardResponse>> create(
             @Valid @RequestBody ServiceDtos.CreateJobCardRequest request,
             @AuthenticationPrincipal UserPrincipal actor) {
@@ -73,6 +78,7 @@ public class JobCardController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SERVICE')")
     public ResponseEntity<ApiResponse<ServiceDtos.JobCardResponse>> update(
             @PathVariable UUID id,
             @Valid @RequestBody ServiceDtos.UpdateJobCardRequest request,
@@ -80,15 +86,17 @@ public class JobCardController {
         return ResponseEntity.ok(ApiResponse.ok(jobCardService.update(id, request, actor)));
     }
 
-//    @PatchMapping("/{id}/status")
-//    public ResponseEntity<ApiResponse<ServiceDtos.JobCardResponse>> advanceStatus(
-//            @PathVariable UUID id,
-//            @Valid @RequestBody ServiceDtos.AdvanceJobCardStatusRequest request,
-//            @AuthenticationPrincipal UserPrincipal actor) {
-//        return ResponseEntity.ok(ApiResponse.ok(jobCardService.advanceStatus(id, request, actor)));
-//    }
+    @PatchMapping("/{id}/status")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SERVICE')")
+    public ResponseEntity<ApiResponse<ServiceDtos.JobCardResponse>> advanceStatus(
+            @PathVariable UUID id,
+            @Valid @RequestBody ServiceDtos.AdvanceJobCardStatusRequest request,
+            @AuthenticationPrincipal UserPrincipal actor) {
+        return ResponseEntity.ok(ApiResponse.ok(jobCardService.advanceStatus(id, request, actor)));
+    }
 
     @PostMapping("/{id}/parts")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SERVICE')")
     public ResponseEntity<ApiResponse<ServiceDtos.JobCardResponse>> addPart(
             @PathVariable UUID id,
             @Valid @RequestBody ServiceDtos.AddJobCardPartRequest request,
@@ -97,6 +105,7 @@ public class JobCardController {
     }
 
     @PostMapping("/{id}/labours")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SERVICE')")
     public ResponseEntity<ApiResponse<ServiceDtos.JobCardResponse>> addLabour(
             @PathVariable UUID id,
             @Valid @RequestBody ServiceDtos.AddJobCardLabourRequest request,
@@ -105,6 +114,7 @@ public class JobCardController {
     }
 
     @PostMapping("/{id}/finalize")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SERVICE')")
     public ResponseEntity<ApiResponse<ServiceDtos.JobCardResponse>> finalize(
             @PathVariable UUID id,
             @Valid @RequestBody ServiceDtos.FinalizeJobCardRequest request,

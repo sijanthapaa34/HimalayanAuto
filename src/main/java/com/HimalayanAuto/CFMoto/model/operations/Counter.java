@@ -13,7 +13,7 @@ import lombok.Setter;
 import java.time.Instant;
 
 /**
- * Monotonic document-number counter (invoice / job card / PO / appointment).
+ * Monotonic document-number counter (invoice / job card / PO).
  *
  * Document numbers must be gap-tolerant but NEVER repeat and NEVER go
  * backwards. Sequences live in this table instead of DB SEQUENCE objects
@@ -26,7 +26,6 @@ import java.time.Instant;
  *   sale_invoice_2026          CFM-PKH     42              →  CFM-PKH-2026-0043
  *   job_card_2026              JC          41              →  JC-2026-0042
  *   purchase_order_2026        PO          88              →  PO-2026-0089
- *   service_appointment_2026   SA          0               →  SA-2026-0001
  *
  * ALLOCATION (atomic; choose per deployment):
  *   UPDATE counters SET current_number = current_number + 1,
@@ -50,7 +49,7 @@ import java.time.Instant;
 @Setter
 public class Counter extends BaseEntity {
 
-    /** 'sale_invoice_2026', 'job_card_2026', 'purchase_order_2026', 'service_appointment_2026'. */
+    /** 'sale_invoice_2026', 'job_card_2026', 'purchase_order_2026'. */
     @Column(name = "counter_key", nullable = false, unique = true, length = 60)
     private String counterKey;
 

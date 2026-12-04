@@ -302,7 +302,6 @@ public class InventoryServiceImpl implements InventoryService {
             item.setSecondaryLocation(product.secondaryLocation());
             item.setWarrantyMonths(product.warrantyMonths());
 
-            item.setImageUrl(product.imageUrl());
             item.setDescription(product.description());
 
             item.setDefaultSupplier(supplier);
@@ -386,18 +385,112 @@ public class InventoryServiceImpl implements InventoryService {
     @Override
     @Transactional(readOnly = true)
     public InventoryDtos.InventoryItemResponse getById(UUID id) {
-        return mapper.toResponse(itemRepo.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("InventoryItem", id)));
+        InventoryItem inventoryItem = findById(id);
+        return mapper.toResponse(inventoryItem);
+    }
+
+    @Override
+    public InventoryItem findById(UUID id) {
+        return itemRepo.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("InventoryItem", id));
     }
 
     @Override
     public InventoryDtos.InventoryItemResponse update(UUID id, InventoryDtos.UpdateInventoryItemRequest req, UserPrincipal actor) {
-        InventoryItem item = itemRepo.findById(id)
+        InventoryItem item = itemRepo.findByIdForUpdate(id)
                 .orElseThrow(() -> new ResourceNotFoundException("InventoryItem", id));
 
-        // TODO: Apply all non-null fields from req
+        BigDecimal costPrice = req.costPrice() != null ? req.costPrice() : item.getCostPrice();
+        BigDecimal sellingPrice = req.sellingPrice() != null ? req.sellingPrice() : item.getSellingPrice();
+        BigDecimal minPrice = Boolean.TRUE.equals(req.clearMinPrice())
+                ? null
+                : req.minPrice() != null ? req.minPrice() : item.getMinPrice();
+        validatePrices(costPrice, sellingPrice, minPrice);
+
+        if (req.qtyOnHand() != null || req.location() != null) {
+            int requestedQuantity = req.qtyOnHand() != null ? req.qtyOnHand() : item.getQtyOnHand();
+            String location = req.location() == null
+                    ? item.getLocation()
+                    : req.location().trim().isEmpty() ? null : req.location().trim();
+            boolean stockOrLocationChanged = !Objects.equals(requestedQuantity, item.getQtyOnHand())
+                    || !Objects.equals(location, item.getLocation());
+            if (stockOrLocationChanged) {
+                if (req.stockAdjustmentReason() == null || req.stockAdjustmentReason().isBlank()) {
+                    throw new BusinessException("STOCK_ADJUSTMENT_REASON_REQUIRED",
+                            "A reason is required when changing stock quantity or location");
+                }
+                adjustStock(id, new InventoryDtos.StockAdjustmentRequest(
+                        requestedQuantity, req.location(), req.stockAdjustmentReason()), actor);
+                item = itemRepo.findById(id)
+                        .orElseThrow(() -> new ResourceNotFoundException("InventoryItem", id));
+            }
+        }
+
+        if (req.name() != null) item.setName(req.name().trim());
+        if (req.manufacturerPartNo() != null) item.setManufacturerPartNo(req.manufacturerPartNo().trim());
+        if (req.barcode() != null) item.setBarcode(req.barcode().trim().isEmpty() ? null : req.barcode().trim());
+        if (req.minStock() != null) item.setMinStock(req.minStock());
+        if (req.maxStock() != null) item.setMaxStock(req.maxStock());
+        if (req.secondaryLocation() != null) item.setSecondaryLocation(req.secondaryLocation().trim().isEmpty() ? null : req.secondaryLocation().trim());
+        if (req.warrantyMonths() != null) item.setWarrantyMonths(req.warrantyMonths());
+        if (req.description() != null) item.setDescription(req.description());
+        if (req.attributes() != null) item.setAttributes(req.attributes());
+        if (req.defaultSupplierId() != null) item.setDefaultSupplier(getSupplier(req.defaultSupplierId()));
+        if (req.isPublished() != null) item.setIsPublished(req.isPublished());
+        item.setCostPrice(costPrice);
+        item.setSellingPrice(sellingPrice);
+        item.setMinPrice(minPrice);
         item = itemRepo.save(item);
         return mapper.toResponse(item);
+    }
+
+    @Override
+    public InventoryDtos.InventoryItemResponse adjustStock(
+            UUID id,
+            InventoryDtos.StockAdjustmentRequest req,
+            UserPrincipal actor) {
+        InventoryItem item = itemRepo.findByIdForUpdate(id)
+                .orElseThrow(() -> new ResourceNotFoundException("InventoryItem", id));
+        String oldLocation = item.getLocation();
+        int delta;
+        try {
+            delta = Math.subtractExact(req.qtyOnHand(), item.getQtyOnHand());
+        } catch (ArithmeticException e) {
+            throw new BusinessException("STOCK_QUANTITY_OVERFLOW", "Stock adjustment exceeds the supported range");
+        }
+        String newLocation = req.location() == null
+                ? oldLocation
+                : req.location().isBlank() ? null : req.location().trim();
+
+        if (delta != 0) {
+            recordMovement(new InventoryDtos.StockMovementRequest(
+                    id,
+                    StockMovementType.ADJUST,
+                    delta,
+                    req.reason().trim(),
+                    null,
+                    null,
+                    "MANUAL",
+                    item.getSku()), actor);
+        }
+
+        if (!Objects.equals(oldLocation, newLocation)) {
+            recordMovement(new InventoryDtos.StockMovementRequest(
+                    id,
+                    StockMovementType.TRANSFER,
+                    1,
+                    "loc: " + (oldLocation == null ? "unset" : oldLocation) + " -> "
+                            + (newLocation == null ? "unset" : newLocation) + " | " + req.reason().trim(),
+                    newLocation,
+                    null,
+                    "LOCATION_CHANGE",
+                    item.getSku()), actor);
+            item.setLocation(newLocation);
+            itemRepo.save(item);
+        }
+
+        return mapper.toResponse(itemRepo.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("InventoryItem", id)));
     }
 
     @Override
@@ -524,8 +617,15 @@ public class InventoryServiceImpl implements InventoryService {
 
     @Override
     public InventoryDtos.StockMovementResponse recordMovement(InventoryDtos.StockMovementRequest req, UserPrincipal actor) {
-        InventoryItem item = itemRepo.findById(req.itemId())
+        InventoryItem item = itemRepo.findByIdForUpdate(req.itemId())
                 .orElseThrow(() -> new ResourceNotFoundException("InventoryItem", req.itemId()));
+
+        if (req.movementType() == StockMovementType.ADJUST && req.qty() == 0) {
+            throw new BusinessException("INVALID_ADJUSTMENT", "Stock adjustment quantity must not be zero");
+        }
+        if (req.movementType() != StockMovementType.ADJUST && req.qty() <= 0) {
+            throw new BusinessException("INVALID_MOVEMENT_QUANTITY", "Movement quantity must be greater than zero");
+        }
 
         int delta = switch (req.movementType()) {
             case RECEIVE, RETURN -> req.qty();           // positive
@@ -534,7 +634,12 @@ public class InventoryServiceImpl implements InventoryService {
             case TRANSFER -> 0;                          // no qty change
         };
 
-        int newQty = item.getQtyOnHand() + delta;
+        int newQty;
+        try {
+            newQty = Math.addExact(item.getQtyOnHand(), delta);
+        } catch (ArithmeticException e) {
+            throw new BusinessException("STOCK_QUANTITY_OVERFLOW", "Stock quantity exceeds the supported range");
+        }
         if (newQty < 0) {
             throw new BusinessException("INSUFFICIENT_STOCK",
                     "Insufficient stock for " + item.getSku() + ": have " + item.getQtyOnHand() + ", need " + req.qty());

@@ -23,7 +23,6 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/purchase-orders")
 @RequiredArgsConstructor
-@PreAuthorize("hasAuthority('purchasing.read')")
 public class PurchaseOrderController {
 
     private final PurchaseOrderService purchaseOrderService;
@@ -44,6 +43,7 @@ public class PurchaseOrderController {
     }
 
     @PostMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'SERVICE')")
     public ResponseEntity<ApiResponse<PurchasingDtos.PurchaseOrderResponse>> create(
             @Valid @RequestBody PurchasingDtos.CreatePurchaseOrderRequest request,
             @AuthenticationPrincipal UserPrincipal actor) {
@@ -51,6 +51,7 @@ public class PurchaseOrderController {
     }
 
     @PostMapping("/{id}/approve")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SERVICE')")
     public ResponseEntity<ApiResponse<PurchasingDtos.PurchaseOrderResponse>> approve(
             @PathVariable UUID id,
             @Valid @RequestBody PurchasingDtos.ApprovePurchaseOrderRequest request,
@@ -59,6 +60,7 @@ public class PurchaseOrderController {
     }
 
     @PostMapping("/{id}/order")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SERVICE')")
     public ResponseEntity<ApiResponse<PurchasingDtos.PurchaseOrderResponse>> order(
             @PathVariable UUID id,
             @AuthenticationPrincipal UserPrincipal actor) {
@@ -66,6 +68,7 @@ public class PurchaseOrderController {
     }
 
     @PostMapping("/{id}/receive")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SERVICE')")
     public ResponseEntity<ApiResponse<PurchasingDtos.PurchaseOrderResponse>> receiveGoods(
             @PathVariable UUID id,
             @Valid @RequestBody PurchasingDtos.ReceiveGoodsRequest request,
@@ -74,6 +77,7 @@ public class PurchaseOrderController {
     }
 
     @PostMapping("/{id}/close")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SERVICE')")
     public ResponseEntity<ApiResponse<PurchasingDtos.PurchaseOrderResponse>> close(
             @PathVariable UUID id,
             @AuthenticationPrincipal UserPrincipal actor) {

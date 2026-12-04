@@ -76,11 +76,18 @@ public class MotorcycleController {
             @RequestParam(required = false) UUID variantId,
             @RequestParam(required = false) String brand,
             @RequestParam(required = false) String search,
+            @RequestParam(defaultValue = "false") boolean forJobCard,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        return ResponseEntity.ok(ApiResponse.ok(motorcycleService.list(status, variantId, brand, search, page, size)));
-    }
 
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        motorcycleService.list(
+                                status, variantId, brand, search, forJobCard, page, size
+                        )
+                )
+        );
+    }
     @GetMapping("/{id:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}}")
     public ResponseEntity<ApiResponse<MotorcycleDtos.MotorcycleResponse>> getById(@PathVariable UUID id) {
         return ResponseEntity.ok(ApiResponse.ok(motorcycleService.getById(id)));

@@ -43,6 +43,7 @@ public record InventoryDtos() {
             BigDecimal sellingPrice,
             BigDecimal costPrice,
             BigDecimal stockValue,
+            String location,
             Integer minStock,
             Integer maxStock,
             List<String> statusCategories
@@ -170,8 +171,6 @@ public record InventoryDtos() {
                 @PositiveOrZero
                 Integer warrantyMonths,
 
-                String imageUrl,
-
                 String description,
 
                 Map<String, Object> attributes,
@@ -226,20 +225,30 @@ public record InventoryDtos() {
 
     public record UpdateInventoryItemRequest(
             UUID categoryId,
-            String name,
-            String brand,
-            String manufacturerPartNo,
-            String barcode,
-            Integer minStock,
-            Integer maxStock,
-            String location,
-            String secondaryLocation,
-            Integer warrantyMonths,
-            String imageUrl,
+            @Size(max = 200) String name,
+            @Size(max = 60) String manufacturerPartNo,
+            @Size(max = 48) String barcode,
+            @PositiveOrZero Integer minStock,
+            @PositiveOrZero Integer maxStock,
+            @Size(max = 40) String location,
+            @Size(max = 40) String secondaryLocation,
+            @PositiveOrZero Integer warrantyMonths,
             String description,
             String attributes,
             UUID defaultSupplierId,
-            Boolean isPublished
+            Boolean isPublished,
+            @PositiveOrZero BigDecimal costPrice,
+            @PositiveOrZero BigDecimal sellingPrice,
+            @PositiveOrZero BigDecimal minPrice,
+            Boolean clearMinPrice,
+            @PositiveOrZero Integer qtyOnHand,
+            @Size(max = 100) String stockAdjustmentReason
+    ) {}
+
+    public record StockAdjustmentRequest(
+            @NotNull @PositiveOrZero Integer qtyOnHand,
+            @Size(max = 40) String location,
+            @NotBlank @Size(max = 100) String reason
     ) {}
 
     public record UpdatePricingRequest(
@@ -256,7 +265,7 @@ public record InventoryDtos() {
     public record StockMovementRequest(
             @NotNull UUID itemId,
             @NotNull StockMovementType movementType,
-            @NotNull @Positive Integer qty,
+            @NotNull Integer qty,
             String reason,
             String toLocation,
             UUID refId,

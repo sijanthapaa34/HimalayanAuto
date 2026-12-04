@@ -41,7 +41,6 @@ public class PublicApiController {
     private final InquiryService inquiryService;
     private final MotorcycleModelService modelService;
     private final TestRideService testRideService;
-    private final ServiceAppointmentService serviceAppointmentService;
     private final CmsService cmsService;
     private final AdvancedService advancedService;
 
@@ -109,15 +108,6 @@ public class PublicApiController {
     public ResponseEntity<ApiResponse<ServiceDtos.TestRideResponse>> bookTestRide(
             @Valid @RequestBody ServiceDtos.PublicTestRideRequest request) {
         return ResponseEntity.ok(ApiResponse.created(testRideService.submitPublic(request)));
-    }
-
-    // ===== Service Appointments (public booking) =====
-
-    /** POST /api/public/service-appointments — book a service appointment. */
-    @PostMapping("/service-appointments")
-    public ResponseEntity<ApiResponse<ServiceDtos.ServiceAppointmentResponse>> bookServiceAppointment(
-            @Valid @RequestBody ServiceDtos.PublicServiceAppointmentRequest request) {
-        return ResponseEntity.ok(ApiResponse.created(serviceAppointmentService.submitPublic(request)));
     }
 
     // ===== CMS Pages (public) =====

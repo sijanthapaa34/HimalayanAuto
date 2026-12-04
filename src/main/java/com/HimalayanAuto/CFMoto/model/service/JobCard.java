@@ -25,9 +25,8 @@ import java.util.UUID;
 /**
  * Service workshop job card (repair order).
  *
- * Created by the service advisor when a customer brings a bike in — either
- * by converting a ServiceAppointment (appointmentId set) or directly for a
- * walk-in (appointmentId NULL). Numbering format: 'JC-2026-0042', generated
+ * Created by the service advisor when a customer brings a bike in.
+ * Numbering format: 'JC-2026-0042', generated
  * by the Counter entity (counterKey = 'job_card_<year>').
  *
  * ---- TECHNICIAN ----
@@ -128,6 +127,14 @@ public class JobCard extends BaseEntity {
     /** Technician's findings after diagnosis (shown to customer with the estimate). */
     @Column(name = "diagnosis", columnDefinition = "TEXT")
     private String diagnosis;
+
+    /**
+     * Work performed as a JSONB string array, e.g.
+     * ["Replaced front brake pads","Adjusted chain slack","Oil + filter change"].
+     */
+//    @JdbcTypeCode(SqlTypes.JSON)
+//    @Column(name = "work_performed")
+//    private String workPerformed;
 
     /** Labor line description on the job sheet: 'Periodic service (labor)'. */
     @Column(name = "labor_description", length = 200)

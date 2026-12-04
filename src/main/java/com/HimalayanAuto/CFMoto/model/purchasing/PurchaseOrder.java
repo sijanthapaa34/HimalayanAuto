@@ -1,13 +1,8 @@
 package com.HimalayanAuto.CFMoto.model.purchasing;
 
 import com.HimalayanAuto.CFMoto.model.common.BaseEntity;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
+import com.HimalayanAuto.CFMoto.model.common.enums.PaymentStatus;
+import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -75,6 +70,10 @@ public class PurchaseOrder extends BaseEntity {
     /** Tax amount (e.g., 13% VAT on purchases). */
     @Column(name = "tax_amount", nullable = false, precision = 14, scale = 2)
     private BigDecimal taxAmount = BigDecimal.ZERO;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "payment_status", length = 20)
+    private PaymentStatus paymentStatus = PaymentStatus.UNPAID;
 
     /** Shipping/freight cost. */
     @Column(name = "shipping_cost", precision = 14, scale = 2)

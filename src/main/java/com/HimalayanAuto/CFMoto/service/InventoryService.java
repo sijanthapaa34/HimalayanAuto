@@ -5,6 +5,7 @@ import com.HimalayanAuto.CFMoto.dto.inventory.InventoryDtos;
 import com.HimalayanAuto.CFMoto.model.catalog.Brand;
 import com.HimalayanAuto.CFMoto.model.common.enums.InventoryItemType;
 import com.HimalayanAuto.CFMoto.model.identity.UserPrincipal;
+import com.HimalayanAuto.CFMoto.model.inventory.InventoryItem;
 
 import java.util.List;
 import java.util.Map;
@@ -14,7 +15,9 @@ public interface InventoryService {
     List<InventoryDtos.InventoryItemResponse> createVariants(
             InventoryDtos.CreateInventoryVariantsRequest req, UserPrincipal actor);
     InventoryDtos.InventoryItemResponse getById(UUID id);
+    InventoryItem findById(UUID id);
     InventoryDtos.InventoryItemResponse update(UUID id, InventoryDtos.UpdateInventoryItemRequest req, UserPrincipal actor);
+    InventoryDtos.InventoryItemResponse adjustStock(UUID id, InventoryDtos.StockAdjustmentRequest req, UserPrincipal actor);
     InventoryDtos.InventoryItemResponse updatePricing(UUID id, InventoryDtos.UpdatePricingRequest req, UserPrincipal actor);
     InventoryDtos.InventoryItemResponse updateCostPrice(UUID id, InventoryDtos.UpdateCostPriceRequest req, UserPrincipal actor);
     void delete(UUID id, UserPrincipal actor);

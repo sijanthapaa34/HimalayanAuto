@@ -2,6 +2,7 @@ package com.HimalayanAuto.CFMoto.model.purchasing;
 
 import com.HimalayanAuto.CFMoto.model.common.BaseEntity;
 import com.HimalayanAuto.CFMoto.model.inventory.InventoryItem;
+import com.HimalayanAuto.CFMoto.model.inventory.Motorcycle;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -43,9 +44,9 @@ public class PurchaseOrderItem extends BaseEntity {
     @Column(name = "is_motorcycle", nullable = false)
     private Boolean isMotorcycle = false;
 
-    /** For motorcycle orders: which variant. For parts: denormalized name. */
-    @Column(name = "variant_id")
-    private java.util.UUID variantId;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "motorcycle_id")
+    private Motorcycle motorcycle;
 
     /** Display name (denormalized for PO history). */
     @Column(nullable = false, length = 200)

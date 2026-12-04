@@ -5,15 +5,14 @@ import com.HimalayanAuto.CFMoto.model.common.enums.InventoryItemType;
 import com.HimalayanAuto.CFMoto.model.common.enums.JobCardStatus;
 import com.HimalayanAuto.CFMoto.model.common.enums.MotorcycleStatus;
 import com.HimalayanAuto.CFMoto.model.common.enums.SaleStatus;
-import com.HimalayanAuto.CFMoto.model.common.enums.ServiceAppointmentStatus;
 import com.HimalayanAuto.CFMoto.model.common.enums.StockMovementType;
 import com.HimalayanAuto.CFMoto.model.identity.UserPrincipal;
 import com.HimalayanAuto.CFMoto.model.inventory.InventoryItem;
+import com.HimalayanAuto.CFMoto.model.inventory.Motorcycle;
 import com.HimalayanAuto.CFMoto.model.inventory.StockMovement;
 import com.HimalayanAuto.CFMoto.model.purchasing.PurchaseOrder;
 import com.HimalayanAuto.CFMoto.model.sales.Sale;
 import com.HimalayanAuto.CFMoto.model.service.JobCard;
-import com.HimalayanAuto.CFMoto.model.service.ServiceAppointment;
 import com.HimalayanAuto.CFMoto.service.DashboardService;
 import jakarta.annotation.PostConstruct;
 import jakarta.persistence.EntityManager;
@@ -91,11 +90,6 @@ public class DashboardServiceImpl implements DashboardService {
     private static final Set<JobCardStatus> PENDING_JOB_STATUSES = EnumSet.of(
             JobCardStatus.CREATED, JobCardStatus.DIAGNOSING,
             JobCardStatus.AWAITING_APPROVAL, JobCardStatus.APPROVED);
-
-    private static final Set<ServiceAppointmentStatus> HIDDEN_APPOINTMENT_STATUSES = EnumSet.of(
-            ServiceAppointmentStatus.CANCELLED_BY_CUSTOMER,
-            ServiceAppointmentStatus.CANCELLED_BY_SHOWROOM,
-            ServiceAppointmentStatus.NO_SHOW);
 
     /** Units physically present and not sold/damaged. */
     private static final Set<MotorcycleStatus> IN_STOCK_MOTORCYCLE_STATUSES = EnumSet.of(
@@ -186,7 +180,7 @@ public class DashboardServiceImpl implements DashboardService {
             if (IN_STOCK_MOTORCYCLE_STATUSES.contains(status)) mcInStock += count;
             if (status == MotorcycleStatus.RESERVED) mcReserved += count;
             if (SOLD_MOTORCYCLE_STATUSES.contains(status)) mcSold += count;
-            if (status == MotorcycleStatus.PURCHASED) mcInTransit += count;
+            if (status == MotorcycleStatus.ORDERED) mcInTransit += count;
         }
         long mcAvailable = 0;
         for (Object[] row : mcRows) {
@@ -254,16 +248,6 @@ public class DashboardServiceImpl implements DashboardService {
                         + "ORDER BY j.createdAt DESC", JobCard.class)
                 .setParameter("open", OPEN_JOB_STATUSES)
                 .setMaxResults(10)
-                .getResultList();
-
-        // ---- appointments today ----
-        List<ServiceAppointment> appointments = em.createQuery(
-                "SELECT a FROM ServiceAppointment a WHERE a.deletedAt IS NULL AND "
-                        + "a.scheduledAt >= :from AND a.scheduledAt < :to AND a.status NOT IN :hidden "
-                        + "ORDER BY a.scheduledAt ASC", ServiceAppointment.class)
-                .setParameter("from", dayStart).setParameter("to", dayEnd)
-                .setParameter("hidden", HIDDEN_APPOINTMENT_STATUSES)
-                .setMaxResults(12)
                 .getResultList();
 
         // ---- recent purchases ----
@@ -336,7 +320,6 @@ public class DashboardServiceImpl implements DashboardService {
                 toSaleRows(recentSaleEntities, customerNames),
                 toMovementRows(movements),
                 toJobRows(recentJobs),
-                toAppointmentRows(appointments),
                 toJobRows(activeJobs),
                 toPurchaseRows(purchases),
                 salesByCategory,
@@ -449,6 +432,7 @@ public class DashboardServiceImpl implements DashboardService {
 
     private List<DashboardDtos.JobRow> toJobRows(List<JobCard> jobs) {
         List<DashboardDtos.JobRow> list = new ArrayList<>();
+
         for (JobCard j : jobs) {
             list.add(new DashboardDtos.JobRow(
                     j.getId(),
@@ -459,24 +443,12 @@ public class DashboardServiceImpl implements DashboardService {
                     j.getTotal() == null ? BigDecimal.ZERO : j.getTotal(),
                     j.getCustomer() == null ? "" : j.getCustomer().getName(),
                     bikeLabel(j),
-                    j.getTechnician().getFullName()));
+                    j.getTechnician() != null
+                            ? j.getTechnician().getFullName()
+                            : null
+            ));
         }
-        return list;
-    }
 
-    private List<DashboardDtos.AppointmentRow> toAppointmentRows(List<ServiceAppointment> appts) {
-        List<DashboardDtos.AppointmentRow> list = new ArrayList<>();
-        for (ServiceAppointment a : appts) {
-            list.add(new DashboardDtos.AppointmentRow(
-                    a.getId(),
-                    a.getAppointmentNo(),
-                    a.getTimeSlot(),
-                    "", // ServiceAppointment has no serviceType column
-                    a.getStatus() == null ? "" : a.getStatus().name(),
-                    a.getJobCardId(),
-                    a.getCustomerName() == null ? "" : a.getCustomerName(),
-                    "")); // ServiceAppointment has no bike reference in the MVP model
-        }
         return list;
     }
 
@@ -626,16 +598,41 @@ public class DashboardServiceImpl implements DashboardService {
     }
 
     private String bikeLabel(JobCard j) {
+        if (j == null || j.getMotorcycle() == null) {
+            return "No motorcycle assigned";
+        }
+
+        Motorcycle motorcycle = j.getMotorcycle();
         StringBuilder sb = new StringBuilder();
-        if (j.getMotorcycle().getVariant().getModel().getBrand() != null) sb.append(j.getMotorcycle().getVariant().getModel().getBrand());
-        if (j.getMotorcycle().getVariant().getModel() != null) {
+
+        if (motorcycle.getVariant() != null) {
+            var variant = motorcycle.getVariant();
+
+            if (variant.getModel() != null) {
+                var model = variant.getModel();
+
+                if (model.getBrand() != null) {
+                    sb.append(model.getBrand().getName());
+                }
+
+                if (model.getName() != null) {
+                    if (sb.length() > 0) sb.append(' ');
+                    sb.append(model.getName());
+                }
+            }
+
+            if (variant.getName() != null) {
+                if (sb.length() > 0) sb.append(' ');
+                sb.append(variant.getName());
+            }
+        }
+
+        if (motorcycle.getRegNo() != null && !motorcycle.getRegNo().isBlank()) {
             if (sb.length() > 0) sb.append(' ');
-            sb.append(j.getMotorcycle().getVariant().getModel());
+            sb.append('(').append(motorcycle.getRegNo()).append(')');
         }
-        if (j.getMotorcycle().getRegNo() != null && !j.getMotorcycle().getRegNo().isBlank()) {
-            sb.append(" (").append(j.getMotorcycle().getRegNo()).append(')');
-        }
-        return sb.toString();
+
+        return sb.length() > 0 ? sb.toString() : "Unknown motorcycle";
     }
 
     private String monthKey(YearMonth ym) {

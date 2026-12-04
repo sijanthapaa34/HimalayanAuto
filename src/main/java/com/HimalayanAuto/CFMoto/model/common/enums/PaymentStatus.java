@@ -9,6 +9,8 @@ package com.HimalayanAuto.CFMoto.model.common.enums;
  */
 public enum PaymentStatus {
 
+    UNPAID,
+
     /** Recorded but not yet confirmed (e.g., cheque deposited, awaiting clearance). */
     PENDING,
 

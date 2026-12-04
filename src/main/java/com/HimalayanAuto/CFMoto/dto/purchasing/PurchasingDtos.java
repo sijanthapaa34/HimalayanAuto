@@ -1,5 +1,6 @@
 package com.HimalayanAuto.CFMoto.dto.purchasing;
 
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -20,22 +21,30 @@ public record PurchasingDtos() {
             String address,
             String contactPerson,
             String contactPhone,
-            BigDecimal balanceNpr,
-            String paymentTerms,
             Boolean isActive,
             String notes,
+            Instant createdAt
+    ) {}
+
+    public record SupplierListResponse(
+            UUID id,
+            String name,
+            String phone,
+            String email,
+            String contactPerson,
+            Boolean isActive,
+            long purchaseCount,
             Instant createdAt
     ) {}
 
     public record CreateSupplierRequest(
             @NotBlank String name,
             String pan,
-            String phone,
-            String email,
+            @NotBlank String phone,
+            @Email String email,
             String address,
             String contactPerson,
             String contactPhone,
-            String paymentTerms,
             String notes
     ) {}
 
@@ -47,7 +56,6 @@ public record PurchasingDtos() {
             String address,
             String contactPerson,
             String contactPhone,
-            String paymentTerms,
             Boolean isActive,
             String notes
     ) {}
@@ -63,6 +71,7 @@ public record PurchasingDtos() {
             Instant poDate,
             Instant expectedDelivery,
             String status,
+            String paymentStatus,
             BigDecimal subtotal,
             BigDecimal taxAmount,
             BigDecimal shippingCost,
@@ -119,7 +128,7 @@ public record PurchasingDtos() {
     public record CreatePurchaseOrderItemRequest(
             UUID inventoryItemId,
             Boolean isMotorcycle,
-            UUID variantId,
+            UUID motorcycleId,
             @NotNull @Positive Integer qty,
             @NotNull @Positive BigDecimal unitCost,
             String supplierPartNo

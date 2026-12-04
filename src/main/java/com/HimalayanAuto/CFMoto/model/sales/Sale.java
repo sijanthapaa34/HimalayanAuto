@@ -21,10 +21,10 @@ import java.util.UUID;
  * MVP scope: basic sale record with manual invoice number + payment tracking.
  * Phase 2 will add IRD CBMS integration fields (irdUuid, cbmsStatus).
  *
- * Money math:
- *   grand_total = subtotal - discount + vat_amount
- *   vat_amount  = (subtotal - discount) * 0.13
- *   outstanding = grand_total - SUM(payments.amount WHERE status=CLEARED)
+ * The taxable amount is subtotal - discount; VAT is calculated by the sale
+ * service and included in grand_total. Existing stored invoice totals are not
+ * changed unless that sale is edited and recalculated.
+ * outstanding = grand_total - SUM(payments.amount WHERE status=CLEARED)
  *
  * All money columns are NUMERIC(14,2) → BigDecimal in Java.
  * NEVER use Double/Float for money.
@@ -41,16 +41,15 @@ public class Sale extends BaseEntity {
     @Column(name = "invoice_no", unique = true, length = 20)
     private String invoiceNo;
 
-    @Column(name = "customer_id", nullable = false)
+    @Column(name = "customer_id")
     private UUID customerId;
+
+    private String customerName;
 
     @Column(name = "salesperson_id", nullable = false)
     private UUID salespersonId;
 
-    /**
-     * Subtotal = sum of all sale_items.line_total.
-     * Excludes discount and VAT.
-     */
+    /** Subtotal = sum of all sale_items.line_total. */
     @Column(nullable = false, precision = 14, scale = 2)
     private BigDecimal subtotal = BigDecimal.ZERO;
 
@@ -58,15 +57,15 @@ public class Sale extends BaseEntity {
     @Column(precision = 14, scale = 2)
     private BigDecimal discount = BigDecimal.ZERO;
 
-    /** Subtotal - discount. The amount VAT is calculated on. */
+    /** Taxable amount = subtotal - discount. */
     @Column(name = "taxable_amount", nullable = false, precision = 14, scale = 2)
     private BigDecimal taxableAmount = BigDecimal.ZERO;
 
-    /** 13% of taxable_amount. */
+    /** VAT amount calculated on taxableAmount. */
     @Column(name = "vat_amount", nullable = false, precision = 14, scale = 2)
     private BigDecimal vatAmount = BigDecimal.ZERO;
 
-    /** taxable_amount + vat_amount. The amount the customer owes. */
+    /** Taxable amount plus VAT. The amount the customer owes. */
     @Column(name = "grand_total", nullable = false, precision = 14, scale = 2)
     private BigDecimal grandTotal = BigDecimal.ZERO;
 

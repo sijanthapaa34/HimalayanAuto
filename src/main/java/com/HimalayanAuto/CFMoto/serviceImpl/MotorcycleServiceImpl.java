@@ -108,7 +108,7 @@ public class MotorcycleServiceImpl implements MotorcycleService {
                     req.model().warranty(),
                     req.model().description(),
                     req.model().websiteDescription(),
-                    req.model().heroImageUrl(),
+                    null,
                     req.model().isActive(),
                     req.model().isPublished()
             );
@@ -259,7 +259,7 @@ public class MotorcycleServiceImpl implements MotorcycleService {
 
         motorcycle.setNotes(req.motorcycle().notes());
 
-        motorcycle.setStatus(MotorcycleStatus.PURCHASED);
+        motorcycle.setStatus(MotorcycleStatus.ORDERED);
 
         motorcycle = motorcycleRepo.save(motorcycle);
 
@@ -268,21 +268,21 @@ public class MotorcycleServiceImpl implements MotorcycleService {
         // 8. RECORD MOTORCYCLE EVENT
         // =====================================================
 
-        emitEvent(
-                motorcycle,
-                MotorcycleStatus.PURCHASED,
-                actor,
-                "Motorcycle registered in inventory"
-        );
+        emitEvent(motorcycle, MotorcycleStatus.ORDERED, actor, "Motorcycle registered in inventory");
         return mapper.toResponse(motorcycle);
     }
 
     @Override
     @Transactional(readOnly = true)
     public MotorcycleDtos.MotorcycleResponse getById(UUID id) {
-        Motorcycle m = motorcycleRepo.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Motorcycle", id));
+        Motorcycle m = findById(id);
         return mapper.toResponse(m);
+    }
+
+    @Override
+    public Motorcycle findById(UUID id) {
+        return motorcycleRepo.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Motorcycle", id));
     }
 
     @Override
@@ -332,41 +332,54 @@ public class MotorcycleServiceImpl implements MotorcycleService {
 
     @Override
     @Transactional(readOnly = true)
-    public PagedResponse<MotorcycleDtos.MotorcycleListResponse> list(MotorcycleStatus status, UUID variantId, String brand, String search, int page, int size) {
+    public PagedResponse<MotorcycleDtos.MotorcycleListResponse> list(
+            MotorcycleStatus status,
+            UUID variantId,
+            String brand,
+            String search,
+            boolean forJobCard,
+            int page,
+            int size
+    ) {
         Page<Motorcycle> result = motorcycleRepo.findByFilters(
-                status ,
+                status,
                 variantId,
                 brand != null && !brand.isBlank() ? brand.trim() : null,
                 search != null && !search.isBlank() ? search.trim() : null,
+                forJobCard,
                 PageRequest.of(page, size)
         );
-        List<MotorcycleDtos.MotorcycleListResponse> content = result.getContent().stream()
+
+        List<MotorcycleDtos.MotorcycleListResponse> content = result.getContent()
+                .stream()
                 .map(mapper::toListResponse)
                 .toList();
+
         return PagedResponse.of(content, page, size, result.getTotalElements());
     }
 
     @Override
     public MotorcycleDtos.MotorcycleResponse updateStatus(UUID id, MotorcycleDtos.MotorcycleStatusUpdateRequest req, UserPrincipal actor) {
-        Motorcycle m = motorcycleRepo.findById(id)
+        Motorcycle m = motorcycleRepo.findByIdForUpdate(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Motorcycle", id));
 
-        // Validate transition (e.g., cannot go from DELIVERED back to AVAILABLE)
-        validateTransition(m.getStatus(), req.newStatus());
+        return transitionStatus(m, req.newStatus(), req.reason(), actor);
+    }
 
-        MotorcycleStatus oldStatus = m.getStatus();
-        m.setStatus(req.newStatus());
-        m = motorcycleRepo.save(m);
-
-        emitEvent(m, req.newStatus(), actor, req.reason());
-        log.info("Motorcycle {} status: {} → {} by {}", m.getStockId(), oldStatus, req.newStatus(), actor.getUsername());
-
-        return mapper.toResponse(m);
+    @Override
+    public MotorcycleDtos.MotorcycleResponse markSold(UUID id, String reason, UserPrincipal actor) {
+        Motorcycle m = motorcycleRepo.findByIdForUpdate(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Motorcycle", id));
+        if (m.getStatus() != MotorcycleStatus.AVAILABLE && m.getStatus() != MotorcycleStatus.RESERVED) {
+            throw new BusinessException("MOTORCYCLE_NOT_SELLABLE",
+                    "Only available or reserved motorcycles can be sold (current status: " + m.getStatus() + ")");
+        }
+        return transitionStatus(m, MotorcycleStatus.SOLD, reason, actor, true);
     }
 
     @Override
     public MotorcycleDtos.MotorcycleResponse reserve(UUID id, MotorcycleDtos.ReserveMotorcycleRequest req, UserPrincipal actor) {
-        Motorcycle m = motorcycleRepo.findById(id)
+        Motorcycle m = motorcycleRepo.findByIdForUpdate(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Motorcycle", id));
 
         if (m.getStatus() != MotorcycleStatus.AVAILABLE) {
@@ -394,7 +407,7 @@ public class MotorcycleServiceImpl implements MotorcycleService {
 
     @Override
     public MotorcycleDtos.MotorcycleResponse releaseReservation(UUID id, String reason, UserPrincipal actor) {
-        Motorcycle m = motorcycleRepo.findById(id)
+        Motorcycle m = motorcycleRepo.findByIdForUpdate(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Motorcycle", id));
 
         if (m.getStatus() != MotorcycleStatus.RESERVED) {
@@ -434,15 +447,11 @@ public class MotorcycleServiceImpl implements MotorcycleService {
         long sold = motorcycleRepo.countByStatusAndDeletedAtIsNull(MotorcycleStatus.SOLD);
         long delivered = motorcycleRepo.countByStatusAndDeletedAtIsNull(MotorcycleStatus.DELIVERED);
         
-        // InStock = all statuses that represent available inventory
-        // (PURCHASED, RECEIVED, INSPECTED, AVAILABLE, DAMAGED, RETURNED, DISCONTINUED)
-        long inStock = motorcycleRepo.countByStatusAndDeletedAtIsNull(MotorcycleStatus.PURCHASED)
-                + motorcycleRepo.countByStatusAndDeletedAtIsNull(MotorcycleStatus.RECEIVED)
+        // Match dashboard inventory counts: physically present and not sold or damaged.
+        long inStock = motorcycleRepo.countByStatusAndDeletedAtIsNull(MotorcycleStatus.RECEIVED)
                 + motorcycleRepo.countByStatusAndDeletedAtIsNull(MotorcycleStatus.INSPECTED)
                 + motorcycleRepo.countByStatusAndDeletedAtIsNull(MotorcycleStatus.AVAILABLE)
-                + motorcycleRepo.countByStatusAndDeletedAtIsNull(MotorcycleStatus.DAMAGED)
-                + motorcycleRepo.countByStatusAndDeletedAtIsNull(MotorcycleStatus.RETURNED)
-                + motorcycleRepo.countByStatusAndDeletedAtIsNull(MotorcycleStatus.DISCONTINUED);
+                + motorcycleRepo.countByStatusAndDeletedAtIsNull(MotorcycleStatus.RETURNED);
         
         return new MotorcycleDtos.StatisticsResponse(totalUnits, inStock, reserved, sold, delivered);
     }
@@ -465,10 +474,58 @@ public class MotorcycleServiceImpl implements MotorcycleService {
     }
 
     private void validateTransition(MotorcycleStatus from, MotorcycleStatus to) {
-        // TODO: Implement state machine validation
-        // Financial states (SOLD, DELIVERED, WRITTEN_OFF) are irreversible
-        if (from == MotorcycleStatus.DELIVERED || from == MotorcycleStatus.WRITTEN_OFF) {
-            throw new BusinessException("IRREVERSIBLE_STATE", "Cannot transition from " + from + " — terminal state");
+        Map<MotorcycleStatus, Set<MotorcycleStatus>> transitions = new EnumMap<>(MotorcycleStatus.class);
+        transitions.put(MotorcycleStatus.ORDERED, EnumSet.of(MotorcycleStatus.IN_TRANSIT));
+        transitions.put(MotorcycleStatus.IN_TRANSIT, EnumSet.of(MotorcycleStatus.RECEIVED, MotorcycleStatus.DAMAGED));
+        transitions.put(MotorcycleStatus.RECEIVED, EnumSet.of(MotorcycleStatus.INSPECTED, MotorcycleStatus.DAMAGED));
+        transitions.put(MotorcycleStatus.INSPECTED, EnumSet.of(MotorcycleStatus.AVAILABLE, MotorcycleStatus.DAMAGED));
+        transitions.put(MotorcycleStatus.AVAILABLE, EnumSet.of(
+                MotorcycleStatus.DAMAGED,
+                MotorcycleStatus.DISCONTINUED,
+                MotorcycleStatus.WRITTEN_OFF));
+        transitions.put(MotorcycleStatus.SOLD, EnumSet.of(MotorcycleStatus.DELIVERED));
+        transitions.put(MotorcycleStatus.DAMAGED, EnumSet.of(MotorcycleStatus.INSPECTED, MotorcycleStatus.WRITTEN_OFF));
+        transitions.put(MotorcycleStatus.RETURNED, EnumSet.of(MotorcycleStatus.INSPECTED));
+
+        if (from == to) return;
+        if (!transitions.getOrDefault(from, Set.of()).contains(to)) {
+            throw new BusinessException("MOTORCYCLE_BAD_TRANSITION",
+                    "Illegal motorcycle status transition " + from + " → " + to);
         }
+    }
+
+    private MotorcycleDtos.MotorcycleResponse transitionStatus(
+            Motorcycle motorcycle,
+            MotorcycleStatus newStatus,
+            String reason,
+            UserPrincipal actor) {
+        return transitionStatus(motorcycle, newStatus, reason, actor, false);
+    }
+
+    private MotorcycleDtos.MotorcycleResponse transitionStatus(
+            Motorcycle motorcycle,
+            MotorcycleStatus newStatus,
+            String reason,
+            UserPrincipal actor,
+            boolean saleTransition) {
+        MotorcycleStatus previousStatus = motorcycle.getStatus();
+        if (saleTransition) {
+            if (newStatus != MotorcycleStatus.SOLD
+                    || (previousStatus != MotorcycleStatus.AVAILABLE && previousStatus != MotorcycleStatus.RESERVED)) {
+                throw new BusinessException("MOTORCYCLE_BAD_TRANSITION",
+                        "A sale can only move an available or reserved motorcycle to SOLD");
+            }
+        } else {
+            validateTransition(previousStatus, newStatus);
+        }
+        if (previousStatus == newStatus) return mapper.toResponse(motorcycle);
+
+        motorcycle.setStatus(newStatus);
+        motorcycle = motorcycleRepo.save(motorcycle);
+        emitEvent(motorcycle, newStatus, actor, reason);
+        log.info("Motorcycle {} status: {} → {} by {}",
+                motorcycle.getStockId(), previousStatus, newStatus,
+                actor == null ? "system" : actor.getUsername());
+        return mapper.toResponse(motorcycle);
     }
 }

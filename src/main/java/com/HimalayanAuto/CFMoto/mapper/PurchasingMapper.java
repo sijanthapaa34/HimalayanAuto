@@ -18,6 +18,8 @@ public interface PurchasingMapper {
 
     PurchasingDtos.SupplierResponse toSupplierResponse(Supplier supplier);
 
+    PurchasingDtos.SupplierListResponse toSupplierListResponse(Supplier supplier);
+
     @Mapping(target = "supplierName", source = "supplier.name")
     @Mapping(target = "createdByName", ignore = true)
     @Mapping(target = "items", ignore = true)
@@ -26,7 +28,6 @@ public interface PurchasingMapper {
 
     @Mapping(target = "supplierName", source = "supplier.name")
     @Mapping(target = "invoiceNo", source = "invoiceNo")
-    @Mapping(target = "itemCount", expression = "java(po.getItems() == null ? 0 : po.getItems().size())")
     PurchasingDtos.PurchaseOrderListResponse toListPoResponse(PurchaseOrder po);
 
     @Mapping(target = "itemSku", source = "inventoryItem.sku")

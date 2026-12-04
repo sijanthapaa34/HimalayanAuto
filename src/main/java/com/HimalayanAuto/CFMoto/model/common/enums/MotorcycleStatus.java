@@ -4,14 +4,17 @@ package com.HimalayanAuto.CFMoto.model.common.enums;
  * Motorcycle unit lifecycle.
  *
  * Each transition is recorded as an immutable MotorcycleEvent row.
- * Financial states (SOLD, DELIVERED, WRITTEN_OFF) are irreversible —
- * corrections happen via credit notes, never by mutating the original event.
+ * SOLD can progress to DELIVERED but cannot return to inventory. DELIVERED
+ * and WRITTEN_OFF are terminal; financial corrections happen via credit notes.
  *
  */
 public enum MotorcycleStatus {
 
     /** PO created, supplier + cost recorded. Not yet received. */
-    PURCHASED,
+    ORDERED,
+
+    /** Supplier dispatched the motorcycle; awaiting arrival. */
+    IN_TRANSIT,
 
     /** Goods received note posted; engine/chassis verified. */
     RECEIVED,
@@ -25,7 +28,7 @@ public enum MotorcycleStatus {
     /** Held for a customer against a deposit (default 72h). */
     RESERVED,
 
-    /** Invoice + VAT recorded; payment received. IRREVERSIBLE. */
+    /** Invoice recorded; the unit cannot return to ordinary stock. */
     SOLD,
 
     /** Delivery note signed; ownership transferred. IRREVERSIBLE. */
@@ -37,7 +40,7 @@ public enum MotorcycleStatus {
     /** Customer return within policy; restock fee may apply. */
     RETURNED,
 
-//    Outsider is for the motorcycle which was not purchased from  us but came for services
+//    Outsider is for the motorcycle which was not purchased from us but came for services
     OUTSIDER,
 
     /** Model end-of-life; delisted from public site. */

@@ -50,14 +50,6 @@ public class Supplier extends BaseEntity {
     @Column(name = "contact_phone", length = 20)
     private String contactPhone;
 
-    /** Outstanding payable balance in NPR. Updated by PO + payment transactions. */
-    @Column(name = "balance_npr", nullable = false, precision = 14, scale = 2)
-    private BigDecimal balanceNpr = BigDecimal.ZERO;
-
-    /** Payment terms: 'Net 30', 'COD', 'Advance'. */
-    @Column(name = "payment_terms", length = 30)
-    private String paymentTerms;
-
     @Column(name = "is_active", nullable = false)
     private Boolean isActive = true;
 

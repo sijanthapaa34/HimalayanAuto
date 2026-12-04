@@ -53,8 +53,7 @@ public class SecurityConfig {
     private final JwtService jwtService;
     private final MyUserDetailsServiceImpl userDetailsService;
 
-    /** Comma-separated allowlist, e.g. https://app.himalayanauto.com,http://localhost:3000 */
-    @Value("${app.cors.allowed-origins:http://localhost:3000}")
+    @Value("${app.cors.allowed-origins:https://himalayanauto.com,https://staff.himalayanauto.com,http://localhost:3000}")
     private String[] allowedOrigins;
 
     @Bean
@@ -78,6 +77,7 @@ public class SecurityConfig {
                     auth
                             .requestMatchers("/error").permitAll()
                             .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                            .requestMatchers(HttpMethod.GET, "/uploads/**").permitAll()
 
                             // ---- Auth endpoints (unauthenticated by definition) ----
                             .requestMatchers("/api/auth/login").permitAll()
@@ -99,8 +99,6 @@ public class SecurityConfig {
                             // TODO: align with your public form controllers
                             .requestMatchers(HttpMethod.POST, "/api/public/inquiries").permitAll()
                             .requestMatchers(HttpMethod.POST, "/api/public/test-rides").permitAll()
-                            .requestMatchers(HttpMethod.POST, "/api/public/service-appointments").permitAll()
-
                             // ---- Back office: role-protected ----
                             .requestMatchers("/api/admin/**").hasAnyRole("ADMIN")
                             .requestMatchers("/api/products/**").hasAnyRole("ADMIN", "SERVICE", "SALES")

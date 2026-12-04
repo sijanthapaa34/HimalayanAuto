@@ -1,8 +1,8 @@
 package com.HimalayanAuto.CFMoto.model.common.enums;
 
 /**
- * The 12 notification types currently emitted by the backend
- * (drives the admin bell icon and role-based routing).
+ * Notification type identifiers used by the backend. Legacy values remain
+ * so existing notification rows can still be read.
  *
  * Routing model (Notification entity):
  *   - notification.userId set       → bell of that specific user only
@@ -17,7 +17,7 @@ package com.HimalayanAuto.CFMoto.model.common.enums;
  *   NEW_INQUIRY            Website Inquiry created and unassigned
  *   FOLLOWUP_DUE           Inquiry.followUpAt reached, still not CONVERTED/LOST
  *   TEST_RIDE_REQUESTED    Public TestRide booking submitted (REQUESTED)
- *   APPOINTMENT_REQUESTED  ServiceAppointment submitted from website (REQUESTED)
+ *   APPOINTMENT_REQUESTED  legacy type retained for stored notification history
  *   RESERVATION_EXPIRING   Reservation.expiresAt within 24h, still ACTIVE
  *   PAYMENT_OVERDUE        Sale has outstanding balance past agreed due date
  *   DISCOUNT_APPROVAL      Sale/JobCard discount above the staff's limit → OWNER/Manager approval
@@ -44,7 +44,7 @@ public enum NotificationType {
     /** Customer requested a test ride from the public site. */
     TEST_RIDE_REQUESTED,
 
-    /** Customer booked a service appointment from the public site. */
+    /** Legacy type retained so existing notification rows remain readable. */
     APPOINTMENT_REQUESTED,
 
     /** A motorcycle reservation is about to expire. */

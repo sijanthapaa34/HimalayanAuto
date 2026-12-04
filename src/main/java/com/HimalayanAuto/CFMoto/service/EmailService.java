@@ -4,7 +4,7 @@ package com.HimalayanAuto.CFMoto.service;
  * Email notification service.
  *
  * Handles transactional emails: welcome, inquiry confirmation, test ride
- * reminder, sale invoice, service appointment reminder, password reset.
+ * reminder, sale invoice, password reset.
  *
  * Phase 1: stub implementation (logs emails instead of sending).
  * Phase 2: integrate with Postmark / Resend / SMTP relay.
@@ -17,9 +17,6 @@ public interface EmailService {
                                    java.time.Instant scheduledAt, String motorcycleName);
 
     void sendTestRideReminder(String toEmail, String customerName, java.time.Instant scheduledAt);
-
-    void sendServiceAppointmentConfirmation(String toEmail, String customerName,
-                                             java.time.Instant scheduledAt, String serviceType);
 
     void sendSaleInvoice(String toEmail, String customerName, String invoiceNo,
                          java.math.BigDecimal grandTotal, String pdfUrl);

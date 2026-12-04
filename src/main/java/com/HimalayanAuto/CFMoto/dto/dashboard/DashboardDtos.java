@@ -20,8 +20,6 @@ import java.util.UUID;
  *    "PURCHASE_IN" because the Service dashboard filters on that string.
  *  - JobCardsStat.waitingParts and PendingApprovals are always 0/zero —
  *    no such workflow exists in the MVP domain model.
- *  - AppointmentRow.serviceType / bikeReg are "" — ServiceAppointment has
- *    neither field.
  *  - JobCardsStat.overdue is an aging proxy (open card created > 72h ago),
  *    because JobCard has no promised-delivery date column.
  */
@@ -46,7 +44,6 @@ public record DashboardDtos() {
             List<SaleRow> recentSales,
             List<MovementRow> recentMovements,
             List<JobRow> recentJobCards,
-            List<AppointmentRow> todayAppointments,
             List<JobRow> activeJobCards,
             List<PurchaseRow> recentPurchases,
             List<CategoryTotal> salesByCategory30d,
@@ -121,18 +118,6 @@ public record DashboardDtos() {
             String customerName,
             String bike,
             String technicianName
-    ) {}
-
-    /** Frontend: todayAppointments. serviceType/bikeReg are "" (entity lacks them). */
-    public record AppointmentRow(
-            UUID id,
-            String number,
-            String timeSlot,
-            String serviceType,
-            String status,
-            UUID jobCardId,
-            String customerName,
-            String bikeReg
     ) {}
 
     /** Frontend: recentPurchases. number = PO.poNo. */

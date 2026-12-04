@@ -8,4 +8,6 @@ import java.util.UUID;
 
 public interface PurchaseOrderItemRepository extends JpaRepository<PurchaseOrderItem, UUID> {
     List<PurchaseOrderItem> findByPurchaseOrderId(UUID poId);
+
+    long countByPurchaseOrder_Id(UUID purchaseOrderId);
 }

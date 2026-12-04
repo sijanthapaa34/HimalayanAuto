@@ -118,6 +118,7 @@ public class InventoryController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SERVICE')")
     public ResponseEntity<ApiResponse<InventoryDtos.InventoryItemResponse>> update(
             @PathVariable UUID id,
             @Valid @RequestBody InventoryDtos.UpdateInventoryItemRequest request,
@@ -125,7 +126,17 @@ public class InventoryController {
         return ResponseEntity.ok(ApiResponse.ok(inventoryService.update(id, request, actor)));
     }
 
+    @PatchMapping("/{id}/stock")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SERVICE')")
+    public ResponseEntity<ApiResponse<InventoryDtos.InventoryItemResponse>> adjustStock(
+            @PathVariable UUID id,
+            @Valid @RequestBody InventoryDtos.StockAdjustmentRequest request,
+            @AuthenticationPrincipal UserPrincipal actor) {
+        return ResponseEntity.ok(ApiResponse.ok(inventoryService.adjustStock(id, request, actor)));
+    }
+
     @PatchMapping("/{id}/pricing")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SERVICE')")
     public ResponseEntity<ApiResponse<InventoryDtos.InventoryItemResponse>> updatePricing(
             @PathVariable UUID id,
             @Valid @RequestBody InventoryDtos.UpdatePricingRequest request,
@@ -134,6 +145,7 @@ public class InventoryController {
     }
 
     @PatchMapping("/{id}/cost-price")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SERVICE')")
     public ResponseEntity<ApiResponse<InventoryDtos.InventoryItemResponse>> updateCostPrice(
             @PathVariable UUID id,
             @Valid @RequestBody InventoryDtos.UpdateCostPriceRequest request,
@@ -142,6 +154,7 @@ public class InventoryController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SERVICE')")
     public ResponseEntity<ApiResponse<Void>> delete(
             @PathVariable UUID id,
             @AuthenticationPrincipal UserPrincipal actor) {

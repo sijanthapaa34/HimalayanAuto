@@ -3,6 +3,7 @@ package com.HimalayanAuto.CFMoto.service;
 import com.HimalayanAuto.CFMoto.dto.api.PagedResponse;
 import com.HimalayanAuto.CFMoto.dto.purchasing.PurchasingDtos;
 import com.HimalayanAuto.CFMoto.model.identity.UserPrincipal;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
 
@@ -12,6 +13,11 @@ public interface PurchaseOrderService {
     PurchasingDtos.PurchaseOrderResponse approve(UUID id, PurchasingDtos.ApprovePurchaseOrderRequest req, UserPrincipal actor);
     PurchasingDtos.PurchaseOrderResponse order(UUID id, UserPrincipal actor);
     PurchasingDtos.PurchaseOrderResponse receiveGoods(UUID id, PurchasingDtos.ReceiveGoodsRequest req, UserPrincipal actor);
+
+    @Transactional
+    PurchasingDtos.PurchaseOrderResponse registerBike(UUID poId, UUID poItemId,
+                                                      PurchasingDtos.RegisterBikeRequest req, UserPrincipal actor);
+
     PurchasingDtos.PurchaseOrderResponse close(UUID id, UserPrincipal actor);
     PurchasingDtos.StatisticsResponse getStatistics();
     PagedResponse<PurchasingDtos.PurchaseOrderListResponse> list(

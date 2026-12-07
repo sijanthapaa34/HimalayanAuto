@@ -56,4 +56,6 @@ public interface MotorcycleRepository extends JpaRepository<Motorcycle, UUID> {
     long countByStatusAndDeletedAtIsNull(MotorcycleStatus status);
 
     boolean existsByVin(@NotBlank @Size(max = 17) String vin);
+
+    long countByPurchaseOrderItemId(UUID id);
 }

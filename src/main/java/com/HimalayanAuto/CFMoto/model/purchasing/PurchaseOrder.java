@@ -2,12 +2,15 @@ package com.HimalayanAuto.CFMoto.model.purchasing;
 
 import com.HimalayanAuto.CFMoto.model.common.BaseEntity;
 import com.HimalayanAuto.CFMoto.model.common.enums.PaymentStatus;
+import com.HimalayanAuto.CFMoto.model.common.enums.PurchaseStatus;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -42,6 +45,12 @@ public class PurchaseOrder extends BaseEntity {
     @JoinColumn(name = "supplier_id", nullable = false)
     private Supplier supplier;
 
+    @Column(name = "total_qty_ordered", nullable = false)
+    private Integer totalQtyOrdered = 0;
+
+    @Column(name = "total_qty_received", nullable = false)
+    private Integer totalQtyReceived = 0;
+
     /** Staff who created the PO. */
     @Column(name = "created_by", nullable = false)
     private UUID createdBy;
@@ -57,8 +66,9 @@ public class PurchaseOrder extends BaseEntity {
     private Instant expectedDelivery;
 
     /** DRAFT, SUBMITTED, APPROVED, ORDERED, PARTIAL_RECEIVED, RECEIVED, CLOSED, CANCELLED. */
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
-    private String status = "DRAFT";
+    private PurchaseStatus status;
 
     @Column(name = "invoice_no", length = 100)
     private String invoiceNo;
@@ -98,4 +108,21 @@ public class PurchaseOrder extends BaseEntity {
 
     @Column(columnDefinition = "TEXT")
     private String notes;
+
+    @OneToMany(mappedBy = "purchaseOrder", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<PurchaseOrderItem> items = new ArrayList<>();
+
+    public int totalQtyOrdered()  { return items.stream().mapToInt(PurchaseOrderItem::getQty).sum(); }
+    public int totalQtyReceived() { return items.stream().mapToInt(PurchaseOrderItem::getQtyReceived).sum(); }
+
+    // in PurchaseOrder
+    public void recalcReceiveStatus() {
+        if (totalQtyReceived == 0) return;                 // nothing arrived yet, leave status
+        if (totalQtyReceived >= totalQtyOrdered) {
+            this.status = PurchaseStatus.RECEIVED;
+            if (receivedAt == null) this.receivedAt = Instant.now();
+        } else {
+            this.status = PurchaseStatus.PARTIAL_RECEIVED;
+        }
+    }
 }

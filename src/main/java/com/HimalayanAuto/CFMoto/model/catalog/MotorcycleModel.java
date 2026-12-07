@@ -37,6 +37,9 @@ public class MotorcycleModel extends BaseEntity {
     @JoinColumn(name = "brand_id", nullable = false)
     private Brand brand;
 
+    @OneToMany(mappedBy = "model", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<Variant> variant;
+
     @Column(nullable = false, length = 60)
     private String name;
 

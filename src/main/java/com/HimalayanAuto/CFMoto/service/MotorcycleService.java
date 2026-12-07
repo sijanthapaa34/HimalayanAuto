@@ -2,9 +2,11 @@ package com.HimalayanAuto.CFMoto.service;
 
 import com.HimalayanAuto.CFMoto.dto.api.PagedResponse;
 import com.HimalayanAuto.CFMoto.dto.motorcycle.MotorcycleDtos;
+import com.HimalayanAuto.CFMoto.dto.purchasing.PurchasingDtos;
 import com.HimalayanAuto.CFMoto.model.common.enums.MotorcycleStatus;
 import com.HimalayanAuto.CFMoto.model.identity.UserPrincipal;
 import com.HimalayanAuto.CFMoto.model.inventory.Motorcycle;
+import com.HimalayanAuto.CFMoto.model.purchasing.PurchaseOrderItem;
 
 import java.util.UUID;
 
@@ -33,4 +35,6 @@ public interface MotorcycleService {
     java.util.List<MotorcycleDtos.PublicMotorcycleResponse> listPublic();
     // Statistics
     MotorcycleDtos.StatisticsResponse getStatistics();
+
+    Motorcycle registerFromPurchase(PurchaseOrderItem item, PurchasingDtos.RegisterBikeRequest req, UserPrincipal actor);
 }

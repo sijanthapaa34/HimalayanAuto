@@ -1,5 +1,7 @@
 package com.HimalayanAuto.CFMoto.model.purchasing;
 
+import com.HimalayanAuto.CFMoto.model.catalog.MotorcycleModel;
+import com.HimalayanAuto.CFMoto.model.catalog.Variant;
 import com.HimalayanAuto.CFMoto.model.common.BaseEntity;
 import com.HimalayanAuto.CFMoto.model.inventory.InventoryItem;
 import com.HimalayanAuto.CFMoto.model.inventory.Motorcycle;
@@ -40,13 +42,9 @@ public class PurchaseOrderItem extends BaseEntity {
     @JoinColumn(name = "inventory_item_id")
     private InventoryItem inventoryItem;
 
-    /** Set if ordering motorcycle units (placeholder; units created on GRN). */
-    @Column(name = "is_motorcycle", nullable = false)
-    private Boolean isMotorcycle = false;
-
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "motorcycle_id")
-    private Motorcycle motorcycle;
+    @JoinColumn(name = "motorcycle_variant_id")
+    private Variant variant;
 
     /** Display name (denormalized for PO history). */
     @Column(nullable = false, length = 200)

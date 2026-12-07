@@ -1,12 +1,10 @@
 package com.HimalayanAuto.CFMoto.dto.purchasing;
 
-import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.*;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -112,6 +110,7 @@ public record PurchasingDtos() {
             String description,
             Integer qty,
             Integer qtyReceived,
+            Integer registeredCount,
             BigDecimal unitCost,
             BigDecimal lineTotal,
             String supplierPartNo
@@ -127,11 +126,19 @@ public record PurchasingDtos() {
 
     public record CreatePurchaseOrderItemRequest(
             UUID inventoryItemId,
-            Boolean isMotorcycle,
-            UUID motorcycleId,
+            UUID motorcycleVariantId,
+            String description,
             @NotNull @Positive Integer qty,
             @NotNull @Positive BigDecimal unitCost,
             String supplierPartNo
+    ) {}
+
+    public record RegisterBikeRequest(
+            @NotBlank @Size(max = 40) String vin,          // chassis no
+            @NotBlank @Size(max = 40) String engineNo,
+            @NotNull @Min(2000) @Max(2100) Integer modelYear,
+            LocalDate receivedDate,                         // optional, defaults to today
+            String notes
     ) {}
 
     public record ReceiveGoodsRequest(

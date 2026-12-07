@@ -1,26 +1,26 @@
 package com.HimalayanAuto.CFMoto.serviceImpl;
 
 import com.HimalayanAuto.CFMoto.dto.api.PagedResponse;
+import com.HimalayanAuto.CFMoto.dto.inventory.InventoryDtos;
 import com.HimalayanAuto.CFMoto.dto.purchasing.PurchasingDtos;
 import com.HimalayanAuto.CFMoto.exception.BusinessException;
 import com.HimalayanAuto.CFMoto.exception.ResourceNotFoundException;
 import com.HimalayanAuto.CFMoto.mapper.PurchasingMapper;
+import com.HimalayanAuto.CFMoto.model.catalog.MotorcycleModel;
+import com.HimalayanAuto.CFMoto.model.catalog.Variant;
 import com.HimalayanAuto.CFMoto.model.common.enums.PaymentStatus;
-import com.HimalayanAuto.CFMoto.model.common.enums.MotorcycleStatus;
+import com.HimalayanAuto.CFMoto.model.common.enums.PurchaseStatus;
 import com.HimalayanAuto.CFMoto.model.common.enums.StockMovementType;
 import com.HimalayanAuto.CFMoto.model.identity.UserPrincipal;
 import com.HimalayanAuto.CFMoto.model.inventory.InventoryItem;
-import com.HimalayanAuto.CFMoto.model.inventory.Motorcycle;
 import com.HimalayanAuto.CFMoto.model.purchasing.PurchaseOrder;
 import com.HimalayanAuto.CFMoto.model.purchasing.PurchaseOrderItem;
-import com.HimalayanAuto.CFMoto.repository.inventory.InventoryItemRepository;
+import com.HimalayanAuto.CFMoto.repository.catalog.VariantRepository;
+import com.HimalayanAuto.CFMoto.repository.inventory.MotorcycleRepository;
 import com.HimalayanAuto.CFMoto.repository.purchasing.PurchaseOrderItemRepository;
 import com.HimalayanAuto.CFMoto.repository.purchasing.PurchaseOrderRepository;
 import com.HimalayanAuto.CFMoto.repository.purchasing.SupplierRepository;
-import com.HimalayanAuto.CFMoto.service.InventoryService;
-import com.HimalayanAuto.CFMoto.service.MotorcycleService;
-import com.HimalayanAuto.CFMoto.service.PurchaseOrderService;
-import com.HimalayanAuto.CFMoto.service.UserManagementService;
+import com.HimalayanAuto.CFMoto.service.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -46,6 +46,8 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
     private final SupplierRepository supplierRepo;
     private final PurchasingMapper mapper;
     private final UserManagementService userService;
+    private final VariantRepository variantRepository;
+    private final MotorcycleRepository motorcycleRepository;
 
     @Override
     @Transactional
@@ -74,7 +76,7 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
         log.info("Invoice assigned: {}", po.getInvoiceNo());
         po.setExpectedDelivery(req.expectedDelivery());
         po.setNotes(req.notes());
-        po.setStatus("DRAFT");
+        po.setStatus(PurchaseStatus.DRAFT);
 
         po = poRepo.save(po);
 
@@ -86,62 +88,26 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
 
             item.setPurchaseOrder(po);
 
-            boolean isMotorcycle =
-                    Boolean.TRUE.equals(itemReq.isMotorcycle());
+            boolean hasVariant = itemReq.motorcycleVariantId() != null;
+            boolean hasInventory = itemReq.inventoryItemId() != null;
 
-            item.setIsMotorcycle(isMotorcycle);
+            if (hasVariant == hasInventory) {   // both set or neither set
+                throw new BusinessException("INVALID_PURCHASE_ITEM",
+                        "Provide exactly one of motorcycleVariantId or inventoryItemId");
+            }
 
-            if (isMotorcycle) {
+            if (hasVariant) {
+                Variant variant = variantRepository
+                        .findByIdAndDeletedAtIsNull(itemReq.motorcycleVariantId())
+                        .orElseThrow(() -> new BusinessException("MOTORCYCLE_VARIANT_NOT_FOUND",
+                                "Motorcycle variant not found with id " + itemReq.motorcycleVariantId()));
 
-                if (itemReq.motorcycleId() == null) {
-                    throw new BusinessException("MOTORCYCLE_REQUIRED",
-                            "Motorcycle ID is required for motorcycle purchase items");
-                }
-
-                if (itemReq.inventoryItemId() != null) {
-                    throw new BusinessException("INVALID_PURCHASE_ITEM",
-                            "A purchase item cannot be both a motorcycle and an inventory item");
-                }
-                if (itemReq.qty() != 1) {
-                    throw new BusinessException("INVALID_MOTORCYCLE_QUANTITY",
-                            "Each motorcycle purchase line must reference exactly one unit");
-                }
-
-                Motorcycle motorcycle =
-                        motorcycleService.findById(itemReq.motorcycleId());
-                if (motorcycle.getStatus() != com.HimalayanAuto.CFMoto.model.common.enums.MotorcycleStatus.ORDERED
-                        && motorcycle.getStatus() != com.HimalayanAuto.CFMoto.model.common.enums.MotorcycleStatus.IN_TRANSIT) {
-                    throw new BusinessException("MOTORCYCLE_NOT_ORDERABLE",
-                            "Only motorcycles in ORDERED or IN_TRANSIT status can be added to a purchase order");
-                }
-
-                item.setMotorcycle(motorcycle);
-                item.setDescription(
-                        motorcycle.getVariant().getName()
-                );
-
+                item.setVariant(variant);
+                item.setDescription(variant.getModel().getName() + " " + variant.getName());
             } else {
-
-                if (itemReq.motorcycleId() != null) {
-                    throw new BusinessException("INVALID_PURCHASE_ITEM",
-                            "Motorcycle ID cannot be provided for an inventory item");
-                }
-
-                if (itemReq.inventoryItemId() == null) {
-
-                    // TODO: Create a new inventory item here.
-                    // Keep its stock at zero / unavailable until goods receipt.
-                    throw new BusinessException("INVENTORY_ITEM_REQUIRED",
-                            "Select an existing inventory item for a purchase line");
-
-                } else {
-
-                    InventoryItem inventoryItem =
-                            inventoryService.findById(itemReq.inventoryItemId());
-
-                    item.setInventoryItem(inventoryItem);
-                    item.setDescription(inventoryItem.getName());
-                }
+                InventoryItem inventoryItem = inventoryService.findById(itemReq.inventoryItemId());
+                item.setInventoryItem(inventoryItem);
+                item.setDescription(inventoryItem.getName());
             }
 
             item.setQty(itemReq.qty());
@@ -180,64 +146,42 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
     }
 
     @Override
-    @Transactional(readOnly = true)
     public PurchasingDtos.PurchaseOrderResponse getById(UUID id) {
-        return toResponse(poRepo.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("PurchaseOrder", id)));
+        return toResponse(findPo(id));
     }
 
     @Override
+    @Transactional
     public PurchasingDtos.PurchaseOrderResponse approve(UUID id, PurchasingDtos.ApprovePurchaseOrderRequest req, UserPrincipal actor) {
-        PurchaseOrder po = poRepo.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("PurchaseOrder", id));
-        if (!"DRAFT".equals(po.getStatus()) && !"SUBMITTED".equals(po.getStatus())) {
+        PurchaseOrder po = findPo(id);
+        if (po.getStatus() != PurchaseStatus.DRAFT && po.getStatus() != PurchaseStatus.SUBMITTED) {
             throw new BusinessException("INVALID_STATUS", "Only DRAFT/SUBMITTED POs can be approved");
         }
         po.setApprovedBy(actor.getId());
-        po.setStatus("APPROVED");
+        po.setStatus(PurchaseStatus.APPROVED);
         if (req.notes() != null) po.setNotes(req.notes());
-        po = poRepo.save(po);
-        return toResponse(po);
+        return toResponse(poRepo.save(po));
     }
 
     @Override
+    @Transactional
     public PurchasingDtos.PurchaseOrderResponse order(UUID id, UserPrincipal actor) {
-        PurchaseOrder po = poRepo.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("PurchaseOrder", id));
-        if (!"APPROVED".equals(po.getStatus())) {
+        PurchaseOrder po = findPo(id);
+        if (po.getStatus() != PurchaseStatus.APPROVED) {
             throw new BusinessException("INVALID_STATUS", "Only approved purchase orders can be ordered");
         }
-        for (PurchaseOrderItem item : poItemRepo.findByPurchaseOrderId(po.getId())) {
-            if (Boolean.TRUE.equals(item.getIsMotorcycle()) && item.getMotorcycle() != null
-                    && item.getMotorcycle().getStatus()
-                    == com.HimalayanAuto.CFMoto.model.common.enums.MotorcycleStatus.ORDERED) {
-                motorcycleService.updateStatus(item.getMotorcycle().getId(),
-                        new com.HimalayanAuto.CFMoto.dto.motorcycle.MotorcycleDtos.MotorcycleStatusUpdateRequest(
-                                com.HimalayanAuto.CFMoto.model.common.enums.MotorcycleStatus.IN_TRANSIT,
-                                "Purchase order " + po.getPoNo() + " ordered"),
-                        actor);
-            }
-        }
-        po.setStatus("ORDERED");
+        po.setStatus(PurchaseStatus.ORDERED);
         po.setOrderedAt(Instant.now());
-        po = poRepo.save(po);
-        return toResponse(po);
+        return toResponse(poRepo.save(po));
     }
 
     @Override
+    @Transactional
     public PurchasingDtos.PurchaseOrderResponse receiveGoods(UUID id, PurchasingDtos.ReceiveGoodsRequest req, UserPrincipal actor) {
-        PurchaseOrder po = poRepo.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("PurchaseOrder", id));
-        if (!"ORDERED".equals(po.getStatus()) && !"PARTIAL_RECEIVED".equals(po.getStatus())) {
-            throw new BusinessException("INVALID_STATUS",
-                    "Goods can only be received for an ordered or partially received purchase order");
-        }
-        PurchaseOrderItem item = poItemRepo.findById(req.poItemId())
-                .orElseThrow(() -> new ResourceNotFoundException("PurchaseOrderItem", req.poItemId()));
-        if (!item.getPurchaseOrder().getId().equals(po.getId())) {
-            throw new BusinessException("PURCHASE_ITEM_MISMATCH",
-                    "The purchase item does not belong to this purchase order");
-        }
+        PurchaseOrder po = findPo(id);
+        assertReceivable(po);
+
+        PurchaseOrderItem item = findItemOfPo(req.poItemId(), po);
 
         int newReceived = item.getQtyReceived() + req.qtyReceived();
         if (newReceived > item.getQty()) {
@@ -246,75 +190,66 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
         item.setQtyReceived(newReceived);
         poItemRepo.save(item);
 
-        if (item.getInventoryItem() != null) {
+        if (item.getInventoryItem()!=null) {
             UUID inventoryItemId = item.getInventoryItem().getId();
-            inventoryService.recordMovement(new com.HimalayanAuto.CFMoto.dto.inventory.InventoryDtos.StockMovementRequest(
-                    inventoryItemId,
-                    StockMovementType.RECEIVE,
-                    req.qtyReceived(),
-                    "Purchase receipt",
-                    null,
-                    po.getId(),
-                    "PURCHASE_ORDER",
-                    po.getPoNo()
-            ), actor);
+            inventoryService.recordMovement(new InventoryDtos.StockMovementRequest(
+                    inventoryItemId, StockMovementType.RECEIVE, req.qtyReceived(),
+                    "Purchase receipt", null, po.getId(), "PURCHASE_ORDER", po.getPoNo()), actor);
             inventoryService.updateCostPrice(inventoryItemId,
-                    new com.HimalayanAuto.CFMoto.dto.inventory.InventoryDtos.UpdateCostPriceRequest(
-                            item.getUnitCost(), "Updated from purchase order " + po.getPoNo()),
-                    actor);
-        } else if (Boolean.TRUE.equals(item.getIsMotorcycle())) {
-            if (newReceived != item.getQty()) {
-                throw new BusinessException("PARTIAL_MOTORCYCLE_RECEIPT_UNSUPPORTED",
-                        "A motorcycle unit must be received as a whole unit");
-            }
-            if (item.getMotorcycle() == null) {
-                throw new BusinessException("MOTORCYCLE_REQUIRED",
-                        "The purchase item is not linked to a motorcycle unit");
-            }
-            Motorcycle motorcycle = motorcycleService.findById(item.getMotorcycle().getId());
-            if (motorcycle.getStatus() == MotorcycleStatus.ORDERED) {
-                motorcycleService.updateStatus(motorcycle.getId(),
-                        new com.HimalayanAuto.CFMoto.dto.motorcycle.MotorcycleDtos.MotorcycleStatusUpdateRequest(
-                                MotorcycleStatus.IN_TRANSIT,
-                                "Supplier dispatch recorded during receipt for PO " + po.getPoNo()),
-                        actor);
-            } else if (motorcycle.getStatus() != MotorcycleStatus.IN_TRANSIT) {
-                throw new BusinessException("MOTORCYCLE_NOT_IN_TRANSIT",
-                        "A motorcycle must be ORDERED or IN_TRANSIT before it can be received (current status: "
-                                + motorcycle.getStatus() + ")");
-            }
-            motorcycleService.updateStatus(item.getMotorcycle().getId(),
-                    new com.HimalayanAuto.CFMoto.dto.motorcycle.MotorcycleDtos.MotorcycleStatusUpdateRequest(
-                            MotorcycleStatus.RECEIVED,
-                            "Received against purchase order " + po.getPoNo()),
-                    actor);
+                    new InventoryDtos.UpdateCostPriceRequest(item.getUnitCost(),
+                            "Updated from purchase order " + po.getPoNo()), actor);
         }
 
-        // Check if all items fully received
-        List<PurchaseOrderItem> items = poItemRepo.findByPurchaseOrderId(po.getId());
-        boolean allReceived = items.stream().allMatch(i -> i.getQtyReceived().equals(i.getQty()));
-        if (allReceived) {
-            po.setStatus("RECEIVED");
-            po.setReceivedAt(Instant.now());
-        } else {
-            po.setStatus("PARTIAL_RECEIVED");
-        }
-        po = poRepo.save(po);
+        recalcReceiveStatus(po);
         log.info("Goods received: {} {} for PO {} by {}", req.qtyReceived(), item.getDescription(), po.getPoNo(), actor.getUsername());
+        return toResponse(poRepo.save(po));
+    }
+
+    @Override
+    @Transactional
+    public PurchasingDtos.PurchaseOrderResponse registerBike(UUID poId, UUID poItemId,
+                                                             PurchasingDtos.RegisterBikeRequest req, UserPrincipal actor) {
+
+        PurchaseOrder po = findPo(poId);
+
+        // bikes can still be registered after the PO hits RECEIVED, just not once it's closed/cancelled
+        if (po.getStatus() != PurchaseStatus.ORDERED
+                && po.getStatus() != PurchaseStatus.PARTIAL_RECEIVED
+                && po.getStatus() != PurchaseStatus.RECEIVED) {
+            throw new BusinessException("INVALID_STATUS", "Cannot register bikes for a PO in status " + po.getStatus());
+        }
+
+        PurchaseOrderItem item = findItemOfPo(poItemId, po);
+        if (item.getVariant() == null) {
+            throw new BusinessException("NOT_A_MOTORCYCLE_LINE", "This line is not a motorcycle line");
+        }
+
+        long registered = motorcycleRepository.countByPurchaseOrderItemId(item.getId());
+        if (registered >= item.getQtyReceived()) {
+            throw new BusinessException("NO_UNREGISTERED_UNITS",
+                    "All received units are already registered. Record the goods receipt first.");
+        }
+
+        motorcycleService.registerFromPurchase(item, req, actor);
         return toResponse(po);
     }
 
     @Override
+    @Transactional
     public PurchasingDtos.PurchaseOrderResponse close(UUID id, UserPrincipal actor) {
-        PurchaseOrder po = poRepo.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("PurchaseOrder", id));
-        if (!"RECEIVED".equals(po.getStatus())) {
-            throw new BusinessException("INVALID_STATUS", "Only fully received purchase orders can be closed");
+        PurchaseOrder po = findPo(id);
+        for (PurchaseOrderItem i : poItemRepo.findByPurchaseOrderId(po.getId())) {
+            if (i.getVariant() != null
+                    && motorcycleRepository.countByPurchaseOrderItemId(i.getId()) < i.getQtyReceived()) {
+                throw new BusinessException("UNREGISTERED_BIKES", "Register all received bikes before closing");
+            }
         }
-        po.setStatus("CLOSED");
+        if (po.getStatus() != PurchaseStatus.RECEIVED && po.getStatus() != PurchaseStatus.PARTIAL_RECEIVED) {
+            throw new BusinessException("INVALID_STATUS", "Only received or partially received POs can be closed");
+        }
+        po.setStatus(PurchaseStatus.CLOSED);
         po.setClosedAt(Instant.now());
-        po = poRepo.save(po);
-        return toResponse(po);
+        return toResponse(poRepo.save(po));
     }
 
     @Override
@@ -376,7 +311,7 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
                 poItemRepo.findByPurchaseOrderId(po.getId())
                         .stream()
                         .map(item -> {
-                            var itemResponse = mapper.toPoItemResponse(item);
+                            var itemResponse = mapper.toPoItemResponse(item, (int) motorcycleRepository.countByPurchaseOrderItemId(item.getId()));
 
                             return new PurchasingDtos.PurchaseOrderItemResponse(
                                     itemResponse.id(),
@@ -384,12 +319,13 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
                                     itemResponse.itemSku(),
                                     itemResponse.itemName(),
                                     itemResponse.isMotorcycle(),
-                                    item.getMotorcycle() != null
-                                            ? item.getMotorcycle().getId()
+                                    item.getVariant() != null
+                                            ? item.getVariant().getId()
                                             : null,
                                     itemResponse.description(),
                                     itemResponse.qty(),
                                     itemResponse.qtyReceived(),
+                                    itemResponse.registeredCount(),
                                     itemResponse.unitCost(),
                                     itemResponse.lineTotal(),
                                     itemResponse.supplierPartNo()
@@ -430,5 +366,36 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
     }
     private String generatePoNo() {
         return "PO-" + java.time.LocalDate.now().getYear() + "-" + System.currentTimeMillis() % 100000;
+    }
+
+    private PurchaseOrder findPo(UUID id) {
+        return poRepo.findById(id).orElseThrow(() -> new ResourceNotFoundException("PurchaseOrder", id));
+    }
+
+    private void assertReceivable(PurchaseOrder po) {
+        if (po.getStatus() != PurchaseStatus.ORDERED && po.getStatus() != PurchaseStatus.PARTIAL_RECEIVED) {
+            throw new BusinessException("INVALID_STATUS",
+                    "Goods can only be received for an ordered or partially received purchase order");
+        }
+    }
+
+    private PurchaseOrderItem findItemOfPo(UUID itemId, PurchaseOrder po) {
+        PurchaseOrderItem item = poItemRepo.findById(itemId)
+                .orElseThrow(() -> new ResourceNotFoundException("PurchaseOrderItem", itemId));
+        if (!item.getPurchaseOrder().getId().equals(po.getId())) {
+            throw new BusinessException("PURCHASE_ITEM_MISMATCH", "The purchase item does not belong to this purchase order");
+        }
+        return item;
+    }
+
+    private void recalcReceiveStatus(PurchaseOrder po) {
+        List<PurchaseOrderItem> items = poItemRepo.findByPurchaseOrderId(po.getId());
+        boolean all = items.stream().allMatch(i -> i.getQtyReceived() >= i.getQty());
+        if (all) {
+            po.setStatus(PurchaseStatus.RECEIVED);
+            if (po.getReceivedAt() == null) po.setReceivedAt(Instant.now());
+        } else {
+            po.setStatus(PurchaseStatus.PARTIAL_RECEIVED);
+        }
     }
 }

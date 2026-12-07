@@ -3,6 +3,7 @@ package com.HimalayanAuto.CFMoto.serviceImpl;
 
 import com.HimalayanAuto.CFMoto.dto.api.PagedResponse;
 import com.HimalayanAuto.CFMoto.dto.motorcycle.MotorcycleDtos;
+import com.HimalayanAuto.CFMoto.dto.purchasing.PurchasingDtos;
 import com.HimalayanAuto.CFMoto.exception.BusinessException;
 import com.HimalayanAuto.CFMoto.exception.ResourceNotFoundException;
 import com.HimalayanAuto.CFMoto.mapper.MotorcycleMapper;
@@ -15,6 +16,7 @@ import com.HimalayanAuto.CFMoto.model.identity.UserPrincipal;
 import com.HimalayanAuto.CFMoto.model.inventory.Motorcycle;
 import com.HimalayanAuto.CFMoto.model.inventory.MotorcycleEvent;
 import com.HimalayanAuto.CFMoto.model.inventory.Reservation;
+import com.HimalayanAuto.CFMoto.model.purchasing.PurchaseOrderItem;
 import com.HimalayanAuto.CFMoto.repository.catalog.BrandRepository;
 import com.HimalayanAuto.CFMoto.repository.catalog.MotorcycleModelRepository;
 import com.HimalayanAuto.CFMoto.repository.catalog.SpecificationRepository;
@@ -33,6 +35,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.*;
 
 /**
@@ -252,9 +255,7 @@ public class MotorcycleServiceImpl implements MotorcycleService {
         );
 
         motorcycle.setIsPricePublished(
-                req.motorcycle().isPricePublished() != null
-                        ? req.motorcycle().isPricePublished()
-                        : true
+                req.motorcycle().isPricePublished() == null || req.motorcycle().isPricePublished()
         );
 
         motorcycle.setNotes(req.motorcycle().notes());
@@ -270,6 +271,41 @@ public class MotorcycleServiceImpl implements MotorcycleService {
 
         emitEvent(motorcycle, MotorcycleStatus.ORDERED, actor, "Motorcycle registered in inventory");
         return mapper.toResponse(motorcycle);
+    }
+
+    @Transactional
+    public Motorcycle registerFromPurchase(PurchaseOrderItem item,
+                                           PurchasingDtos.RegisterBikeRequest req,
+                                           UserPrincipal actor) {
+
+        String vin = req.vin().trim().toUpperCase();
+        String engineNo = req.engineNo().trim().toUpperCase();
+
+        if (motorcycleRepo.existsByVin(vin))
+            throw new BusinessException("DUPLICATE_CHASSIS_NO", "Chassis/VIN already registered: " + vin);
+        if (motorcycleRepo.existsByEngineNo(engineNo))
+            throw new BusinessException("DUPLICATE_ENGINE_NO", "Engine number already registered: " + engineNo);
+
+        Motorcycle bike = new Motorcycle();
+        bike.setPurchaseOrderItem(item);
+        bike.setVariant(item.getVariant());
+        bike.setStockId(generateStockId());
+        bike.setVin(vin);
+        bike.setEngineNo(engineNo);
+        bike.setModelYear(req.modelYear());
+        bike.setPurchaseDate(req.receivedDate() != null ? req.receivedDate() : LocalDate.now());
+        bike.setCostPrice(item.getUnitCost());
+        bike.setStatus(MotorcycleStatus.RECEIVED);
+        bike.setNotes(req.notes());
+        // sellingPrice left null until a manager sets it; regNo is set after transport office registration
+
+        bike = motorcycleRepo.save(bike);
+
+        // your docs say MotorcycleEvent is the authoritative lifecycle, so log the first event here.
+        // Use whatever your updateStatus uses internally, e.g.:
+        emitEvent(bike, MotorcycleStatus.ORDERED, actor, "Motorcycle registered in inventory");
+
+        return bike;
     }
 
     @Override

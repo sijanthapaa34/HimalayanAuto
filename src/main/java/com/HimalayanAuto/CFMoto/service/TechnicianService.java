@@ -18,5 +18,8 @@ public interface TechnicianService {
     Page<ServiceDtos.TechnicianResponse> search(String q, Pageable pageable);
 
     @Transactional
-    void delete(UUID id);
+    void deactivate(UUID id);
+
+    @Transactional
+    ServiceDtos.TechnicianResponse setActive(UUID id, boolean active);
 }

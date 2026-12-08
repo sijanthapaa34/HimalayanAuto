@@ -10,7 +10,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Instant;
 import java.util.UUID;
 
 @Service
@@ -31,7 +30,7 @@ public class TechnicianServiceImpl implements com.HimalayanAuto.CFMoto.service.T
     @Transactional(readOnly = true)
     @Override
     public ServiceDtos.TechnicianResponse getById(UUID id) {
-        return ServiceDtos.TechnicianResponse.from(findActive(id));
+        return ServiceDtos.TechnicianResponse.from(findExisting(id));
     }
 
     @Transactional(readOnly = true)
@@ -44,13 +43,23 @@ public class TechnicianServiceImpl implements com.HimalayanAuto.CFMoto.service.T
 
     @Transactional
     @Override
-    public void delete(UUID id) {
-        Technician t = findActive(id);
-        t.setDeletedAt(Instant.now());   // soft delete
+    public void deactivate(UUID id) {
+        Technician t = findExisting(id);
+        t.setIsActive(false);
+        t.setDeletedAt(null);
     }
 
-    private Technician findActive(UUID id) {
-        return technicianRepository.findByIdAndDeletedAtIsNull(id)
+    @Transactional
+    @Override
+    public ServiceDtos.TechnicianResponse setActive(UUID id, boolean active) {
+        Technician t = findExisting(id);
+        t.setIsActive(active);
+        t.setDeletedAt(null);
+        return ServiceDtos.TechnicianResponse.from(technicianRepository.save(t));
+    }
+
+    private Technician findExisting(UUID id) {
+        return technicianRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Technician not found ", id));
     }
 }

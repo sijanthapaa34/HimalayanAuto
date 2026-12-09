@@ -44,7 +44,16 @@ public class TechnicianController {
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable UUID id) {
-        technicianService.delete(id);
+        technicianService.deactivate(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @PatchMapping("/{id}/active")
+    public ResponseEntity<ApiResponse<ServiceDtos.TechnicianResponse>> setActive(
+            @PathVariable UUID id,
+            @Valid @RequestBody ServiceDtos.SetTechnicianActiveRequest request) {
+        return ResponseEntity.ok(ApiResponse.ok(
+                technicianService.setActive(id, request.active())
+        ));
     }
 }

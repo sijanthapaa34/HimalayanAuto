@@ -118,7 +118,6 @@ public class UserManagementServiceImpl implements UserManagementService {
     @Transactional(readOnly = true)
     public List<MiscDtos.UserManagementResponseSummary> list() {
         return userRepo.findAll().stream()
-                .filter(u -> u.getDeletedAt() == null)
                 .map(mapper::toManagementResponseSummary).toList();
     }
 

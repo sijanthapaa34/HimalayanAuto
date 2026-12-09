@@ -246,19 +246,46 @@ public record ServiceDtos() {
 
     public record FinalizeJobCardRequest(String notes) {}
 
+
     public record CreateTechnicianRequest(
-            @NotBlank @Size(max = 100) String fullName,
-            @Size(max = 20) String phone
+            @NotBlank
+            @Size(max = 150)
+            String fullName,
+
+            @Size(max = 20)
+            String phone,
+
+            String permanentAddress,
+
+            String temporaryAddress,
+
+            LocalDate joinedDate
     ) {}
+
+    public record SetTechnicianActiveRequest(@NotNull Boolean active) {}
 
     public record TechnicianResponse(
             UUID id,
             String fullName,
             String phone,
+            String permanentAddress,
+            String temporaryAddress,
+            LocalDate joinedDate,
+            Boolean isActive,
             Instant createdAt
     ) {
         public static TechnicianResponse from(Technician t) {
-            return new TechnicianResponse(t.getId(), t.getFullName(), t.getPhone(), t.getCreatedAt());
+            return new TechnicianResponse(
+                    t.getId(),
+                    t.getFullName(),
+                    t.getPhone(),
+                    t.getPermanentAddress(),
+                    t.getTemporaryAddress(),
+                    t.getJoinedDate(),
+                    Boolean.TRUE.equals(t.getIsActive()) && t.getDeletedAt() == null,
+                    t.getCreatedAt()
+            );
         }
     }
+
 }

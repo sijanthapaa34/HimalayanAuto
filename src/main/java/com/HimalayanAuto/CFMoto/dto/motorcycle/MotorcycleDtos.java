@@ -80,7 +80,7 @@ public record MotorcycleDtos() {
     public record MotorcycleEventResponse(
             UUID id,
             MotorcycleStatus eventType,
-            java.time.Instant occurredAt,
+            Instant occurredAt,
             UUID userId,
             String reason
     ) {}

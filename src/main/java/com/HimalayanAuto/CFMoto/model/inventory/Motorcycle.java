@@ -112,4 +112,93 @@ public class Motorcycle extends BaseEntity {
 
     @Column(name = "delivered_at")
     private Instant deliveredAt;
+
+    // ─── Website Management (staff-curated public listing content) ─────────
+    //
+    // Everything below is PUBLIC-WEBSITE ONLY — it never touches the stock/
+    // lifecycle fields above. Structured collections are stored as JSON
+    // documents in TEXT columns and parsed/validated in the WebsiteService;
+    // this keeps the editorial content schema flexible (staff can add any
+    // number of spec rows, gallery photos, colour swatches...) without
+    // migrations for every new row.
+    //
+    // STAFF-ONLY fields (costPrice, notes) are NEVER mapped into the public
+    // DTOs — see dto/website/WebsiteDtos + serviceImpl/WebsiteServiceImpl.
+
+    /** Website visibility switch (master kill switch per listing). */
+    @Column(name = "is_website_published", nullable = false)
+    private Boolean isWebsitePublished = false;
+
+    /** When the listing was last published (drives 'Published 2d ago' UI). */
+    @Column(name = "website_published_at")
+    private Instant websitePublishedAt;
+
+    /** Starred listings appear in the homepage 'Featured motorcycles' slideshow. */
+    @Column(name = "is_featured", nullable = false)
+    private Boolean isFeatured = false;
+
+    /** Public price override; NULL → fall back to sellingPrice (if published). */
+    @Column(name = "public_price", precision = 14, scale = 2)
+    private BigDecimal publicPrice;
+
+    /** Website discount badge, e.g. 5 → '5% off' on cards and detail pages. */
+    @Column(name = "website_discount_percent", nullable = false)
+    private Integer websiteDiscountPercent = 0;
+
+    /** Full-viewport cinematic hero photo (chapter 1 of the detail page). */
+    @Column(name = "hero_image", length = 255)
+    private String heroImage;
+
+    /** Short punchy line over the hero photo. */
+    @Column(length = 180)
+    private String tagline;
+
+    /** Overview chapter text (multi-paragraph allowed). */
+    @Column(columnDefinition = "TEXT")
+    private String overview;
+
+    /**
+     * Listing photos — first photo is the cover used on cards.
+     * JSON array of URL strings: '["/uploads/x.png", "/uploads/y.png"]'.
+     */
+    @Column(name = "website_images", columnDefinition = "TEXT")
+    private String websiteImages;
+
+    /** Design gallery photos (chapter 2). JSON array of URL strings. */
+    @Column(name = "design_gallery", columnDefinition = "TEXT")
+    private String designGallery;
+
+    /**
+     * Engine & Performance rows (chapter 3) — any number of label/value pairs,
+     * e.g. Displacement → '449 cc'. JSON array of {label,value}.
+     */
+    @Column(name = "engine_specs", columnDefinition = "TEXT")
+    private String engineSpecs;
+
+    /** Feature cards (chapter 4). JSON array of {title,description}. */
+    @Column(columnDefinition = "TEXT")
+    private String features;
+
+    /** Lifestyle photo collage (chapter 5). JSON array of URL strings. */
+    @Column(name = "lifestyle_images", columnDefinition = "TEXT")
+    private String lifestyleImages;
+
+    /** Colour options (chapter 6). JSON array of {name,hex,image}. */
+    @Column(columnDefinition = "TEXT")
+    private String colors;
+
+    /**
+     * Grouped tech specs (chapter 7) — group + label + value rows, e.g.
+     * group 'Dimensions & Weight'. JSON array of {group,label,value}.
+     */
+    @Column(name = "tech_specs", columnDefinition = "TEXT")
+    private String techSpecs;
+
+    /** Bullet highlights shown on cards/badges (chapter 8). JSON array of strings. */
+    @Column(columnDefinition = "TEXT")
+    private String highlights;
+
+    /** Public listing description (chapter 8, above the enquiry CTA). */
+    @Column(name = "public_description", columnDefinition = "TEXT")
+    private String publicDescription;
 }

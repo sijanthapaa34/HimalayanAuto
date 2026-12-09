@@ -99,4 +99,25 @@ public class InventoryItem extends BaseEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "default_supplier_id")
     private Supplier defaultSupplier;
+
+    // ─── Website Management (staff-curated public product content) ─────────
+    //
+    // Public website surface for accessories / spare parts. costPrice,
+    // minPrice, supplier and stock location are STAFF-ONLY and are never
+    // mapped into the public DTOs (see dto/website/WebsiteDtos).
+
+    /** Starred products appear in the homepage 'Featured gear & parts' slideshow. */
+    @Column(name = "is_featured", nullable = false)
+    private Boolean isFeatured = false;
+
+    /**
+     * Website price override; NULL → the public site shows sellingPrice.
+     * When lower than sellingPrice the site derives and shows the % saved.
+     */
+    @Column(name = "public_price", precision = 14, scale = 2)
+    private BigDecimal publicPrice;
+
+    /** Website photo gallery — first photo is the cover. JSON array of URL strings. */
+    @Column(name = "website_images", columnDefinition = "TEXT")
+    private String websiteImages;
 }

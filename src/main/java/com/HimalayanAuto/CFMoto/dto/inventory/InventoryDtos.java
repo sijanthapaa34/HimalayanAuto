@@ -287,7 +287,7 @@ public record InventoryDtos() {
             BigDecimal unitCost,
             UUID userId,
             String userName,
-            java.time.Instant createdAt
+            Instant createdAt
     ) {}
 
     public record CategoryResponse(

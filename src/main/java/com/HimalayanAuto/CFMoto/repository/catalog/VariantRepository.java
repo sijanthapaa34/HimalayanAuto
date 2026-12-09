@@ -4,6 +4,7 @@ import com.HimalayanAuto.CFMoto.model.catalog.Variant;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import org.springframework.data.jpa.repository.JpaRepository;
+
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;

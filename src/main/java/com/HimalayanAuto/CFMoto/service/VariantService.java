@@ -1,10 +1,13 @@
 package com.HimalayanAuto.CFMoto.service;
 
+import com.HimalayanAuto.CFMoto.dto.catalog.CatalogDtos;
 import com.HimalayanAuto.CFMoto.model.catalog.MotorcycleModel;
 import com.HimalayanAuto.CFMoto.model.catalog.Variant;
 import jakarta.validation.constraints.*;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -20,5 +23,10 @@ public interface VariantService {
                            Boolean isPublished,
                            @Min(0) Integer intedisplayOrderger);
 
-    Map<String, String> getVariantsByModelSlug(String slug);
+    List<CatalogDtos.VariantResponse> getVariantsByModelSlug(String slug);
+
+    CatalogDtos.VariantResponse create(CatalogDtos.CreateVariantRequest req);
+
+    List<CatalogDtos.VariantResponse> list();
+
 }

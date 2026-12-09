@@ -30,8 +30,7 @@ public interface PurchasingMapper {
     @Mapping(target = "invoiceNo", source = "invoiceNo")
     PurchasingDtos.PurchaseOrderListResponse toListPoResponse(PurchaseOrder po);
 
-    @Mapping(target = "itemSku", source = "inventoryItem.sku")
-    @Mapping(target = "itemName", source = "inventoryItem.name")
+
     @Mapping(target="registeredCount", source="registered")
     PurchasingDtos.PurchaseOrderItemResponse toPoItemResponse(PurchaseOrderItem item, int registered);
 }

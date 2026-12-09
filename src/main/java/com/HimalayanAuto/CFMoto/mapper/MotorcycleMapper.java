@@ -1,6 +1,6 @@
 package com.HimalayanAuto.CFMoto.mapper;
 
-import com.HimalayanAuto.CFMoto.dto.motorcycle.BrandDtos;
+import com.HimalayanAuto.CFMoto.dto.catalog.CatalogDtos;
 import com.HimalayanAuto.CFMoto.dto.motorcycle.MotorcycleDtos;
 import com.HimalayanAuto.CFMoto.model.catalog.Brand;
 import com.HimalayanAuto.CFMoto.model.catalog.MotorcycleModel;
@@ -11,8 +11,6 @@ import com.HimalayanAuto.CFMoto.model.inventory.MotorcycleEvent;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.factory.Mappers;
-
-import java.util.List;
 
 /**
  * Maps between Motorcycle entities and DTOs.
@@ -57,19 +55,19 @@ public interface MotorcycleMapper {
 
     // ===== Catalog =====
 
-    MotorcycleDtos.VariantResponse toVariantResponse(Variant variant);
+    CatalogDtos.VariantResponse toVariantResponse(Variant variant);
 
-    MotorcycleDtos.SpecificationResponse toSpecResponse(Specification spec);
+    CatalogDtos.SpecResponse toSpecResponse(Specification spec);
 
-    @Mapping(target = "brandName", source = "brand.name")
-    @Mapping(target = "brandSlug", source = "brand.slug")
-    @Mapping(target = "variants", ignore = true)
-    @Mapping(target = "specifications", ignore = true)
-    MotorcycleDtos.ModelDetailResponse toModelDetail(MotorcycleModel model);
+    @Mapping(target = "brandId", source = "m.brand.id")
+    @Mapping(target = "brandName", source = "m.brand.name")
+    CatalogDtos.ModelResponse toModelDetail(MotorcycleModel m);
 
-    BrandDtos.BrandResponse toBrandResponse(Brand brand);
+    CatalogDtos.BrandResponse toBrandResponse(Brand brand);
 
-    @Mapping(target = "modelName", source = "variant.model.name")
-    @Mapping(target = "color", source = "variant.color")
     MotorcycleDtos.MotorcycleListResponse toListResponse(Motorcycle motorcycle);
+
+    @Mapping(target = "brandId", source = "m.brand.id")
+    @Mapping(target = "brandName", source = "m.brand.name")
+    CatalogDtos.ModelResponse toModelResponse(MotorcycleModel m);
 }

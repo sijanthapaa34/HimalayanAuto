@@ -12,4 +12,6 @@ public interface SpecificationRepository extends JpaRepository<Specification, UU
     List<Specification> findByVariantIdOrderByGroupAscDisplayOrderAsc(UUID variantId);
 
     boolean existsByVariant_IdAndKey(java.util.UUID id, @NotBlank @Size(max = 60) String key);
+
+    void deleteByVariant_Id(UUID id);
 }

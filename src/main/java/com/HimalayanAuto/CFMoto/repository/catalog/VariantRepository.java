@@ -15,4 +15,8 @@ public interface VariantRepository extends JpaRepository<Variant, UUID> {
     Collection<Variant> findByModel_Slug(String slug);
 
     Optional<Variant> findByIdAndDeletedAtIsNull(UUID uuid);
+
+    boolean existsByModel_IdAndDeletedAtIsNull(UUID modelId);
+
+    boolean existsByModel_IdAndNameIgnoreCaseAndColorIgnoreCaseAndDeletedAtIsNull(UUID id, @NotBlank String name, @NotBlank String color);
 }

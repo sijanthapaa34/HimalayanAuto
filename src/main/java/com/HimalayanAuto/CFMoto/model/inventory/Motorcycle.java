@@ -94,7 +94,7 @@ public class Motorcycle extends BaseEntity {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
-    private MotorcycleStatus status = MotorcycleStatus.ORDERED;
+    private MotorcycleStatus status = MotorcycleStatus.RECEIVED;
 
     @Column(columnDefinition = "TEXT")
     private String notes;

@@ -51,10 +51,6 @@ public class Variant extends BaseEntity {
     @Column(name = "color_hex", length = 7)
     private String colorHex;
 
-    /**
-     * Catalog list price in NPR, ex-showroom Pokhara, including VAT.
-     * Stored as NUMERIC(14,2). NEVER use Double/Float for money.
-     */
     @Column(name = "price_npr", nullable = false, precision = 14, scale = 2)
     private BigDecimal priceNpr;
 

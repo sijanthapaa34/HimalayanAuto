@@ -2,6 +2,7 @@ package com.HimalayanAuto.CFMoto.controller;
 
 import com.HimalayanAuto.CFMoto.dto.api.ApiResponse;
 import com.HimalayanAuto.CFMoto.dto.api.PagedResponse;
+import com.HimalayanAuto.CFMoto.dto.catalog.CatalogDtos;
 import com.HimalayanAuto.CFMoto.dto.motorcycle.MotorcycleDtos;
 import com.HimalayanAuto.CFMoto.model.common.enums.MotorcycleStatus;
 import com.HimalayanAuto.CFMoto.model.identity.UserPrincipal;
@@ -35,18 +36,9 @@ public class MotorcycleController {
     private final MotorcycleService motorcycleService;
     private final MotorcycleModelService modelService;
 
-    // ===== Public endpoints (no auth) =====
-
     @GetMapping("/public")
     public ResponseEntity<ApiResponse<List<MotorcycleDtos.PublicMotorcycleResponse>>> listPublic() {
         return ResponseEntity.ok(ApiResponse.ok(motorcycleService.listPublic()));
-    }
-
-    @GetMapping("/brands")
-    public ResponseEntity<ApiResponse<Map<String, String>>> getAllBrands() {
-        return ResponseEntity.ok(
-                ApiResponse.ok(modelService.getAllBrands())
-        );
     }
 
     @GetMapping("/brands/{slug}/models")
@@ -57,16 +49,8 @@ public class MotorcycleController {
         );
     }
 
-    @GetMapping("/models/{slug}/variants")
-    public ResponseEntity<ApiResponse<Map<String, String>>> getVariantsByModelSlug(
-            @PathVariable String slug) {
-        return ResponseEntity.ok(
-                ApiResponse.ok(modelService.getVariantsByModelSlug(slug))
-        );
-    }
-
     @GetMapping("/public/models/{slug}")
-    public ResponseEntity<ApiResponse<MotorcycleDtos.ModelDetailResponse>> getModelBySlug(@PathVariable String slug) {
+    public ResponseEntity<ApiResponse<CatalogDtos.ModelResponse>> getModelBySlug(@PathVariable String slug) {
         return ResponseEntity.ok(ApiResponse.ok(modelService.getModelBySlug(slug)));
     }
 

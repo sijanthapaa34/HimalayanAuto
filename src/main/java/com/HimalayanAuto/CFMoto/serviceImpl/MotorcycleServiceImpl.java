@@ -260,7 +260,7 @@ public class MotorcycleServiceImpl implements MotorcycleService {
 
         motorcycle.setNotes(req.motorcycle().notes());
 
-        motorcycle.setStatus(MotorcycleStatus.ORDERED);
+        motorcycle.setStatus(MotorcycleStatus.RECEIVED);
 
         motorcycle = motorcycleRepo.save(motorcycle);
 
@@ -269,7 +269,7 @@ public class MotorcycleServiceImpl implements MotorcycleService {
         // 8. RECORD MOTORCYCLE EVENT
         // =====================================================
 
-        emitEvent(motorcycle, MotorcycleStatus.ORDERED, actor, "Motorcycle registered in inventory");
+        emitEvent(motorcycle, MotorcycleStatus.RECEIVED, actor, "Motorcycle registered in inventory");
         return mapper.toResponse(motorcycle);
     }
 
@@ -303,7 +303,7 @@ public class MotorcycleServiceImpl implements MotorcycleService {
 
         // your docs say MotorcycleEvent is the authoritative lifecycle, so log the first event here.
         // Use whatever your updateStatus uses internally, e.g.:
-        emitEvent(bike, MotorcycleStatus.ORDERED, actor, "Motorcycle registered in inventory");
+        emitEvent(bike, MotorcycleStatus.RECEIVED, actor, "Motorcycle registered in inventory");
 
         return bike;
     }
@@ -511,8 +511,6 @@ public class MotorcycleServiceImpl implements MotorcycleService {
 
     private void validateTransition(MotorcycleStatus from, MotorcycleStatus to) {
         Map<MotorcycleStatus, Set<MotorcycleStatus>> transitions = new EnumMap<>(MotorcycleStatus.class);
-        transitions.put(MotorcycleStatus.ORDERED, EnumSet.of(MotorcycleStatus.IN_TRANSIT));
-        transitions.put(MotorcycleStatus.IN_TRANSIT, EnumSet.of(MotorcycleStatus.RECEIVED, MotorcycleStatus.DAMAGED));
         transitions.put(MotorcycleStatus.RECEIVED, EnumSet.of(MotorcycleStatus.INSPECTED, MotorcycleStatus.DAMAGED));
         transitions.put(MotorcycleStatus.INSPECTED, EnumSet.of(MotorcycleStatus.AVAILABLE, MotorcycleStatus.DAMAGED));
         transitions.put(MotorcycleStatus.AVAILABLE, EnumSet.of(

@@ -1,20 +1,20 @@
 package com.HimalayanAuto.CFMoto.serviceImpl;
 
 import com.HimalayanAuto.CFMoto.config.Helper;
-import com.HimalayanAuto.CFMoto.dto.motorcycle.BrandDtos;
+import com.HimalayanAuto.CFMoto.dto.catalog.CatalogDtos;
 import com.HimalayanAuto.CFMoto.exception.BusinessException;
 import com.HimalayanAuto.CFMoto.exception.ResourceNotFoundException;
 import com.HimalayanAuto.CFMoto.mapper.MotorcycleMapper;
 import com.HimalayanAuto.CFMoto.model.catalog.Brand;
 import com.HimalayanAuto.CFMoto.repository.catalog.BrandRepository;
 import com.HimalayanAuto.CFMoto.service.BrandService;
-import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.cfg.MapperBuilder;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -66,7 +66,21 @@ public class BrandServiceImpl implements BrandService {
     }
 
     @Transactional
-    public BrandDtos.BrandResponse update(String slug, BrandDtos.BrandUpdateRequest req) {
+    public CatalogDtos.BrandResponse create(CatalogDtos.CreateBrandRequest req) {
+        String slug = helper.convertToSlug(req.name());
+        if (brandRepository.existsBySlugAndDeletedAtIsNull(slug))
+            throw new BusinessException("DUPLICATE_BRAND", "Brand already exists: " + req.name());
+        Brand b = createInternal(req.name(), req.logoUrl(), req.description(), req.displayOrder());
+        return motorcycleMapper.toBrandResponse(b);
+    }
+
+    @Override
+    public List<CatalogDtos.BrandResponse> list() {
+        return brandRepository.findAll().stream().map(motorcycleMapper::toBrandResponse).toList();
+    }
+
+    @Transactional
+    public CatalogDtos.BrandResponse update(String slug, CatalogDtos.UpdateBrandRequest req) {
         Brand brand = brandRepository.findBySlugAndDeletedAtIsNull(slug)
                 .orElseThrow(() -> new ResourceNotFoundException("Brand", "slug", slug));
 
@@ -87,5 +101,12 @@ public class BrandServiceImpl implements BrandService {
         if (req.displayOrder() != null) brand.setDisplayOrder(req.displayOrder());
 
         return motorcycleMapper.toBrandResponse(brandRepository.save(brand));
+    }
+
+    @Override
+    public void softDelete(String slug) {
+        Brand brand = brandRepository.findBySlugAndDeletedAtIsNull(slug)
+                .orElseThrow(() -> new ResourceNotFoundException("Brand", "slug", slug));
+
     }
 }

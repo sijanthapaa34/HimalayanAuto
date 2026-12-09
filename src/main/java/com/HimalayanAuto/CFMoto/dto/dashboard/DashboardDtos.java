@@ -1,5 +1,7 @@
 package com.HimalayanAuto.CFMoto.dto.dashboard;
 
+import com.HimalayanAuto.CFMoto.model.common.enums.PurchaseStatus;
+
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -125,7 +127,7 @@ public record DashboardDtos() {
             UUID id,
             String number,
             Instant date,
-            String status,
+            PurchaseStatus status,
             String paymentStatus,
             BigDecimal total,
             String supplierName

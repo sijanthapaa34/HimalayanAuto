@@ -134,6 +134,7 @@ public record PurchasingDtos() {
     ) {}
 
     public record RegisterBikeRequest(
+
             @NotBlank @Size(max = 40) String vin,          // chassis no
             @NotBlank @Size(max = 40) String engineNo,
             @NotNull @Min(2000) @Max(2100) Integer modelYear,

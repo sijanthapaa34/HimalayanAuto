@@ -180,7 +180,7 @@ public class DashboardServiceImpl implements DashboardService {
             if (IN_STOCK_MOTORCYCLE_STATUSES.contains(status)) mcInStock += count;
             if (status == MotorcycleStatus.RESERVED) mcReserved += count;
             if (SOLD_MOTORCYCLE_STATUSES.contains(status)) mcSold += count;
-            if (status == MotorcycleStatus.ORDERED) mcInTransit += count;
+            if (status == MotorcycleStatus.RECEIVED) mcInTransit += count;
         }
         long mcAvailable = 0;
         for (Object[] row : mcRows) {

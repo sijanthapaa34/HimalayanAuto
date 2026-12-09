@@ -7,6 +7,7 @@ import com.HimalayanAuto.CFMoto.model.identity.UserPrincipal;
 import com.HimalayanAuto.CFMoto.service.PurchaseOrderService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -74,6 +75,17 @@ public class PurchaseOrderController {
             @Valid @RequestBody PurchasingDtos.ReceiveGoodsRequest request,
             @AuthenticationPrincipal UserPrincipal actor) {
         return ResponseEntity.ok(ApiResponse.ok(purchaseOrderService.receiveGoods(id, request, actor)));
+    }
+
+    @PostMapping("/{id}/items/{itemId}/register-bike")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ApiResponse<PurchasingDtos.PurchaseOrderResponse>> registerBike(
+            @PathVariable UUID id,
+            @PathVariable UUID itemId,
+            @Valid @RequestBody PurchasingDtos.RegisterBikeRequest req,
+            @AuthenticationPrincipal UserPrincipal actor) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.created(purchaseOrderService.registerBike(id, itemId, req, actor)));
     }
 
     @PostMapping("/{id}/close")

@@ -2,6 +2,7 @@ package com.HimalayanAuto.CFMoto.controller;
 
 
 import com.HimalayanAuto.CFMoto.dto.api.ApiResponse;
+import com.HimalayanAuto.CFMoto.dto.catalog.CatalogDtos;
 import com.HimalayanAuto.CFMoto.dto.inquiry.InquiryDtos;
 import com.HimalayanAuto.CFMoto.dto.misc.MiscDtos;
 import com.HimalayanAuto.CFMoto.dto.motorcycle.MotorcycleDtos;
@@ -54,7 +55,7 @@ public class PublicApiController {
 
     /** GET /api/public/motorcycles/{slug} — model detail page. */
     @GetMapping("/motorcycles/{slug}")
-    public ResponseEntity<ApiResponse<MotorcycleDtos.ModelDetailResponse>> getMotorcycleModel(@PathVariable String slug) {
+    public ResponseEntity<ApiResponse<CatalogDtos.ModelResponse>> getMotorcycleModel(@PathVariable String slug) {
         return ResponseEntity.ok(ApiResponse.ok(modelService.getModelBySlug(slug)));
     }
 

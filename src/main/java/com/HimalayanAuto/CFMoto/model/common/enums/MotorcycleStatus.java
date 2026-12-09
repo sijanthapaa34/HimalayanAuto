@@ -10,12 +10,6 @@ package com.HimalayanAuto.CFMoto.model.common.enums;
  */
 public enum MotorcycleStatus {
 
-    /** PO created, supplier + cost recorded. Not yet received. */
-    ORDERED,
-
-    /** Supplier dispatched the motorcycle; awaiting arrival. */
-    IN_TRANSIT,
-
     /** Goods received note posted; engine/chassis verified. */
     RECEIVED,
 

@@ -15,4 +15,6 @@ public interface BrandRepository extends JpaRepository<Brand, UUID> {
     boolean existsBySlugAndIdNot(String newSlug, UUID id);
 
     Optional<Brand> findBySlug(@NotBlank @Size(max = 40) String slug);
+
+    boolean existsBySlugAndDeletedAtIsNull(String slug);
 }

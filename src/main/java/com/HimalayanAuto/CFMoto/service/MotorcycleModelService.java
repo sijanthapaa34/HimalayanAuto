@@ -1,11 +1,13 @@
 package com.HimalayanAuto.CFMoto.service;
 
-import com.HimalayanAuto.CFMoto.dto.motorcycle.MotorcycleDtos;
+import com.HimalayanAuto.CFMoto.dto.catalog.CatalogDtos;
 import com.HimalayanAuto.CFMoto.model.catalog.Brand;
 import com.HimalayanAuto.CFMoto.model.catalog.MotorcycleModel;
 import jakarta.validation.constraints.*;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -23,11 +25,12 @@ public interface MotorcycleModelService {
                                    @Size(max = 255) String heroImageUrl,
                                    Boolean isActive, Boolean isPublished);
 
-    MotorcycleDtos.ModelDetailResponse getModelBySlug(String slug);
+    @Transactional
+    CatalogDtos.ModelResponse create(CatalogDtos.CreateModelRequest req);
 
-    Map<String, String> getAllBrands();
+    CatalogDtos.ModelResponse getModelBySlug(String slug);
 
     Map<String, String> getModelsByBrandSlug(String slug);
 
-    Map<String, String> getVariantsByModelSlug(String slug);
+    List<CatalogDtos.ModelResponse> list();
 }

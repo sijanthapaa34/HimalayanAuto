@@ -456,18 +456,18 @@ public class MotorcycleServiceImpl implements MotorcycleService {
     public MotorcycleDtos.StatisticsResponse getStatistics() {
         // Count all non-deleted motorcycles
         long totalUnits = motorcycleRepo.count();
-        
+
         // Count by specific statuses
         long reserved = motorcycleRepo.countByStatusAndDeletedAtIsNull(MotorcycleStatus.RESERVED);
         long sold = motorcycleRepo.countByStatusAndDeletedAtIsNull(MotorcycleStatus.SOLD);
         long delivered = motorcycleRepo.countByStatusAndDeletedAtIsNull(MotorcycleStatus.DELIVERED);
-        
+
         // Match dashboard inventory counts: physically present and not sold or damaged.
         long inStock = motorcycleRepo.countByStatusAndDeletedAtIsNull(MotorcycleStatus.RECEIVED)
                 + motorcycleRepo.countByStatusAndDeletedAtIsNull(MotorcycleStatus.INSPECTED)
                 + motorcycleRepo.countByStatusAndDeletedAtIsNull(MotorcycleStatus.AVAILABLE)
                 + motorcycleRepo.countByStatusAndDeletedAtIsNull(MotorcycleStatus.RETURNED);
-        
+
         return new MotorcycleDtos.StatisticsResponse(totalUnits, inStock, reserved, sold, delivered);
     }
 

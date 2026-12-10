@@ -125,17 +125,17 @@ public class DashboardServiceImpl implements DashboardService {
         // ---- customers / suppliers ----
         long customersTotal = countSimple("SELECT COUNT(c) FROM Customer c WHERE c.deletedAt IS NULL");
         long customersNewMonth = em.createQuery(
-                "SELECT COUNT(c) FROM Customer c WHERE c.deletedAt IS NULL AND c.createdAt >= :from", Long.class)
+                        "SELECT COUNT(c) FROM Customer c WHERE c.deletedAt IS NULL AND c.createdAt >= :from", Long.class)
                 .setParameter("from", monthStart)
                 .getSingleResult();
         long suppliersActive = em.createQuery(
-                "SELECT COUNT(s) FROM Supplier s WHERE s.deletedAt IS NULL AND s.isActive = true", Long.class)
+                        "SELECT COUNT(s) FROM Supplier s WHERE s.deletedAt IS NULL AND s.isActive = true", Long.class)
                 .getSingleResult();
 
         // ---- low stock ----
         List<InventoryItem> lowStock = em.createQuery(
-                "SELECT i FROM InventoryItem i WHERE i.deletedAt IS NULL AND i.qtyOnHand <= i.minStock "
-                        + "ORDER BY i.qtyOnHand ASC", InventoryItem.class)
+                        "SELECT i FROM InventoryItem i WHERE i.deletedAt IS NULL AND i.qtyOnHand <= i.minStock "
+                                + "ORDER BY i.qtyOnHand ASC", InventoryItem.class)
                 .setMaxResults(12)
                 .getResultList();
         long lowStockCount = countSimple(
@@ -145,8 +145,8 @@ public class DashboardServiceImpl implements DashboardService {
 
         // ---- inventory distribution + product counts (one GROUP BY) ----
         List<Object[]> invRows = em.createQuery(
-                "SELECT i.itemType, COUNT(i), SUM(i.qtyOnHand * i.costPrice) FROM InventoryItem i "
-                        + "WHERE i.deletedAt IS NULL GROUP BY i.itemType", Object[].class)
+                        "SELECT i.itemType, COUNT(i), SUM(i.qtyOnHand * i.costPrice) FROM InventoryItem i "
+                                + "WHERE i.deletedAt IS NULL GROUP BY i.itemType", Object[].class)
                 .getResultList();
         List<DashboardDtos.InventorySlice> distribution = new ArrayList<>();
         long partsCount = 0;
@@ -165,8 +165,8 @@ public class DashboardServiceImpl implements DashboardService {
 
         // ---- motorcycles (one GROUP BY) ----
         List<Object[]> mcRows = em.createQuery(
-                "SELECT m.status, COUNT(m) FROM Motorcycle m WHERE m.deletedAt IS NULL GROUP BY m.status",
-                Object[].class)
+                        "SELECT m.status, COUNT(m) FROM Motorcycle m WHERE m.deletedAt IS NULL GROUP BY m.status",
+                        Object[].class)
                 .getResultList();
         long mcInStock = 0;
         long mcReserved = 0;
@@ -191,8 +191,8 @@ public class DashboardServiceImpl implements DashboardService {
 
         // ---- job cards (one GROUP BY + three date-filtered counts) ----
         List<Object[]> jcRows = em.createQuery(
-                "SELECT j.status, COUNT(j) FROM JobCard j WHERE j.deletedAt IS NULL GROUP BY j.status",
-                Object[].class)
+                        "SELECT j.status, COUNT(j) FROM JobCard j WHERE j.deletedAt IS NULL GROUP BY j.status",
+                        Object[].class)
                 .getResultList();
         Map<JobCardStatus, Long> byStatus = new HashMap<JobCardStatus, Long>();
         for (Object[] row : jcRows) {
@@ -201,32 +201,32 @@ public class DashboardServiceImpl implements DashboardService {
         long jcOpen = sumByStatus(byStatus, OPEN_JOB_STATUSES);
         long jcPending = sumByStatus(byStatus, PENDING_JOB_STATUSES);
         long jobsToday = em.createQuery(
-                "SELECT COUNT(j) FROM JobCard j WHERE j.deletedAt IS NULL AND j.createdAt >= :from AND j.createdAt < :to",
-                Long.class)
+                        "SELECT COUNT(j) FROM JobCard j WHERE j.deletedAt IS NULL AND j.createdAt >= :from AND j.createdAt < :to",
+                        Long.class)
                 .setParameter("from", dayStart).setParameter("to", dayEnd)
                 .getSingleResult();
         long completedToday = em.createQuery(
-                "SELECT COUNT(j) FROM JobCard j WHERE j.deletedAt IS NULL AND "
-                        + "((j.completedAt >= :from AND j.completedAt < :to) "
-                        + "OR (j.deliveredAt >= :from AND j.deliveredAt < :to))", Long.class)
+                        "SELECT COUNT(j) FROM JobCard j WHERE j.deletedAt IS NULL AND "
+                                + "((j.completedAt >= :from AND j.completedAt < :to) "
+                                + "OR (j.deliveredAt >= :from AND j.deliveredAt < :to))", Long.class)
                 .setParameter("from", dayStart).setParameter("to", dayEnd)
                 .getSingleResult();
         long jobsOverdue = em.createQuery(
-                "SELECT COUNT(j) FROM JobCard j WHERE j.deletedAt IS NULL AND j.status IN :open AND j.createdAt < :cutoff",
-                Long.class)
+                        "SELECT COUNT(j) FROM JobCard j WHERE j.deletedAt IS NULL AND j.status IN :open AND j.createdAt < :cutoff",
+                        Long.class)
                 .setParameter("open", OPEN_JOB_STATUSES).setParameter("cutoff", overdueCutoff)
                 .getSingleResult();
 
         // ---- recent sales + outstanding list (needs customer names) ----
         List<Sale> recentSaleEntities = em.createQuery(
-                "SELECT s FROM Sale s WHERE s.deletedAt IS NULL AND s.status IN :counted "
-                        + "ORDER BY COALESCE(s.invoicedAt, s.createdAt) DESC", Sale.class)
+                        "SELECT s FROM Sale s WHERE s.deletedAt IS NULL AND s.status IN :counted "
+                                + "ORDER BY COALESCE(s.invoicedAt, s.createdAt) DESC", Sale.class)
                 .setParameter("counted", COUNTED_SALE_STATUSES)
                 .setMaxResults(8)
                 .getResultList();
         List<Sale> outstandingEntities = em.createQuery(
-                "SELECT s FROM Sale s WHERE s.deletedAt IS NULL AND s.status IN :outstanding "
-                        + "AND s.grandTotal > s.paidAmount ORDER BY COALESCE(s.invoicedAt, s.createdAt) ASC", Sale.class)
+                        "SELECT s FROM Sale s WHERE s.deletedAt IS NULL AND s.status IN :outstanding "
+                                + "AND s.grandTotal > s.paidAmount ORDER BY COALESCE(s.invoicedAt, s.createdAt) ASC", Sale.class)
                 .setParameter("outstanding", OUTSTANDING_SALE_STATUSES)
                 .setMaxResults(10)
                 .getResultList();
@@ -234,48 +234,48 @@ public class DashboardServiceImpl implements DashboardService {
 
         // ---- movements ----
         List<StockMovement> movements = em.createQuery(
-                "SELECT m FROM StockMovement m ORDER BY m.createdAt DESC", StockMovement.class)
+                        "SELECT m FROM StockMovement m ORDER BY m.createdAt DESC", StockMovement.class)
                 .setMaxResults(10)
                 .getResultList();
 
         // ---- job card lists ----
         List<JobCard> recentJobs = em.createQuery(
-                "SELECT j FROM JobCard j WHERE j.deletedAt IS NULL ORDER BY j.createdAt DESC", JobCard.class)
+                        "SELECT j FROM JobCard j WHERE j.deletedAt IS NULL ORDER BY j.createdAt DESC", JobCard.class)
                 .setMaxResults(8)
                 .getResultList();
         List<JobCard> activeJobs = em.createQuery(
-                "SELECT j FROM JobCard j WHERE j.deletedAt IS NULL AND j.status IN :open "
-                        + "ORDER BY j.createdAt DESC", JobCard.class)
+                        "SELECT j FROM JobCard j WHERE j.deletedAt IS NULL AND j.status IN :open "
+                                + "ORDER BY j.createdAt DESC", JobCard.class)
                 .setParameter("open", OPEN_JOB_STATUSES)
                 .setMaxResults(10)
                 .getResultList();
 
         // ---- recent purchases ----
         List<PurchaseOrder> purchases = em.createQuery(
-                "SELECT p FROM PurchaseOrder p WHERE p.deletedAt IS NULL ORDER BY p.poDate DESC", PurchaseOrder.class)
+                        "SELECT p FROM PurchaseOrder p WHERE p.deletedAt IS NULL ORDER BY p.poDate DESC", PurchaseOrder.class)
                 .setMaxResults(6)
                 .getResultList();
 
         // ---- charts from fetched rows (grouped in Java: dialect-free) ----
         List<Object[]> saleMoneyRows = em.createQuery(
-                "SELECT s.invoicedAt, s.createdAt, s.grandTotal FROM Sale s WHERE s.deletedAt IS NULL "
-                        + "AND s.status IN :counted AND COALESCE(s.invoicedAt, s.createdAt) >= :from", Object[].class)
+                        "SELECT s.invoicedAt, s.createdAt, s.grandTotal FROM Sale s WHERE s.deletedAt IS NULL "
+                                + "AND s.status IN :counted AND COALESCE(s.invoicedAt, s.createdAt) >= :from", Object[].class)
                 .setParameter("counted", COUNTED_SALE_STATUSES)
                 .setParameter("from", twelveMonthsAgo)
                 .getResultList();
         List<DashboardDtos.MonthTotal> monthlySales = groupMoneyByMonth(saleMoneyRows, 12, tz);
 
         List<Object[]> jobDateRows = em.createQuery(
-                "SELECT j.createdAt, j.status FROM JobCard j WHERE j.deletedAt IS NULL AND j.createdAt >= :from",
-                Object[].class)
+                        "SELECT j.createdAt, j.status FROM JobCard j WHERE j.deletedAt IS NULL AND j.createdAt >= :from",
+                        Object[].class)
                 .setParameter("from", sixMonthsAgo)
                 .getResultList();
         List<DashboardDtos.MonthCount> serviceJobsMonthly = groupJobCountsByMonth(jobDateRows, 6, tz);
 
         List<Object[]> itemRows = em.createQuery(
-                "SELECT si.motorcycleId, i.itemType, si.description, si.qty, si.lineTotal FROM SaleItem si "
-                        + "JOIN si.sale s LEFT JOIN si.inventoryItem i WHERE s.deletedAt IS NULL "
-                        + "AND s.status IN :counted AND COALESCE(s.invoicedAt, s.createdAt) >= :from", Object[].class)
+                        "SELECT si.motorcycleId, i.itemType, si.description, si.qty, si.lineTotal FROM SaleItem si "
+                                + "JOIN si.sale s LEFT JOIN si.inventoryItem i WHERE s.deletedAt IS NULL "
+                                + "AND s.status IN :counted AND COALESCE(s.invoicedAt, s.createdAt) >= :from", Object[].class)
                 .setParameter("counted", COUNTED_SALE_STATUSES)
                 .setParameter("from", thirtyDaysAgo)
                 .getResultList();
@@ -288,10 +288,10 @@ public class DashboardServiceImpl implements DashboardService {
             mySalesToday = new DashboardDtos.MySalesToday(0, BigDecimal.ZERO);
         } else {
             Object[] mine = em.createQuery(
-                    "SELECT COUNT(s), COALESCE(SUM(s.grandTotal), 0) FROM Sale s WHERE s.salespersonId = :uid "
-                            + "AND s.deletedAt IS NULL AND s.status IN :counted "
-                            + "AND COALESCE(s.invoicedAt, s.createdAt) >= :from AND COALESCE(s.invoicedAt, s.createdAt) < :to",
-                    Object[].class)
+                            "SELECT COUNT(s), COALESCE(SUM(s.grandTotal), 0) FROM Sale s WHERE s.salespersonId = :uid "
+                                    + "AND s.deletedAt IS NULL AND s.status IN :counted "
+                                    + "AND COALESCE(s.invoicedAt, s.createdAt) >= :from AND COALESCE(s.invoicedAt, s.createdAt) < :to",
+                            Object[].class)
                     .setParameter("uid", actor.getId())
                     .setParameter("counted", COUNTED_SALE_STATUSES)
                     .setParameter("from", dayStart).setParameter("to", dayEnd)
@@ -338,9 +338,9 @@ public class DashboardServiceImpl implements DashboardService {
 
     private BigDecimal sumSales(Instant from, Instant to) {
         return toMoney(em.createQuery(
-                "SELECT COALESCE(SUM(s.grandTotal), 0) FROM Sale s WHERE s.deletedAt IS NULL "
-                        + "AND s.status IN :counted AND COALESCE(s.invoicedAt, s.createdAt) >= :from "
-                        + "AND COALESCE(s.invoicedAt, s.createdAt) < :to", Object.class)
+                        "SELECT COALESCE(SUM(s.grandTotal), 0) FROM Sale s WHERE s.deletedAt IS NULL "
+                                + "AND s.status IN :counted AND COALESCE(s.invoicedAt, s.createdAt) >= :from "
+                                + "AND COALESCE(s.invoicedAt, s.createdAt) < :to", Object.class)
                 .setParameter("counted", COUNTED_SALE_STATUSES)
                 .setParameter("from", from).setParameter("to", to)
                 .getSingleResult());
@@ -348,8 +348,8 @@ public class DashboardServiceImpl implements DashboardService {
 
     private BigDecimal sumOutstanding() {
         return toMoney(em.createQuery(
-                "SELECT COALESCE(SUM(s.grandTotal - s.paidAmount), 0) FROM Sale s WHERE s.deletedAt IS NULL "
-                        + "AND s.status IN :outstanding AND s.grandTotal > s.paidAmount", Object.class)
+                        "SELECT COALESCE(SUM(s.grandTotal - s.paidAmount), 0) FROM Sale s WHERE s.deletedAt IS NULL "
+                                + "AND s.status IN :outstanding AND s.grandTotal > s.paidAmount", Object.class)
                 .setParameter("outstanding", OUTSTANDING_SALE_STATUSES)
                 .getSingleResult());
     }
@@ -374,7 +374,7 @@ public class DashboardServiceImpl implements DashboardService {
         Map<UUID, String> names = new HashMap<UUID, String>();
         if (ids.isEmpty()) return names;
         List<Object[]> rows = em.createQuery(
-                "SELECT c.id, c.name FROM Customer c WHERE c.id IN :ids", Object[].class)
+                        "SELECT c.id, c.name FROM Customer c WHERE c.id IN :ids", Object[].class)
                 .setParameter("ids", ids)
                 .getResultList();
         for (Object[] row : rows) {

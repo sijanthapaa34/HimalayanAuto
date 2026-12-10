@@ -1,4 +1,4 @@
-//package com.HimalayanAuto.CFMoto.config;
+package com.HimalayanAuto.CFMoto.config;//package com.HimalayanAuto.CFMoto.config;
 //
 //import org.springframework.beans.factory.annotation.Value;
 //import org.springframework.context.annotation.Bean;

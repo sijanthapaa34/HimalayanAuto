@@ -1,4 +1,3 @@
-
 package com.HimalayanAuto.CFMoto.model.service;
 
 import com.HimalayanAuto.CFMoto.model.common.BaseEntity;

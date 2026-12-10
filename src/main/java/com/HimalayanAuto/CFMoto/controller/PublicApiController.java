@@ -8,6 +8,7 @@ import com.HimalayanAuto.CFMoto.dto.misc.MiscDtos;
 import com.HimalayanAuto.CFMoto.dto.motorcycle.MotorcycleDtos;
 import com.HimalayanAuto.CFMoto.dto.inventory.InventoryDtos;
 import com.HimalayanAuto.CFMoto.dto.service.ServiceDtos;
+import com.HimalayanAuto.CFMoto.dto.website.WebsiteDtos;
 import com.HimalayanAuto.CFMoto.model.common.enums.InventoryItemType;
 import com.HimalayanAuto.CFMoto.service.*;
 import jakarta.validation.Valid;
@@ -16,6 +17,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Public API controller — consolidates ALL public-facing endpoints (no auth required).
@@ -44,6 +46,7 @@ public class PublicApiController {
     private final TestRideService testRideService;
     private final CmsService cmsService;
     private final AdvancedService advancedService;
+    private final WebsiteService websiteService;
 
     // ===== Motorcycles (public) =====
 
@@ -91,6 +94,41 @@ public class PublicApiController {
     @GetMapping("/spares")
     public ResponseEntity<ApiResponse<List<InventoryDtos.PublicInventoryItemResponse>>> listSpares() {
         return ResponseEntity.ok(ApiResponse.ok(inventoryService.listPublic(InventoryItemType.SPARE_PART)));
+    }
+
+    // ===== Website Management (public reads of staff-curated content) =====
+
+    /** GET /api/public/website/home — homepage bundle: settings + banners + featured + sections. */
+    @GetMapping("/website/home")
+    public ResponseEntity<ApiResponse<WebsiteDtos.PublicWebsiteHome>> websiteHome() {
+        return ResponseEntity.ok(ApiResponse.ok(websiteService.getHomeBundle()));
+    }
+
+    /** GET /api/public/website/motorcycles — published, sellable listings (staff-curated cards). */
+    @GetMapping("/website/motorcycles")
+    public ResponseEntity<ApiResponse<List<WebsiteDtos.PublicMotorcycleCard>>> websiteMotorcycles() {
+        return ResponseEntity.ok(ApiResponse.ok(websiteService.listPublishedMotorcycles()));
+    }
+
+    /** GET /api/public/website/motorcycles/{id} — one listing's full 8-chapter detail content. */
+    @GetMapping("/website/motorcycles/{id}")
+    public ResponseEntity<ApiResponse<WebsiteDtos.PublicMotorcycleDetail>> websiteMotorcycleDetail(
+            @PathVariable UUID id) {
+        return ResponseEntity.ok(ApiResponse.ok(websiteService.getPublishedMotorcycleDetail(id)));
+    }
+
+    /** GET /api/public/website/products?type=ACCESSORY — visible products (spare parts / accessories). */
+    @GetMapping("/website/products")
+    public ResponseEntity<ApiResponse<List<WebsiteDtos.PublicProductCard>>> websiteProducts(
+            @RequestParam(required = false) String type) {
+        return ResponseEntity.ok(ApiResponse.ok(websiteService.listVisibleProducts(type)));
+    }
+
+    /** GET /api/public/website/products/{id} — one product's detail incl. Product Attributes. */
+    @GetMapping("/website/products/{id}")
+    public ResponseEntity<ApiResponse<WebsiteDtos.PublicProductDetail>> websiteProductDetail(
+            @PathVariable UUID id) {
+        return ResponseEntity.ok(ApiResponse.ok(websiteService.getVisibleProductDetail(id)));
     }
 
     // ===== Inquiries (public submission) =====

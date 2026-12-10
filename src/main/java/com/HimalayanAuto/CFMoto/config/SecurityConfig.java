@@ -99,6 +99,9 @@ public class SecurityConfig {
                             // TODO: align with your public form controllers
                             .requestMatchers(HttpMethod.POST, "/api/public/inquiries").permitAll()
                             .requestMatchers(HttpMethod.POST, "/api/public/test-rides").permitAll()
+
+                            // ---- Website Management (staff-curated content) ----
+                            .requestMatchers("/api/website/**").hasAnyRole("ADMIN", "SALES", "SERVICE")
                             // ---- Back office: role-protected ----
                             .requestMatchers("/api/admin/**").hasAnyRole("ADMIN")
                             .requestMatchers("/api/products/**").hasAnyRole("ADMIN", "SERVICE", "SALES")

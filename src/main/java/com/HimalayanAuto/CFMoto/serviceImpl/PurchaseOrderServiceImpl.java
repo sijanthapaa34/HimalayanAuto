@@ -298,11 +298,11 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
     @Override
     @Transactional(readOnly = true)
     public PurchasingDtos.StatisticsResponse getStatistics() {return new PurchasingDtos.StatisticsResponse(
-                poRepo.countActivePurchaseOrders(),
-                poRepo.countPendingPurchaseOrders(),
-                poRepo.countReceivedPurchaseOrders(),
-                poRepo.countUnpaidPurchaseOrders()
-        );
+            poRepo.countActivePurchaseOrders(),
+            poRepo.countPendingPurchaseOrders(),
+            poRepo.countReceivedPurchaseOrders(),
+            poRepo.countUnpaidPurchaseOrders()
+    );
     }
     private PurchasingDtos.PurchaseOrderResponse toResponse(PurchaseOrder po) {
         PurchasingDtos.PurchaseOrderResponse response = mapper.toPoResponse(po);

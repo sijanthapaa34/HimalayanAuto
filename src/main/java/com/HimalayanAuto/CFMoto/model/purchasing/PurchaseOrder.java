@@ -31,7 +31,7 @@ import java.util.UUID;
  */
 @Entity
 @Table(name = "purchase_orders", uniqueConstraints = {
-    @UniqueConstraint(name = "uk_pos_po_no", columnNames = "po_no")
+        @UniqueConstraint(name = "uk_pos_po_no", columnNames = "po_no")
 })
 @Getter
 @Setter

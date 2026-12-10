@@ -17,7 +17,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.*;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -35,7 +34,7 @@ public class VariantServiceImpl implements VariantService {
     }
 
     @Override
-    public Variant createInternal(MotorcycleModel model, String name, String color, String colorHex, BigDecimal priceNpr, Boolean isPublished, Integer displayOrder) {
+    public Variant createInternal(MotorcycleModel model, String name, String color, String colorHex, BigDecimal priceNpr, BigDecimal sellingPrice, Boolean isPublished, Integer displayOrder) {
         Variant variant = new Variant();
 
         variant.setModel(model);
@@ -44,6 +43,7 @@ public class VariantServiceImpl implements VariantService {
         variant.setColor(color);
         variant.setColorHex(colorHex);
         variant.setPriceNpr(priceNpr);
+        variant.setSellingPrice(sellingPrice);
 
         variant.setIsPublished(
                 isPublished != null
@@ -80,7 +80,7 @@ public class VariantServiceImpl implements VariantService {
         specsService.validateUniqueKeys(req.specifications());
 
         Variant v = createInternal(model, req.name(), req.color(), req.colorHex(),
-                req.priceNpr(), Boolean.TRUE.equals(req.isPublished()), req.displayOrder());
+                req.priceNpr(),req.sellingPrice(), Boolean.TRUE.equals(req.isPublished()), req.displayOrder());
 
         specsService.replaceForVariant(v, req.specifications());
 
@@ -90,6 +90,30 @@ public class VariantServiceImpl implements VariantService {
     @Override
     public List<CatalogDtos.VariantResponse> list() {
         return variantRepo.findAll().stream().map(motorcycleMapper::toVariantResponse).toList();
+    }
+
+    @Transactional
+    @Override
+    public CatalogDtos.VariantResponse update(CatalogDtos.UpdateVariantRequest variantRequest, UUID variantId){
+        Variant variant=variantRepo.findByIdAndDeletedAtIsNull(variantId).orElseThrow(()-> new ResourceNotFoundException("VARIANT", variantId));
+        variant.setName(variantRequest.name());
+        variant.setSlug(helper.convertToSlug(variantRequest.name() + " " + variantRequest.color()));
+        variant.setColor(variantRequest.color());
+        variant.setColorHex(variantRequest.colorHex());
+        variant.setPriceNpr(variantRequest.priceNpr());
+        variant.setSellingPrice(variantRequest.sellingPrice());
+
+        variant.setIsPublished(
+                variantRequest.isPublished() != null && variantRequest.isPublished()
+        );
+
+        variant.setDisplayOrder(
+                variantRequest.displayOrder() != null
+                        ? variantRequest.displayOrder()
+                        : 0
+        );
+
+        return motorcycleMapper.toVariantResponse(variantRepo.save(variant));
     }
 
 }

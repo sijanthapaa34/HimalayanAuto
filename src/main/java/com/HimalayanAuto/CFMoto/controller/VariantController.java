@@ -9,6 +9,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/catalog/variants")
@@ -31,5 +32,11 @@ public class VariantController {
     @GetMapping("/{model_slug}")
     public ResponseEntity<List<CatalogDtos.VariantResponse>> listByModel(@PathVariable String model_slug) {
         return ResponseEntity.status(HttpStatus.OK).body(variantService.getVariantsByModelSlug(model_slug));
+    }
+
+    @PostMapping("/{id}/update")
+    public ResponseEntity<CatalogDtos.VariantResponse> update(
+            @Valid @RequestBody CatalogDtos.UpdateVariantRequest req, @PathVariable UUID id) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(variantService.update(req, id));
     }
 }

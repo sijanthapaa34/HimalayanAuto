@@ -81,13 +81,6 @@ public class Motorcycle extends BaseEntity {
     @Column(name = "cost_price", nullable = false, precision = 14, scale = 2)
     private BigDecimal costPrice;
 
-    /**
-     * Asking price. May differ from variant.priceNpr (e.g., festive discount).
-     * Editable only by MANAGER or OWNER (audit-logged).
-     */
-    @Column(name = "selling_price", precision = 14, scale = 2)
-    private BigDecimal sellingPrice;
-
     /** Show this price on the public website? Default = variant has price + is_published. */
     @Column(name = "is_price_published", nullable = false)
     private Boolean isPricePublished = true;

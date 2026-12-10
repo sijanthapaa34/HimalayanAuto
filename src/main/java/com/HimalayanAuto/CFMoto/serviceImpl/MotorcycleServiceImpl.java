@@ -162,6 +162,7 @@ public class MotorcycleServiceImpl implements MotorcycleService {
                     req.variant().color(),
                     req.variant().colorHex(),
                     req.variant().priceNpr(),
+                    req.variant().sellingPrice(),
                     req.variant().isPublished(),
                     req.variant().displayOrder()
             );
@@ -248,12 +249,6 @@ public class MotorcycleServiceImpl implements MotorcycleService {
 
         motorcycle.setCostPrice(req.motorcycle().costPrice());
 
-        motorcycle.setSellingPrice(
-                req.motorcycle().sellingPrice() != null
-                        ? req.motorcycle().sellingPrice()
-                        : variant.getPriceNpr()
-        );
-
         motorcycle.setIsPricePublished(
                 req.motorcycle().isPricePublished() == null || req.motorcycle().isPricePublished()
         );
@@ -332,22 +327,6 @@ public class MotorcycleServiceImpl implements MotorcycleService {
         if (req.isPricePublished() != null) m.setIsPricePublished(req.isPricePublished());
 
         m = motorcycleRepo.save(m);
-        return mapper.toResponse(m);
-    }
-
-    @Override
-    public MotorcycleDtos.MotorcycleResponse updateSellPrice(UUID id, MotorcycleDtos.UpdateSellPriceRequest req, UserPrincipal actor) {
-        Motorcycle m = motorcycleRepo.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Motorcycle", id));
-
-        // TODO: Validate new price >= purchase price (no below-cost selling) unless override
-        m.setSellingPrice(req.sellPrice());
-        m = motorcycleRepo.save(m);
-
-        // TODO: Audit log entry with before/after + reason
-        log.info("Sell price updated for {}: {} → {} by {} (reason: {})",
-                m.getStockId(), m.getSellingPrice(), req.sellPrice(), actor.getUsername(), req.reason());
-
         return mapper.toResponse(m);
     }
 

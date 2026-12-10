@@ -124,6 +124,7 @@ public record MotorcycleDtos() {
                 String color,
                 String colorHex,
                 BigDecimal priceNpr,
+                BigDecimal sellingPrice,
                 Boolean isPublished,
                 Integer displayOrder,
                 List<CreateSpecificationRequest> specifications

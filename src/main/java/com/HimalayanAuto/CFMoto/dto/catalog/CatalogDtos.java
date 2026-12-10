@@ -55,16 +55,17 @@ public final class CatalogDtos {
             @NotBlank String color,
             String colorHex,
             @NotNull @Positive BigDecimal priceNpr,
+            @Positive BigDecimal sellingPrice,
             Boolean isPublished,
             Integer displayOrder,
             @Valid List<SpecRequest> specifications) {}
 
     public record UpdateVariantRequest(
-            String name, String color, String colorHex, @Positive BigDecimal priceNpr,
+            String name, String color, String colorHex, @Positive BigDecimal priceNpr, @Positive BigDecimal sellingPrice,
             Boolean isPublished, Integer displayOrder) {}
 
     public record VariantResponse(UUID id, UUID modelId, String modelName, String name,
-                                  String color, String colorHex, BigDecimal priceNpr,
+                                  String color, String colorHex, BigDecimal priceNpr,BigDecimal sellingPrice,
                                   Boolean isPublished, Integer displayOrder,
                                   List<SpecResponse> specifications) {}
 

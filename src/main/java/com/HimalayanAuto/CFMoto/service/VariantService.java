@@ -15,13 +15,7 @@ import java.util.UUID;
 public interface VariantService {
     Optional<Variant> findByModel_IdAndName(UUID id, @NotBlank @Size(max = 80) String name);
 
-    Variant createInternal(MotorcycleModel model,
-                           @NotBlank @Size(max = 80) String name,
-                           @Size(max = 40) String color,
-                           @Pattern(regexp = "^#[0-9A-Fa-f]{6}$") String colorHex,
-                           @NotNull @Positive BigDecimal priceNpr,
-                           Boolean isPublished,
-                           @Min(0) Integer intedisplayOrderger);
+    Variant createInternal(MotorcycleModel model, String name, String color, String colorHex, BigDecimal priceNpr, BigDecimal sellingPrice, Boolean isPublished, Integer displayOrder);
 
     List<CatalogDtos.VariantResponse> getVariantsByModelSlug(String slug);
 
@@ -29,4 +23,6 @@ public interface VariantService {
 
     List<CatalogDtos.VariantResponse> list();
 
+    @Transactional
+    CatalogDtos.VariantResponse update(CatalogDtos.UpdateVariantRequest variantRequest, UUID variantId);
 }

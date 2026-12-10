@@ -54,6 +54,9 @@ public class Variant extends BaseEntity {
     @Column(name = "price_npr", nullable = false, precision = 14, scale = 2)
     private BigDecimal priceNpr;
 
+    @Column(name = "selling_price", precision = 14, scale = 2)
+    private BigDecimal sellingPrice;
+
     @Column(name = "is_published", nullable = false)
     private Boolean isPublished = false;
 

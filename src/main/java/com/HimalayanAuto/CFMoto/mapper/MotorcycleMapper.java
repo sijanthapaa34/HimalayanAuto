@@ -40,6 +40,7 @@ public interface MotorcycleMapper {
     @Mapping(target = "warranty", source = "variant.model.warranty")
     @Mapping(target = "description", source = "variant.model.description")
     @Mapping(target = "events", ignore = true)
+    @Mapping(target="sellingPrice", source="variant.sellingPrice")
     MotorcycleDtos.MotorcycleResponse toResponse(Motorcycle motorcycle);
 
     @Mapping(target = "modelName", source = "variant.model.name")
@@ -49,6 +50,7 @@ public interface MotorcycleMapper {
     @Mapping(target = "color", source = "variant.color")
     @Mapping(target = "variantSlug", ignore = true)
     @Mapping(target = "imageUrl", source = "variant.model.heroImageUrl")
+    @Mapping(target="sellingPrice", source="variant.sellingPrice")
     MotorcycleDtos.PublicMotorcycleResponse toPublicResponse(Motorcycle motorcycle);
 
     MotorcycleDtos.MotorcycleEventResponse toEventResponse(MotorcycleEvent event);
@@ -65,6 +67,7 @@ public interface MotorcycleMapper {
 
     CatalogDtos.BrandResponse toBrandResponse(Brand brand);
 
+    @Mapping(target="sellingPrice", source="variant.sellingPrice")
     MotorcycleDtos.MotorcycleListResponse toListResponse(Motorcycle motorcycle);
 
     @Mapping(target = "brandId", source = "m.brand.id")

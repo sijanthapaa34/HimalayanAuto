@@ -15,7 +15,6 @@ public interface MotorcycleService {
     MotorcycleDtos.MotorcycleResponse getById(UUID id);
     Motorcycle findById(UUID id);
     MotorcycleDtos.MotorcycleResponse update(UUID id, MotorcycleDtos.UpdateMotorcycleRequest req, UserPrincipal actor);
-    MotorcycleDtos.MotorcycleResponse updateSellPrice(UUID id, MotorcycleDtos.UpdateSellPriceRequest req, UserPrincipal actor);
     void delete(UUID id, UserPrincipal actor);
     PagedResponse<MotorcycleDtos.MotorcycleListResponse> list(
             MotorcycleStatus status,

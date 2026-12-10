@@ -94,15 +94,6 @@ public class MotorcycleController {
         return ResponseEntity.ok(ApiResponse.ok(motorcycleService.update(id, request, actor)));
     }
 
-    @PatchMapping("/{id}/sell-price")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SERVICE')")
-    public ResponseEntity<ApiResponse<MotorcycleDtos.MotorcycleResponse>> updateSellPrice(
-            @PathVariable UUID id,
-            @Valid @RequestBody MotorcycleDtos.UpdateSellPriceRequest request,
-            @AuthenticationPrincipal UserPrincipal actor) {
-        return ResponseEntity.ok(ApiResponse.ok(motorcycleService.updateSellPrice(id, request, actor)));
-    }
-
     @PatchMapping("/{id}/status")
     @PreAuthorize("hasAnyRole('ADMIN', 'SERVICE')")
     public ResponseEntity<ApiResponse<MotorcycleDtos.MotorcycleResponse>> updateStatus(

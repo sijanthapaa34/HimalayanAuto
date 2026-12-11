@@ -2,16 +2,22 @@ package com.HimalayanAuto.CFMoto.serviceImpl;
 
 import com.HimalayanAuto.CFMoto.exception.BusinessException;
 import lombok.extern.slf4j.Slf4j;
+import net.coobird.thumbnailator.Thumbnails;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.ImageInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
 import java.util.UUID;
 
@@ -84,6 +90,8 @@ public class LocalImageStorageService {
             Path destination = uploadDirectory.resolve(name);
             Files.move(temporaryFile, destination);
             storedFiles.add(destination);
+            shrinkIfLarge(destination);
+            Files.setPosixFilePermissions(destination, PosixFilePermissions.fromString("rw-r--r--"));
             temporaryFile = null;
             return name;
         } finally {
@@ -141,6 +149,34 @@ public class LocalImageStorageService {
             } catch (IOException e) {
                 log.warn("Could not remove partially stored image {}", storedFile, e);
             }
+        }
+    }
+
+    private synchronized void shrinkIfLarge(Path image) throws IOException {
+        String name = image.toString();
+        if (!name.endsWith(".jpg") && !name.endsWith(".png")) return;
+
+        int width;
+        int height;
+        try (ImageInputStream in = ImageIO.createImageInputStream(image.toFile())) {
+            Iterator<ImageReader> readers = ImageIO.getImageReaders(in);
+            if (!readers.hasNext()) {
+                throw new BusinessException("INVALID_IMAGE", "Image could not be read");
+            }
+            ImageReader reader = readers.next();
+            try {
+                reader.setInput(in);
+                width = reader.getWidth(0);
+                height = reader.getHeight(0);
+            } finally {
+                reader.dispose();
+            }
+        }
+        if ((long) width * height > 50_000_000L) {
+            throw new BusinessException("IMAGE_TOO_LARGE", "Image dimensions are too large");
+        }
+        if (width > 1920 || height > 1920) {
+            Thumbnails.of(image.toFile()).size(1920, 1920).toFile(image.toFile());
         }
     }
 }

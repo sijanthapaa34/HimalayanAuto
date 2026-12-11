@@ -121,7 +121,7 @@ public class WebsiteServiceImpl implements WebsiteService {
                 m.getModelYear(),
                 m.getVariant() != null ? m.getVariant().getColor() : null,
                 publicPriceOf(m),
-                m.getSellingPrice(),
+                m.getVariant().getSellingPrice(),
                 m.getWebsiteDiscountPercent() == null ? 0 : m.getWebsiteDiscountPercent(),
                 parseStrings(m.getWebsiteImages()),
                 parseStrings(m.getHighlights()),
@@ -448,7 +448,7 @@ public class WebsiteServiceImpl implements WebsiteService {
     /** Website price: publicPrice override wins; else sellingPrice if published. */
     private BigDecimal publicPriceOf(Motorcycle m) {
         if (m.getPublicPrice() != null) return m.getPublicPrice();
-        if (Boolean.TRUE.equals(m.getIsPricePublished())) return m.getSellingPrice();
+        if (Boolean.TRUE.equals(m.getIsPricePublished())) return m.getVariant().getSellingPrice();
         return null;
     }
 
@@ -459,7 +459,7 @@ public class WebsiteServiceImpl implements WebsiteService {
                 m.getModelYear(),
                 m.getVariant() != null ? m.getVariant().getColor() : null,
                 publicPriceOf(m),
-                m.getSellingPrice(),
+                m.getVariant().getSellingPrice(),
                 m.getWebsiteDiscountPercent() == null ? 0 : m.getWebsiteDiscountPercent(),
                 parseStrings(m.getWebsiteImages()),
                 parseStrings(m.getHighlights()),
@@ -502,7 +502,7 @@ public class WebsiteServiceImpl implements WebsiteService {
                 brandOf(m), modelOf(m), variantOf(m),
                 m.getModelYear(),
                 m.getStatus() == null ? null : m.getStatus().name(),
-                m.getSellingPrice(),
+                m.getVariant().getSellingPrice(),
                 Boolean.TRUE.equals(m.getIsWebsitePublished()),
                 Boolean.TRUE.equals(m.getIsFeatured()),
                 m.getPublicPrice(),
@@ -943,7 +943,7 @@ public class WebsiteServiceImpl implements WebsiteService {
                 displacement,
                 m.getVariant() != null ? m.getVariant().getColor() : null,
                 m.getVin(), m.getEngineNo(), m.getRegNo(),
-                m.getCostPrice(), m.getSellingPrice(),
+                m.getCostPrice(), m.getVariant().getSellingPrice(),
                 m.getWebsiteDiscountPercent() == null ? 0 : m.getWebsiteDiscountPercent(),
                 m.getStatus() == null ? null : m.getStatus().name(),
                 m.getIsPricePublished(),
@@ -1030,7 +1030,7 @@ public class WebsiteServiceImpl implements WebsiteService {
         return new WebsiteDtos.StaffTopMotorcycle(
                 m.getId(), brandOf(m), modelOf(m), m.getModelYear(),
                 m.getVariant() != null ? m.getVariant().getColor() : null,
-                variantOf(m), m.getSellingPrice(), m.getPublicPrice(),
+                variantOf(m), m.getVariant().getSellingPrice(),  m.getPublicPrice(),
                 m.getWebsiteDiscountPercent() == null ? 0 : m.getWebsiteDiscountPercent(),
                 websiteStatusOf(m), Boolean.TRUE.equals(m.getIsFeatured()));
     }

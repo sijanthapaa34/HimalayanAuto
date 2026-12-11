@@ -155,6 +155,7 @@ public class WebsiteDemoContentInitializer implements ApplicationRunner {
                     v.setColor("Midnight Black");
                     v.setColorHex("#17181c");
                     v.setPriceNpr(new BigDecimal("1349000"));
+                    v.setSellingPrice(new BigDecimal("1349000"));
                     v.setIsPublished(true);
                     v.setDisplayOrder(1);
                     return variantRepository.save(v);
@@ -170,7 +171,6 @@ public class WebsiteDemoContentInitializer implements ApplicationRunner {
             bike.setModelYear(2025);
             bike.setPurchaseDate(LocalDate.of(2025, 1, 15));
             bike.setCostPrice(new BigDecimal("1180000"));
-            bike.setSellingPrice(new BigDecimal("1349000"));
             bike.setIsPricePublished(true);
             bike.setStatus(MotorcycleStatus.AVAILABLE);
 

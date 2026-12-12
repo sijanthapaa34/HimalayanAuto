@@ -40,9 +40,16 @@ public final class CatalogDtos {
             Boolean isPublished) {}
 
     public record UpdateModelRequest(
-            String name, Integer modelYear, Integer displacement, String category,
-            String warranty, String description, String websiteDescription,
-            Boolean isActive, Boolean isPublished) {}
+            String name,
+            Integer modelYear,
+            @Positive BigDecimal displacement,
+            String category,
+            String warranty,
+            String description,
+            String websiteDescription,
+            Boolean isActive,
+            Boolean isPublished
+    ) {}
 
     public record ModelResponse(UUID id, UUID brandId, String brandName, String name, String slug,
                                 Integer modelYear, Integer displacement, String category,
@@ -61,8 +68,14 @@ public final class CatalogDtos {
             @Valid List<SpecRequest> specifications) {}
 
     public record UpdateVariantRequest(
-            String name, String color, String colorHex, @Positive BigDecimal priceNpr, @Positive BigDecimal sellingPrice,
-            Boolean isPublished, Integer displayOrder) {}
+            String name,
+            String color,
+            String colorHex,
+            @Positive BigDecimal priceNpr,
+            Boolean isPublished,
+            Integer displayOrder,
+            @Valid List<SpecRequest> specifications
+    ) {}
 
     public record VariantResponse(UUID id, UUID modelId, String modelName, String name,
                                   String color, String colorHex, BigDecimal priceNpr,BigDecimal sellingPrice,

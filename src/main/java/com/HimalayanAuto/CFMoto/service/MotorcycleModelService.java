@@ -3,6 +3,7 @@ package com.HimalayanAuto.CFMoto.service;
 import com.HimalayanAuto.CFMoto.dto.catalog.CatalogDtos;
 import com.HimalayanAuto.CFMoto.model.catalog.Brand;
 import com.HimalayanAuto.CFMoto.model.catalog.MotorcycleModel;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -10,6 +11,7 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 public interface MotorcycleModelService {
     Optional<MotorcycleModel> findBySlug(String modelName);
@@ -33,4 +35,8 @@ public interface MotorcycleModelService {
     Map<String, String> getModelsByBrandSlug(String slug);
 
     List<CatalogDtos.ModelResponse> list();
+
+    CatalogDtos.ModelResponse update(UUID id, CatalogDtos.@Valid UpdateModelRequest req);
+
+    void delete(UUID id);
 }

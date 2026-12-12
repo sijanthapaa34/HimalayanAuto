@@ -3,12 +3,11 @@ package com.HimalayanAuto.CFMoto.serviceImpl;
 import com.HimalayanAuto.CFMoto.dto.website.WebsiteDtos;
 import com.HimalayanAuto.CFMoto.exception.BusinessException;
 import com.HimalayanAuto.CFMoto.exception.ResourceNotFoundException;
-import com.HimalayanAuto.CFMoto.model.catalog.Brand;
 import com.HimalayanAuto.CFMoto.model.catalog.MotorcycleModel;
+import com.HimalayanAuto.CFMoto.model.catalog.Specification;
 import com.HimalayanAuto.CFMoto.model.catalog.Variant;
 import com.HimalayanAuto.CFMoto.model.common.enums.InquiryStatus;
 import com.HimalayanAuto.CFMoto.model.common.enums.InventoryItemType;
-import com.HimalayanAuto.CFMoto.model.common.enums.MotorcycleStatus;
 import com.HimalayanAuto.CFMoto.model.common.enums.WebsitePage;
 import com.HimalayanAuto.CFMoto.model.content.WebsiteBanner;
 import com.HimalayanAuto.CFMoto.model.content.WebsiteSection;
@@ -17,7 +16,8 @@ import com.HimalayanAuto.CFMoto.model.crm.Customer;
 import com.HimalayanAuto.CFMoto.model.crm.Inquiry;
 import com.HimalayanAuto.CFMoto.model.identity.User;
 import com.HimalayanAuto.CFMoto.model.inventory.InventoryItem;
-import com.HimalayanAuto.CFMoto.model.inventory.Motorcycle;
+import com.HimalayanAuto.CFMoto.repository.catalog.MotorcycleModelRepository;
+import com.HimalayanAuto.CFMoto.repository.catalog.VariantRepository;
 import com.HimalayanAuto.CFMoto.repository.content.WebsiteBannerRepository;
 import com.HimalayanAuto.CFMoto.repository.content.WebsiteSectionRepository;
 import com.HimalayanAuto.CFMoto.repository.content.WebsiteSettingRepository;
@@ -25,7 +25,6 @@ import com.HimalayanAuto.CFMoto.repository.crm.CustomerRepository;
 import com.HimalayanAuto.CFMoto.repository.crm.InquiryRepository;
 import com.HimalayanAuto.CFMoto.repository.identity.UserRepository;
 import com.HimalayanAuto.CFMoto.repository.inventory.InventoryItemRepository;
-import com.HimalayanAuto.CFMoto.repository.inventory.MotorcycleRepository;
 import com.HimalayanAuto.CFMoto.service.WebsiteService;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -35,33 +34,34 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.List;
+import java.time.Instant;
+import java.util.*;
 import java.util.Locale;
-import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * Website Management module implementation.
  *
- * Data rules enforced here (the public website is a pure presentation layer):
- *  - Public motorcycle reads = isWebsitePublished AND status ∈ {AVAILABLE, RESERVED}
- *    AND not soft-deleted. costPrice / notes / purchase data are NEVER mapped.
- *  - Public price = publicPrice override, else sellingPrice when
- *    isPricePublished; basePrice always = sellingPrice so the site can
- *    render the saving badge.
- *  - Structured editorial content (spec rows, colours, galleries) is stored
- *    as JSON TEXT columns; parsing is defensive — corrupt/empty documents
- *    degrade to empty lists, never 500s on the public site.
- *  - Product Attributes (Attribute | Value) are the existing
- *    inventory_items.attributes JSON column, reused as the staff-curated
- *    public table on accessory / spare-part detail pages.
+ * Data rules enforced here:
+ *  - Public motorcycle reads = MotorcycleModel where isPublished AND isActive
+ *    AND not soft-deleted. Variants must be isPublished AND not soft-deleted.
+ *    Physical inventory (cost price, VIN, engine numbers) is NEVER mapped to
+ *    public responses.
+ *  - Featured motorcycles are MotorcycleModel.isFeatured = true.
+ *    Featured accessories/spare parts are InventoryItem.isFeatured = true.
+ *    Featured status is independent from publication status.
+ *  - Homepage returns separate collections: featuredMotorcycles,
+ *    featuredAccessories, featuredSpareparts — never mixed.
+ *  - Structured editorial content is stored as JSON TEXT columns;
+ *    parsing is defensive — corrupt/empty documents degrade to empty lists.
  */
 @Service
 @RequiredArgsConstructor
 @Slf4j
 public class WebsiteServiceImpl implements WebsiteService {
 
-    private final MotorcycleRepository motorcycleRepository;
+    private final MotorcycleModelRepository modelRepository;
+    private final VariantRepository variantRepository;
     private final InventoryItemRepository inventoryItemRepository;
     private final WebsiteBannerRepository bannerRepository;
     private final WebsiteSectionRepository sectionRepository;
@@ -79,65 +79,65 @@ public class WebsiteServiceImpl implements WebsiteService {
     @Transactional(readOnly = true)
     public WebsiteDtos.PublicWebsiteHome getHomeBundle() {
         WebsiteSetting settings = getOrCreateSettings();
+
+        List<WebsiteDtos.PublicBanner> banners = bannerRepository.findActiveOrdered()
+                .stream().map(this::toPublicBanner).toList();
+
+        List<WebsiteDtos.PublicMotorcycleCard> featuredMotorcycles = modelRepository.findFeaturedPublished()
+                .stream()
+                .map(m -> toPublicCard(m, publishedVariantsOf(m)))
+                .toList();
+
+        List<InventoryItem> allVisible = inventoryItemRepository
+                .findAll()
+                .stream()
+                .filter(this::isProductVisible)
+                .toList();
+
+        List<WebsiteDtos.PublicProductCard> featuredAccessories = allVisible.stream()
+                .filter(i -> i.getItemType() == InventoryItemType.ACCESSORY)
+                .filter(i -> Boolean.TRUE.equals(i.getIsFeatured()))
+                .map(this::toPublicProductCard)
+                .toList();
+
+        List<WebsiteDtos.PublicProductCard> featuredSpareparts = allVisible.stream()
+                .filter(i -> i.getItemType() == InventoryItemType.SPARE_PART)
+                .filter(i -> Boolean.TRUE.equals(i.getIsFeatured()))
+                .map(this::toPublicProductCard)
+                .toList();
+
+        List<WebsiteDtos.PublicSection> sections = sectionRepository
+                .findPublishedByPage(WebsitePage.HOME)
+                .stream().map(this::toPublicSection).toList();
+
         return new WebsiteDtos.PublicWebsiteHome(
                 toPublicSettings(settings),
-                bannerRepository.findActiveOrdered().stream().map(this::toPublicBanner).toList(),
-                motorcycleRepository.findAll().stream()
-                        .filter(this::isPubliclyVisible)
-                        .filter(m -> Boolean.TRUE.equals(m.getIsFeatured()))
-                        .map(this::toPublicCard)
-                        .toList(),
-                inventoryItemRepository.findAll().stream()
-                        .filter(this::isProductVisible)
-                        .filter(i -> Boolean.TRUE.equals(i.getIsFeatured()))
-                        .map(this::toPublicProductCard)
-                        .toList(),
-                sectionRepository.findPublishedByPage(WebsitePage.HOME).stream()
-                        .map(this::toPublicSection)
-                        .toList()
+                banners,
+                featuredMotorcycles,
+                featuredAccessories,
+                featuredSpareparts,
+                sections
         );
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<WebsiteDtos.PublicMotorcycleCard> listPublishedMotorcycles() {
-        return motorcycleRepository.findAll().stream()
-                .filter(this::isPubliclyVisible)
-                .map(this::toPublicCard)
+        return modelRepository.findPublishedActive().stream()
+                .map(m -> toPublicCard(m, publishedVariantsOf(m)))
                 .toList();
     }
 
     @Override
     @Transactional(readOnly = true)
-    public WebsiteDtos.PublicMotorcycleDetail getPublishedMotorcycleDetail(UUID id) {
-        Motorcycle m = motorcycleRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Motorcycle", id));
-        if (!isPubliclyVisible(m)) {
-            throw new ResourceNotFoundException("Motorcycle", id);
+    public WebsiteDtos.PublicMotorcycleDetail getPublishedMotorcycleDetail(UUID modelId) {
+        MotorcycleModel model = modelRepository.findByIdAndDeletedAtIsNull(modelId)
+                .orElseThrow(() -> new ResourceNotFoundException("MotorcycleModel", modelId));
+        if (!isModelPubliclyVisible(model)) {
+            throw new ResourceNotFoundException("MotorcycleModel", modelId);
         }
-        return new WebsiteDtos.PublicMotorcycleDetail(
-                m.getId(),
-                brandOf(m), modelOf(m), variantOf(m),
-                m.getModelYear(),
-                m.getVariant() != null ? m.getVariant().getColor() : null,
-                publicPriceOf(m),
-                m.getVariant().getSellingPrice(),
-                m.getWebsiteDiscountPercent() == null ? 0 : m.getWebsiteDiscountPercent(),
-                parseStrings(m.getWebsiteImages()),
-                parseStrings(m.getHighlights()),
-                m.getTagline(),
-                m.getPublicDescription(),
-                m.getStatus() == MotorcycleStatus.RESERVED ? "RESERVED" : "AVAILABLE",
-                Boolean.TRUE.equals(m.getIsFeatured()),
-                m.getHeroImage(),
-                m.getOverview(),
-                parseStrings(m.getDesignGallery()),
-                parseSpecRows(m.getEngineSpecs()),
-                parseFeatureItems(m.getFeatures()),
-                parseStrings(m.getLifestyleImages()),
-                parseColorOptions(m.getColors()),
-                parseGroupedSpecRows(m.getTechSpecs())
-        );
+        List<Variant> variants = publishedVariantsOf(model);
+        return toPublicDetail(model, variants);
     }
 
     @Override
@@ -229,7 +229,7 @@ public class WebsiteServiceImpl implements WebsiteService {
     public void deleteBanner(UUID id) {
         WebsiteBanner banner = bannerRepository.findByIdAndDeletedAtIsNull(id)
                 .orElseThrow(() -> new ResourceNotFoundException("WebsiteBanner", id));
-        banner.setDeletedAt(java.time.Instant.now());
+        banner.setDeletedAt(Instant.now());
         bannerRepository.save(banner);
     }
 
@@ -258,7 +258,7 @@ public class WebsiteServiceImpl implements WebsiteService {
     public List<WebsiteDtos.PublicSection> listSections(String page) {
         WebsitePage p = parsePage(page);
         List<WebsiteSection> sections = p == null
-                ? sectionRepository.findAll().stream().filter(s -> s.getDeletedAt() == null).toList()
+                ? sectionRepository.findAllByDeletedAtIsNull()
                 : sectionRepository.findAllByPage(p);
         return sections.stream().map(this::toPublicSection).toList();
     }
@@ -285,7 +285,7 @@ public class WebsiteServiceImpl implements WebsiteService {
     public void deleteSection(UUID id) {
         WebsiteSection section = sectionRepository.findByIdAndDeletedAtIsNull(id)
                 .orElseThrow(() -> new ResourceNotFoundException("WebsiteSection", id));
-        section.setDeletedAt(java.time.Instant.now());
+        section.setDeletedAt(Instant.now());
         sectionRepository.save(section);
     }
 
@@ -309,53 +309,47 @@ public class WebsiteServiceImpl implements WebsiteService {
     }
 
     // ══════════════════════════════════════════════════════════════════════
-    // Staff: motorcycle website content (the 8-chapter editor)
+    // Staff: motorcycle MODEL website content editor
     // ══════════════════════════════════════════════════════════════════════
 
     @Override
     @Transactional(readOnly = true)
     public List<WebsiteDtos.MotorcycleContentView> listMotorcycleContent() {
-        return motorcycleRepository.findAll().stream()
-                .filter(m -> m.getDeletedAt() == null)
+        return modelRepository.findAllByDeletedAtIsNull().stream()
                 .map(this::toContentView)
                 .toList();
     }
 
     @Override
     @Transactional(readOnly = true)
-    public WebsiteDtos.MotorcycleContentView getMotorcycleContent(UUID id) {
-        return toContentView(loadMotorcycle(id));
+    public WebsiteDtos.MotorcycleContentView getMotorcycleContent(UUID modelId) {
+        return toContentView(loadModel(modelId));
     }
 
     @Override
     @Transactional
-    public WebsiteDtos.MotorcycleContentView saveMotorcycleContent(UUID id, WebsiteDtos.MotorcycleContentRequest request) {
-        Motorcycle m = loadMotorcycle(id);
+    public WebsiteDtos.MotorcycleContentView saveMotorcycleContent(UUID modelId,
+            WebsiteDtos.MotorcycleContentRequest request) {
+        MotorcycleModel m = loadModel(modelId);
 
-        if (request.published() != null) m.setIsWebsitePublished(request.published());
-        if (request.featured() != null) m.setIsFeatured(request.featured());
-        if (request.publicPrice() != null) m.setPublicPrice(request.publicPrice());
-        if (request.discountPercent() != null) {
-            if (request.discountPercent() < 0 || request.discountPercent() > 90) {
-                throw new BusinessException("INVALID_DISCOUNT", "Website discount must be between 0 and 90 percent");
-            }
-            m.setWebsiteDiscountPercent(request.discountPercent());
+        if (request.published() != null) {
+            m.setIsPublished(request.published());
+            if (request.published()) m.setWebsitePublishedAt(Instant.now());
         }
-        if (request.heroImage() != null) m.setHeroImage(trimOrNull(request.heroImage()));
+        if (request.featured() != null) m.setIsFeatured(request.featured());
+        if (request.heroImage() != null) m.setHeroImageUrl(trimOrNull(request.heroImage()));
         if (request.tagline() != null) m.setTagline(trimOrNull(request.tagline()));
         if (request.overview() != null) m.setOverview(trimOrNull(request.overview()));
-        if (request.description() != null) m.setPublicDescription(trimOrNull(request.description()));
-
+        if (request.description() != null) m.setWebsiteDescription(trimOrNull(request.description()));
         if (request.images() != null) m.setWebsiteImages(writeJson(cleanUrls(request.images())));
         if (request.designGallery() != null) m.setDesignGallery(writeJson(cleanUrls(request.designGallery())));
         if (request.engineSpecs() != null) m.setEngineSpecs(writeJson(request.engineSpecs()));
         if (request.features() != null) m.setFeatures(writeJson(request.features()));
         if (request.lifestyleImages() != null) m.setLifestyleImages(writeJson(cleanUrls(request.lifestyleImages())));
-        if (request.colors() != null) m.setColors(writeJson(request.colors()));
         if (request.techSpecs() != null) m.setTechSpecs(writeJson(request.techSpecs()));
         if (request.highlights() != null) m.setHighlights(writeJson(cleanStrings(request.highlights())));
 
-        return toContentView(motorcycleRepository.save(m));
+        return toContentView(modelRepository.save(m));
     }
 
     // ══════════════════════════════════════════════════════════════════════
@@ -381,13 +375,15 @@ public class WebsiteServiceImpl implements WebsiteService {
 
     @Override
     @Transactional
-    public WebsiteDtos.ProductContentView saveProductContent(UUID id, WebsiteDtos.ProductContentRequest request) {
+    public WebsiteDtos.ProductContentView saveProductContent(UUID id,
+            WebsiteDtos.ProductContentRequest request) {
         InventoryItem item = loadItem(id);
 
         if (request.published() != null) item.setIsPublished(request.published());
         if (request.featured() != null) item.setIsFeatured(request.featured());
         if (request.publicPrice() != null) {
-            if (item.getSellingPrice() != null && request.publicPrice().compareTo(item.getSellingPrice()) > 0) {
+            if (item.getSellingPrice() != null
+                    && request.publicPrice().compareTo(item.getSellingPrice()) > 0) {
                 throw new BusinessException("INVALID_PUBLIC_PRICE",
                         "Website price cannot exceed the selling price");
             }
@@ -400,215 +396,44 @@ public class WebsiteServiceImpl implements WebsiteService {
     }
 
     // ══════════════════════════════════════════════════════════════════════
-    // Mapping helpers
-    // ══════════════════════════════════════════════════════════════════════
-
-    private Motorcycle loadMotorcycle(UUID id) {
-        Motorcycle m = motorcycleRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Motorcycle", id));
-        if (m.getDeletedAt() != null) throw new ResourceNotFoundException("Motorcycle", id);
-        return m;
-    }
-
-    private InventoryItem loadItem(UUID id) {
-        InventoryItem i = inventoryItemRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("InventoryItem", id));
-        if (i.getDeletedAt() != null) throw new ResourceNotFoundException("InventoryItem", id);
-        return i;
-    }
-
-    private boolean isPubliclyVisible(Motorcycle m) {
-        return m.getDeletedAt() == null
-                && Boolean.TRUE.equals(m.getIsWebsitePublished())
-                && (m.getStatus() == MotorcycleStatus.AVAILABLE || m.getStatus() == MotorcycleStatus.RESERVED);
-    }
-
-    private boolean isProductVisible(InventoryItem i) {
-        return i.getDeletedAt() == null && Boolean.TRUE.equals(i.getIsPublished());
-    }
-
-    private String brandOf(Motorcycle m) {
-        MotorcycleModel model = modelOf2(m);
-        return model != null && model.getBrand() != null ? model.getBrand().getName() : null;
-    }
-
-    private String modelOf(Motorcycle m) {
-        MotorcycleModel model = modelOf2(m);
-        return model != null ? model.getName() : null;
-    }
-
-    private MotorcycleModel modelOf2(Motorcycle m) {
-        return m.getVariant() != null ? m.getVariant().getModel() : null;
-    }
-
-    private String variantOf(Motorcycle m) {
-        return m.getVariant() != null ? m.getVariant().getName() : null;
-    }
-
-    /** Website price: publicPrice override wins; else sellingPrice if published. */
-    private BigDecimal publicPriceOf(Motorcycle m) {
-        if (m.getPublicPrice() != null) return m.getPublicPrice();
-        if (Boolean.TRUE.equals(m.getIsPricePublished())) return m.getVariant().getSellingPrice();
-        return null;
-    }
-
-    private WebsiteDtos.PublicMotorcycleCard toPublicCard(Motorcycle m) {
-        return new WebsiteDtos.PublicMotorcycleCard(
-                m.getId(),
-                brandOf(m), modelOf(m), variantOf(m),
-                m.getModelYear(),
-                m.getVariant() != null ? m.getVariant().getColor() : null,
-                publicPriceOf(m),
-                m.getVariant().getSellingPrice(),
-                m.getWebsiteDiscountPercent() == null ? 0 : m.getWebsiteDiscountPercent(),
-                parseStrings(m.getWebsiteImages()),
-                parseStrings(m.getHighlights()),
-                m.getTagline(),
-                m.getPublicDescription(),
-                m.getStatus() == MotorcycleStatus.RESERVED ? "RESERVED" : "AVAILABLE",
-                Boolean.TRUE.equals(m.getIsFeatured())
-        );
-    }
-
-    private WebsiteDtos.PublicProductCard toPublicProductCard(InventoryItem i) {
-        // Website photos fall back to the single inventory photo when the
-        // staff gallery has not been curated yet.
-        List<String> images = parseStrings(i.getWebsiteImages());
-        if (images.isEmpty() && i.getImageUrl() != null && !i.getImageUrl().isBlank()) {
-            images = List.of(i.getImageUrl());
-        }
-        return new WebsiteDtos.PublicProductCard(
-                i.getId(),
-                i.getName(),
-                i.getSku(),
-                i.getItemType() == null ? null : i.getItemType().name(),
-                i.getBrand() != null ? i.getBrand().getName() : null,
-                i.getCategory() != null ? i.getCategory().getDisplayName() : null,
-                i.getSubcategory() != null ? i.getSubcategory().getDisplayName() : null,
-                i.getPublicPrice() != null ? i.getPublicPrice() : i.getSellingPrice(),
-                i.getSellingPrice(),
-                images,
-                i.getDescription(),
-                i.getQtyOnHand() != null && i.getQtyOnHand() > 0,
-                i.getWarrantyMonths(),
-                Boolean.TRUE.equals(i.getIsFeatured())
-        );
-    }
-
-    private WebsiteDtos.MotorcycleContentView toContentView(Motorcycle m) {
-        return new WebsiteDtos.MotorcycleContentView(
-                m.getId(),
-                m.getStockId(),
-                brandOf(m), modelOf(m), variantOf(m),
-                m.getModelYear(),
-                m.getStatus() == null ? null : m.getStatus().name(),
-                m.getVariant().getSellingPrice(),
-                Boolean.TRUE.equals(m.getIsWebsitePublished()),
-                Boolean.TRUE.equals(m.getIsFeatured()),
-                m.getPublicPrice(),
-                m.getWebsiteDiscountPercent() == null ? 0 : m.getWebsiteDiscountPercent(),
-                m.getHeroImage(),
-                m.getTagline(),
-                m.getOverview(),
-                parseStrings(m.getWebsiteImages()),
-                parseStrings(m.getDesignGallery()),
-                parseSpecRows(m.getEngineSpecs()),
-                parseFeatureItems(m.getFeatures()),
-                parseStrings(m.getLifestyleImages()),
-                parseColorOptions(m.getColors()),
-                parseGroupedSpecRows(m.getTechSpecs()),
-                parseStrings(m.getHighlights()),
-                m.getPublicDescription()
-        );
-    }
-
-    private WebsiteDtos.ProductContentView toProductContentView(InventoryItem i) {
-        List<String> images = parseStrings(i.getWebsiteImages());
-        if (images.isEmpty() && i.getImageUrl() != null && !i.getImageUrl().isBlank()) {
-            images = List.of(i.getImageUrl());
-        }
-        return new WebsiteDtos.ProductContentView(
-                i.getId(),
-                i.getSku(),
-                i.getName(),
-                i.getItemType() == null ? null : i.getItemType().name(),
-                i.getBrand() != null ? i.getBrand().getName() : null,
-                i.getSellingPrice(),
-                Boolean.TRUE.equals(i.getIsPublished()),
-                Boolean.TRUE.equals(i.getIsFeatured()),
-                i.getPublicPrice(),
-                images,
-                parseAttributeRows(i.getAttributes())
-        );
-    }
-
-    private WebsiteDtos.PublicBanner toPublicBanner(WebsiteBanner b) {
-        return new WebsiteDtos.PublicBanner(
-                b.getId(), b.getTitle(), b.getSubtitle(), b.getImageUrl(),
-                b.getCtaLabel(), b.getCtaView(), b.getSortOrder()
-        );
-    }
-
-    private WebsiteDtos.PublicSection toPublicSection(WebsiteSection s) {
-        return new WebsiteDtos.PublicSection(
-                s.getId(), s.getSectionKey(), s.getTitle(), s.getBody(),
-                s.getImageUrl(), s.getCtaLabel(), s.getCtaUrl(), s.getSortOrder()
-        );
-    }
-
-    private WebsiteDtos.PublicWebsiteSettings toPublicSettings(WebsiteSetting s) {
-        return new WebsiteDtos.PublicWebsiteSettings(
-                s.getSiteName(),
-                s.getTagline(),
-                s.getContactPhone(),
-                s.getContactEmail(),
-                s.getAddress(),
-                s.getWhatsappNumber(),
-                s.getFacebookUrl(),
-                s.getInstagramUrl(),
-                s.getYoutubeUrl(),
-                s.getTiktokUrl(),
-                Boolean.TRUE.equals(s.getSitePublished())
-        );
-    }
-
-    /** Lazily creates the single settings row. */
-    private WebsiteSetting getOrCreateSettings() {
-        List<WebsiteSetting> rows = settingRepository.findAll();
-        if (!rows.isEmpty()) return rows.get(0);
-        WebsiteSetting s = new WebsiteSetting();
-        s.setSitePublished(true); // fresh dev instance: site visible by default
-        return settingRepository.save(s);
-    }
-
-    // ══════════════════════════════════════════════════════════════════════
     // Staff: HimalayanAuto-Frontend management contract
-    // (shapes mirror src/lib/types.ts of the staff app — see WebsiteDtos)
     // ══════════════════════════════════════════════════════════════════════
 
     @Override
     @Transactional(readOnly = true)
     public WebsiteDtos.StaffOverview staffOverview() {
-        List<Motorcycle> motorcycles = motorcycleRepository.findAll().stream()
-                .filter(m -> m.getDeletedAt() == null).toList();
-        List<InventoryItem> products = inventoryItemRepository.findAll().stream()
-                .filter(i -> i.getDeletedAt() == null).toList();
-        List<Inquiry> inquiries = inquiryRepository.findAll().stream()
-                .filter(i -> i.getDeletedAt() == null).toList();
+        List<MotorcycleModel> models = modelRepository.findAllByDeletedAtIsNull();
+        List<InventoryItem> products = inventoryItemRepository.findAll()
+                .stream().filter(i -> i.getDeletedAt() == null).toList();
+        List<Inquiry> inquiries = inquiryRepository.findAllByDeletedAtIsNull();
 
-        long publishedMotorcycles = motorcycles.stream().filter(this::isPubliclyVisible).count();
-        long featuredMotorcycles = motorcycles.stream()
-                .filter(this::isPubliclyVisible)
+        long publishedModels = models.stream().filter(this::isModelPubliclyVisible).count();
+        long featuredModels = models.stream()
+                .filter(this::isModelPubliclyVisible)
                 .filter(m -> Boolean.TRUE.equals(m.getIsFeatured())).count();
-        long visibleProducts = products.stream().filter(this::isProductVisible).count();
-        long featuredProducts = products.stream()
+
+        long visibleAccessories = products.stream()
+                .filter(i -> i.getItemType() == InventoryItemType.ACCESSORY)
+                .filter(this::isProductVisible).count();
+        long featuredAccessories = products.stream()
+                .filter(i -> i.getItemType() == InventoryItemType.ACCESSORY)
                 .filter(this::isProductVisible)
                 .filter(i -> Boolean.TRUE.equals(i.getIsFeatured())).count();
+        long visibleSpareparts = products.stream()
+                .filter(i -> i.getItemType() == InventoryItemType.SPARE_PART)
+                .filter(this::isProductVisible).count();
+        long featuredSpareparts = products.stream()
+                .filter(i -> i.getItemType() == InventoryItemType.SPARE_PART)
+                .filter(this::isProductVisible)
+                .filter(i -> Boolean.TRUE.equals(i.getIsFeatured())).count();
+
         long activeBanners = bannerRepository.findActiveOrdered().size();
-        long publishedSections = sectionRepository.findAll().stream()
-                .filter(s -> s.getDeletedAt() == null && Boolean.TRUE.equals(s.getIsPublished())).count();
-        long newInquiries = inquiries.stream().filter(i -> i.getStatus() == InquiryStatus.NEW).count();
-        long openInquiries = inquiries.stream().filter(i -> STAFF_OPEN_BACKEND.contains(i.getStatus())).count();
+        long publishedSections = sectionRepository.findAllByDeletedAtIsNull().stream()
+                .filter(s -> Boolean.TRUE.equals(s.getIsPublished())).count();
+        long newInquiries = inquiries.stream()
+                .filter(i -> i.getStatus() == InquiryStatus.NEW).count();
+        long openInquiries = inquiries.stream()
+                .filter(i -> STAFF_OPEN_BACKEND.contains(i.getStatus())).count();
 
         List<WebsiteDtos.StaffInquiry> recent = inquiries.stream()
                 .sorted((a, b) -> b.getCreatedAt().compareTo(a.getCreatedAt()))
@@ -616,29 +441,33 @@ public class WebsiteServiceImpl implements WebsiteService {
                 .map(this::toStaffInquiry)
                 .toList();
 
-        List<WebsiteDtos.StaffTopMotorcycle> top = motorcycles.stream()
-                .filter(this::isPubliclyVisible)
+        List<WebsiteDtos.StaffTopMotorcycle> top = models.stream()
+                .filter(this::isModelPubliclyVisible)
                 .limit(5)
                 .map(this::toStaffTopMotorcycle)
                 .toList();
 
         return new WebsiteDtos.StaffOverview(
                 new WebsiteDtos.StaffOverviewStats(
-                        publishedMotorcycles, featuredMotorcycles, visibleProducts, featuredProducts,
-                        activeBanners, publishedSections, newInquiries, openInquiries,
-                        inquiries.size(), Boolean.TRUE.equals(getOrCreateSettings().getSitePublished())),
+                        publishedModels, featuredModels,
+                        visibleAccessories, featuredAccessories,
+                        visibleSpareparts, featuredSpareparts,
+                        activeBanners, publishedSections,
+                        newInquiries, openInquiries, inquiries.size(),
+                        Boolean.TRUE.equals(getOrCreateSettings().getSitePublished())),
                 recent, top);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<WebsiteDtos.StaffMotorcycle> staffListMotorcycles(String search, String status, Boolean featured) {
-        return motorcycleRepository.findAll().stream()
-                .filter(m -> m.getDeletedAt() == null)
+    public List<WebsiteDtos.StaffMotorcycle> staffListMotorcycles(String search, String status,
+            Boolean featured) {
+        return modelRepository.findAllByDeletedAtIsNull().stream()
                 .filter(m -> status == null || status.isBlank()
                         || websiteStatusOf(m).equalsIgnoreCase(status.trim()))
-                .filter(m -> featured == null || Boolean.TRUE.equals(m.getIsFeatured()) == featured)
-                .filter(m -> matchesMotorcycleSearch(m, search))
+                .filter(m -> featured == null
+                        || Boolean.TRUE.equals(m.getIsFeatured()) == featured)
+                .filter(m -> matchesModelSearch(m, search))
                 .map(this::toStaffMotorcycle)
                 .toList();
     }
@@ -649,40 +478,33 @@ public class WebsiteServiceImpl implements WebsiteService {
         if (patch.id() == null) {
             throw new BusinessException("MOTORCYCLE_ID_REQUIRED", "Patch payload requires an id");
         }
-        Motorcycle m = loadMotorcycle(patch.id());
+        MotorcycleModel m = loadModel(patch.id());
 
         if (patch.websiteStatus() != null) {
             boolean publish = "PUBLISHED".equalsIgnoreCase(patch.websiteStatus().trim());
-            m.setIsWebsitePublished(publish);
-            if (publish) m.setWebsitePublishedAt(java.time.Instant.now());
+            m.setIsPublished(publish);
+            if (publish) m.setWebsitePublishedAt(Instant.now());
         }
         if (patch.websiteFeatured() != null) m.setIsFeatured(patch.websiteFeatured());
-        if (patch.websiteDescription() != null) m.setPublicDescription(trimOrNull(patch.websiteDescription()));
+        if (patch.websiteDescription() != null) m.setWebsiteDescription(trimOrNull(patch.websiteDescription()));
         if (patch.websiteImages() != null) m.setWebsiteImages(writeJson(cleanUrls(patch.websiteImages())));
         if (patch.websiteHighlights() != null) m.setHighlights(writeJson(cleanStrings(patch.websiteHighlights())));
-        if (patch.websitePrice() != null) m.setPublicPrice(patch.websitePrice());
-        if (patch.websiteDiscountPercent() != null) {
-            if (patch.websiteDiscountPercent() < 0 || patch.websiteDiscountPercent() > 90) {
-                throw new BusinessException("INVALID_DISCOUNT", "Website discount must be between 0 and 90 percent");
-            }
-            m.setWebsiteDiscountPercent(patch.websiteDiscountPercent());
-        }
-        if (patch.websiteHeroImage() != null) m.setHeroImage(trimOrNull(patch.websiteHeroImage()));
+        if (patch.websiteHeroImage() != null) m.setHeroImageUrl(trimOrNull(patch.websiteHeroImage()));
         if (patch.websiteTagline() != null) m.setTagline(trimOrNull(patch.websiteTagline()));
         if (patch.websiteOverview() != null) m.setOverview(trimOrNull(patch.websiteOverview()));
         if (patch.websiteDesignGallery() != null) m.setDesignGallery(writeJson(cleanUrls(patch.websiteDesignGallery())));
         if (patch.websiteEngineSpecs() != null) m.setEngineSpecs(writeJson(patch.websiteEngineSpecs()));
         if (patch.websiteFeatures() != null) m.setFeatures(writeJson(patch.websiteFeatures()));
         if (patch.websiteLifestyleImages() != null) m.setLifestyleImages(writeJson(cleanUrls(patch.websiteLifestyleImages())));
-        if (patch.websiteColors() != null) m.setColors(writeJson(patch.websiteColors()));
         if (patch.websiteTechSpecs() != null) m.setTechSpecs(writeJson(patch.websiteTechSpecs()));
 
-        return toStaffMotorcycle(motorcycleRepository.save(m));
+        return toStaffMotorcycle(modelRepository.save(m));
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<WebsiteDtos.StaffProduct> staffListProducts(String search, String category, Boolean visible) {
+    public List<WebsiteDtos.StaffProduct> staffListProducts(String search, String category,
+            Boolean visible) {
         return inventoryItemRepository.findAll().stream()
                 .filter(i -> i.getDeletedAt() == null)
                 .filter(i -> visible == null || Boolean.TRUE.equals(i.getIsPublished()) == visible)
@@ -706,7 +528,8 @@ public class WebsiteServiceImpl implements WebsiteService {
         if (patch.websiteDescription() != null) item.setDescription(trimOrNull(patch.websiteDescription()));
         if (patch.websiteImages() != null) item.setWebsiteImages(writeJson(cleanUrls(patch.websiteImages())));
         if (patch.websitePrice() != null) {
-            if (item.getSellingPrice() != null && patch.websitePrice().compareTo(item.getSellingPrice()) > 0) {
+            if (item.getSellingPrice() != null
+                    && patch.websitePrice().compareTo(item.getSellingPrice()) > 0) {
                 throw new BusinessException("INVALID_PUBLIC_PRICE",
                         "Website price cannot exceed the selling price");
             }
@@ -749,7 +572,7 @@ public class WebsiteServiceImpl implements WebsiteService {
     public List<WebsiteDtos.StaffSection> staffListSections(String page) {
         WebsitePage p = parsePage(page);
         List<WebsiteSection> sections = p == null
-                ? sectionRepository.findAll().stream().filter(s -> s.getDeletedAt() == null).toList()
+                ? sectionRepository.findAllByDeletedAtIsNull()
                 : sectionRepository.findAllByPage(p);
         return sections.stream().map(this::toStaffSection).toList();
     }
@@ -798,14 +621,14 @@ public class WebsiteServiceImpl implements WebsiteService {
     @Override
     @Transactional(readOnly = true)
     public WebsiteDtos.StaffInquiryList staffListInquiries(String status, String type, String search) {
-        List<Inquiry> all = inquiryRepository.findAll().stream()
-                .filter(i -> i.getDeletedAt() == null).toList();
+        List<Inquiry> all = inquiryRepository.findAllByDeletedAtIsNull();
 
         InquiryStatus statusEnum = mapStaffStatusToBackend(status);
         List<WebsiteDtos.StaffInquiry> items = all.stream()
                 .filter(i -> statusEnum == null || i.getStatus() == statusEnum)
                 .filter(i -> type == null || type.isBlank()
-                        || (i.getSubjectType() != null && i.getSubjectType().equalsIgnoreCase(type.trim())))
+                        || (i.getSubjectType() != null
+                                && i.getSubjectType().equalsIgnoreCase(type.trim())))
                 .filter(i -> matchesInquirySearch(i, search))
                 .sorted((a, b) -> b.getCreatedAt().compareTo(a.getCreatedAt()))
                 .map(this::toStaffInquiry)
@@ -828,14 +651,13 @@ public class WebsiteServiceImpl implements WebsiteService {
         if (mapped != null) {
             inquiry.setStatus(mapped);
             if (mapped == InquiryStatus.ACKNOWLEDGED && inquiry.getAcknowledgedAt() == null) {
-                inquiry.setAcknowledgedAt(java.time.Instant.now());
+                inquiry.setAcknowledgedAt(Instant.now());
             }
         }
         if (patch.internalNotes() != null) {
             inquiry.setOutcomeNotes(patch.internalNotes().isBlank() ? null : patch.internalNotes().trim());
         }
-        Inquiry saved = inquiryRepository.save(inquiry);
-        return toStaffInquiry(saved);
+        return toStaffInquiry(inquiryRepository.save(inquiry));
     }
 
     @Override
@@ -844,128 +666,224 @@ public class WebsiteServiceImpl implements WebsiteService {
         Inquiry inquiry = inquiryRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Inquiry", id));
         if (inquiry.getDeletedAt() != null) throw new ResourceNotFoundException("Inquiry", id);
-        inquiry.setDeletedAt(java.time.Instant.now());
+        inquiry.setDeletedAt(Instant.now());
         inquiryRepository.save(inquiry);
     }
 
-    /** Inquiry funnel counts keyed by the staff status tabs. */
-    private WebsiteDtos.InquiryCounts inquiryCountsOf(List<Inquiry> all) {
-        return new WebsiteDtos.InquiryCounts(
-                (int) all.stream().filter(i -> i.getStatus() == InquiryStatus.NEW).count(),
-                (int) all.stream().filter(i ->
-                        i.getStatus() == InquiryStatus.ACKNOWLEDGED || i.getStatus() == InquiryStatus.IN_PROGRESS).count(),
-                (int) all.stream().filter(i -> i.getStatus() == InquiryStatus.TEST_RIDE_BOOKED).count(),
-                (int) all.stream().filter(i -> i.getStatus() == InquiryStatus.CONVERTED).count(),
-                (int) all.stream().filter(i -> STAFF_CLOSED_BACKEND.contains(i.getStatus())).count(),
-                all.size());
+    // ══════════════════════════════════════════════════════════════════════
+    // Visibility predicates
+    // ══════════════════════════════════════════════════════════════════════
+
+    private boolean isModelPubliclyVisible(MotorcycleModel m) {
+        return m.getDeletedAt() == null
+                && Boolean.TRUE.equals(m.getIsPublished())
+                && Boolean.TRUE.equals(m.getIsActive());
     }
 
-    // ─── Staff mapping helpers ────────────────────────────────────────────
-
-    private static final java.util.Set<InquiryStatus> STAFF_OPEN_BACKEND = java.util.Set.of(
-            InquiryStatus.NEW, InquiryStatus.ACKNOWLEDGED, InquiryStatus.IN_PROGRESS, InquiryStatus.TEST_RIDE_BOOKED);
-
-    private static final java.util.Set<InquiryStatus> STAFF_CLOSED_BACKEND = java.util.Set.of(
-            InquiryStatus.LOST, InquiryStatus.LOST_TO_COMPETITOR);
-
-    /** Backend InquiryStatus → staff funnel status string. */
-    private String staffStatusOf(InquiryStatus status) {
-        if (status == null) return "NEW";
-        return switch (status) {
-            case NEW -> "NEW";
-            case ACKNOWLEDGED, IN_PROGRESS -> "CONTACTED";
-            case TEST_RIDE_BOOKED -> "TEST_SCHEDULED";
-            case CONVERTED -> "CONVERTED";
-            default -> "CLOSED";
-        };
+    private boolean isProductVisible(InventoryItem i) {
+        return i.getDeletedAt() == null && Boolean.TRUE.equals(i.getIsPublished());
     }
 
-    /** Staff funnel status string → backend InquiryStatus (null = no change). */
-    private InquiryStatus mapStaffStatusToBackend(String staffStatus) {
-        if (staffStatus == null || staffStatus.isBlank()) return null;
-        return switch (staffStatus.trim().toUpperCase(Locale.ROOT)) {
-            case "NEW" -> InquiryStatus.NEW;
-            case "CONTACTED" -> InquiryStatus.ACKNOWLEDGED;
-            case "TEST_SCHEDULED" -> InquiryStatus.TEST_RIDE_BOOKED;
-            case "CONVERTED" -> InquiryStatus.CONVERTED;
-            case "CLOSED" -> InquiryStatus.LOST;
-            default -> throw new BusinessException("INVALID_INQUIRY_STATUS",
-                    "Unknown inquiry status: " + staffStatus);
-        };
+    // ══════════════════════════════════════════════════════════════════════
+    // Public mapping helpers
+    // ══════════════════════════════════════════════════════════════════════
+
+    /** Published, non-deleted variants of a model ordered by displayOrder. */
+    private List<Variant> publishedVariantsOf(MotorcycleModel model) {
+        return variantRepository
+                .findByModelIdAndIsPublishedTrueAndDeletedAtIsNullOrderByDisplayOrder(model.getId());
     }
 
-    private String websiteStatusOf(Motorcycle m) {
-        return Boolean.TRUE.equals(m.getIsWebsitePublished()) ? "PUBLISHED" : "UNPUBLISHED";
+    private WebsiteDtos.PublicMotorcycleCard toPublicCard(MotorcycleModel m, List<Variant> variants) {
+        BigDecimal basePrice = variants.stream()
+                .map(Variant::getPriceNpr)
+                .filter(Objects::nonNull)
+                .min(BigDecimal::compareTo)
+                .orElse(null);
+
+        List<WebsiteDtos.PublicVariantSummary> variantSummaries = variants.stream()
+                .map(v -> new WebsiteDtos.PublicVariantSummary(
+                        v.getId(), v.getName(), v.getColor(), v.getColorHex(),
+                        v.getPriceNpr(), v.getDisplayOrder()))
+                .toList();
+
+        return new WebsiteDtos.PublicMotorcycleCard(
+                m.getId(),
+                m.getBrand() != null ? m.getBrand().getName() : null,
+                m.getName(),
+                m.getSlug(),
+                m.getModelYear(),
+                basePrice,
+                parseStrings(m.getWebsiteImages()),
+                parseStrings(m.getHighlights()),
+                m.getTagline(),
+                m.getWebsiteDescription(),
+                Boolean.TRUE.equals(m.getIsFeatured()),
+                variantSummaries
+        );
     }
 
-    private boolean matchesMotorcycleSearch(Motorcycle m, String search) {
-        if (search == null || search.isBlank()) return true;
-        String q = search.trim().toLowerCase();
-        MotorcycleModel model = modelOf2(m);
-        String brand = model != null && model.getBrand() != null ? model.getBrand().getName() : "";
-        String modelName = model != null ? model.getName() : "";
-        String variantName = m.getVariant() != null ? m.getVariant().getName() : "";
-        return (m.getStockId() != null && m.getStockId().toLowerCase().contains(q))
-                || brand.toLowerCase().contains(q) || modelName.toLowerCase().contains(q)
-                || variantName.toLowerCase().contains(q)
-                || (m.getVin() != null && m.getVin().toLowerCase().contains(q));
+    private WebsiteDtos.PublicMotorcycleDetail toPublicDetail(MotorcycleModel m, List<Variant> variants) {
+        List<WebsiteDtos.PublicVariantDetail> variantDetails = variants.stream()
+                .map(v -> {
+                    List<Specification> specs = v.getSpecifications() != null
+                            ? v.getSpecifications().stream()
+                                    .filter(s -> s.getDeletedAt() == null)
+                                    .sorted(Comparator.comparing(Specification::getGroup)
+                                            .thenComparing(Specification::getDisplayOrder))
+                                    .toList()
+                            : List.of();
+                    List<WebsiteDtos.PublicSpecRow> specRows = specs.stream()
+                            .map(s -> new WebsiteDtos.PublicSpecRow(
+                                    s.getKey(), s.getValue(), s.getUnit(),
+                                    s.getGroup(), s.getDisplayOrder()))
+                            .toList();
+                    return new WebsiteDtos.PublicVariantDetail(
+                            v.getId(), v.getName(), v.getColor(), v.getColorHex(),
+                            v.getPriceNpr(), v.getDisplayOrder(), specRows);
+                })
+                .toList();
+
+        return new WebsiteDtos.PublicMotorcycleDetail(
+                m.getId(),
+                m.getBrand() != null ? m.getBrand().getName() : null,
+                m.getName(),
+                m.getSlug(),
+                m.getModelYear(),
+                m.getCategory(),
+                m.getDisplacement(),
+                m.getWarranty(),
+                m.getWebsiteDescription(),
+                m.getTagline(),
+                m.getHeroImageUrl(),
+                m.getOverview(),
+                parseStrings(m.getWebsiteImages()),
+                parseStrings(m.getDesignGallery()),
+                parseSpecRows(m.getEngineSpecs()),
+                parseFeatureItems(m.getFeatures()),
+                parseStrings(m.getLifestyleImages()),
+                parseGroupedSpecRows(m.getTechSpecs()),
+                parseStrings(m.getHighlights()),
+                Boolean.TRUE.equals(m.getIsFeatured()),
+                variantDetails
+        );
     }
 
-    private boolean matchesStaffProductCategory(InventoryItem i, String category) {
-        if (category == null || category.isBlank()) return true;
-        String c = category.trim().toUpperCase(Locale.ROOT);
-        if ("PART".equals(c)) c = "SPARE_PART";
-        try {
-            return i.getItemType() == InventoryItemType.valueOf(c);
-        } catch (IllegalArgumentException e) {
-            return false;
+    private WebsiteDtos.PublicProductCard toPublicProductCard(InventoryItem i) {
+        List<String> images = parseStrings(i.getWebsiteImages());
+        if (images.isEmpty() && i.getImageUrl() != null && !i.getImageUrl().isBlank()) {
+            images = List.of(i.getImageUrl());
         }
+        return new WebsiteDtos.PublicProductCard(
+                i.getId(),
+                i.getName(),
+                i.getSku(),
+                i.getItemType() == null ? null : i.getItemType().name(),
+                i.getBrand() != null ? i.getBrand().getName() : null,
+                i.getCategory() != null ? i.getCategory().getDisplayName() : null,
+                i.getSubcategory() != null ? i.getSubcategory().getDisplayName() : null,
+                i.getPublicPrice() != null ? i.getPublicPrice() : i.getSellingPrice(),
+                i.getSellingPrice(),
+                images,
+                i.getDescription(),
+                i.getQtyOnHand() != null && i.getQtyOnHand() > 0,
+                i.getWarrantyMonths(),
+                Boolean.TRUE.equals(i.getIsFeatured())
+        );
     }
 
-    private boolean matchesInquirySearch(Inquiry i, String search) {
-        if (search == null || search.isBlank()) return true;
-        String q = search.trim().toLowerCase();
-        Customer c = i.getCustomerId() != null
-                ? customerRepository.findById(i.getCustomerId()).orElse(null) : null;
-        return (c != null && ((c.getName() != null && c.getName().toLowerCase().contains(q))
-                || (c.getPhone() != null && c.getPhone().contains(q))))
-                || (i.getMessage() != null && i.getMessage().toLowerCase().contains(q));
+    private WebsiteDtos.PublicBanner toPublicBanner(WebsiteBanner b) {
+        return new WebsiteDtos.PublicBanner(
+                b.getId(), b.getTitle(), b.getSubtitle(), b.getImageUrl(),
+                b.getCtaLabel(), b.getCtaView(), b.getSortOrder()
+        );
     }
 
-    private WebsiteDtos.StaffMotorcycle toStaffMotorcycle(Motorcycle m) {
-        MotorcycleModel model = modelOf2(m);
-        BigDecimal displacement = model != null ? model.getDisplacement() : null;
+    private WebsiteDtos.PublicSection toPublicSection(WebsiteSection s) {
+        return new WebsiteDtos.PublicSection(
+                s.getId(), s.getSectionKey(), s.getTitle(), s.getBody(),
+                s.getImageUrl(), s.getCtaLabel(), s.getCtaUrl(), s.getSortOrder()
+        );
+    }
+
+    private WebsiteDtos.PublicWebsiteSettings toPublicSettings(WebsiteSetting s) {
+        return new WebsiteDtos.PublicWebsiteSettings(
+                s.getSiteName(), s.getTagline(), s.getContactPhone(), s.getContactEmail(),
+                s.getAddress(), s.getWhatsappNumber(), s.getFacebookUrl(),
+                s.getInstagramUrl(), s.getYoutubeUrl(), s.getTiktokUrl(),
+                Boolean.TRUE.equals(s.getSitePublished())
+        );
+    }
+
+    private WebsiteDtos.MotorcycleContentView toContentView(MotorcycleModel m) {
+        return new WebsiteDtos.MotorcycleContentView(
+                m.getId(),
+                m.getBrand() != null ? m.getBrand().getName() : null,
+                m.getName(),
+                m.getSlug(),
+                m.getModelYear(),
+                Boolean.TRUE.equals(m.getIsPublished()),
+                Boolean.TRUE.equals(m.getIsFeatured()),
+                m.getHeroImageUrl(),
+                m.getTagline(),
+                m.getOverview(),
+                parseStrings(m.getWebsiteImages()),
+                parseStrings(m.getDesignGallery()),
+                parseSpecRows(m.getEngineSpecs()),
+                parseFeatureItems(m.getFeatures()),
+                parseStrings(m.getLifestyleImages()),
+                parseGroupedSpecRows(m.getTechSpecs()),
+                parseStrings(m.getHighlights()),
+                m.getWebsiteDescription()
+        );
+    }
+
+    private WebsiteDtos.ProductContentView toProductContentView(InventoryItem i) {
+        List<String> images = parseStrings(i.getWebsiteImages());
+        if (images.isEmpty() && i.getImageUrl() != null && !i.getImageUrl().isBlank()) {
+            images = List.of(i.getImageUrl());
+        }
+        return new WebsiteDtos.ProductContentView(
+                i.getId(), i.getSku(), i.getName(),
+                i.getItemType() == null ? null : i.getItemType().name(),
+                i.getBrand() != null ? i.getBrand().getName() : null,
+                i.getSellingPrice(),
+                Boolean.TRUE.equals(i.getIsPublished()),
+                Boolean.TRUE.equals(i.getIsFeatured()),
+                i.getPublicPrice(),
+                images,
+                parseAttributeRows(i.getAttributes())
+        );
+    }
+
+    // ══════════════════════════════════════════════════════════════════════
+    // Staff mapping helpers
+    // ══════════════════════════════════════════════════════════════════════
+
+    private WebsiteDtos.StaffMotorcycle toStaffMotorcycle(MotorcycleModel m) {
         return new WebsiteDtos.StaffMotorcycle(
                 m.getId(),
-                m.getStockId(),
-                brandOf(m), modelOf(m), variantOf(m),
-                m.getModelYear(), m.getModelYear(),
-                displacement,
-                m.getVariant() != null ? m.getVariant().getColor() : null,
-                m.getVin(), m.getEngineNo(), m.getRegNo(),
-                m.getCostPrice(), m.getVariant().getSellingPrice(),
-                m.getWebsiteDiscountPercent() == null ? 0 : m.getWebsiteDiscountPercent(),
-                m.getStatus() == null ? null : m.getStatus().name(),
-                m.getIsPricePublished(),
-                m.getPurchaseDate(),
-                m.getNotes(),
+                m.getBrand() != null ? m.getBrand().getName() : null,
+                m.getName(),
+                m.getSlug(),
+                m.getModelYear(),
+                m.getDisplacement(),
+                m.getCategory(),
+                m.getWarranty(),
                 m.getCreatedAt(),
                 websiteStatusOf(m),
                 Boolean.TRUE.equals(m.getIsFeatured()),
-                m.getPublicDescription(),
+                m.getWebsiteDescription(),
                 m.getWebsiteImages(),
                 m.getHighlights(),
-                m.getPublicPrice(),
-                m.getWebsiteDiscountPercent() == null ? 0 : m.getWebsiteDiscountPercent(),
                 m.getWebsitePublishedAt(),
-                m.getHeroImage(),
+                m.getHeroImageUrl(),
                 m.getTagline(),
                 m.getOverview(),
                 m.getDesignGallery(),
                 m.getEngineSpecs(),
                 m.getFeatures(),
                 m.getLifestyleImages(),
-                m.getColors(),
                 m.getTechSpecs()
         );
     }
@@ -1026,13 +944,16 @@ public class WebsiteServiceImpl implements WebsiteService {
                 Boolean.TRUE.equals(s.getSitePublished()), null, s.getUpdatedAt());
     }
 
-    private WebsiteDtos.StaffTopMotorcycle toStaffTopMotorcycle(Motorcycle m) {
+    private WebsiteDtos.StaffTopMotorcycle toStaffTopMotorcycle(MotorcycleModel m) {
         return new WebsiteDtos.StaffTopMotorcycle(
-                m.getId(), brandOf(m), modelOf(m), m.getModelYear(),
-                m.getVariant() != null ? m.getVariant().getColor() : null,
-                variantOf(m), m.getVariant().getSellingPrice(),  m.getPublicPrice(),
-                m.getWebsiteDiscountPercent() == null ? 0 : m.getWebsiteDiscountPercent(),
-                websiteStatusOf(m), Boolean.TRUE.equals(m.getIsFeatured()));
+                m.getId(),
+                m.getBrand() != null ? m.getBrand().getName() : null,
+                m.getName(),
+                m.getSlug(),
+                m.getModelYear(),
+                websiteStatusOf(m),
+                Boolean.TRUE.equals(m.getIsFeatured())
+        );
     }
 
     private WebsiteDtos.StaffInquiry toStaffInquiry(Inquiry i) {
@@ -1041,12 +962,27 @@ public class WebsiteServiceImpl implements WebsiteService {
         String handledBy = i.getAssignedTo() != null
                 ? userRepository.findById(i.getAssignedTo()).map(User::getFullName).orElse(null) : null;
 
+        // Inquiry references a variantId (not a motorcycleId to a physical unit).
+        // We build a lightweight model ref for display if variantId is set.
         WebsiteDtos.MotorcycleRef motoRef = null;
-        if (i.getMotorcycleId() != null) {
-            Motorcycle m = motorcycleRepository.findById(i.getMotorcycleId()).orElse(null);
-            if (m != null) {
-                motoRef = new WebsiteDtos.MotorcycleRef(m.getId(), brandOf(m), modelOf(m),
-                        m.getVariant() != null ? m.getVariant().getColor() : null, m.getModelYear());
+        if (i.getVariantId() != null) {
+            variantRepository.findById(i.getVariantId()).ifPresent(v -> {
+                // motoRef is effectively final through closure; handled below
+            });
+            // Build the ref from variant → model
+            var optVariant = variantRepository.findById(i.getVariantId());
+            if (optVariant.isPresent()) {
+                Variant v = optVariant.get();
+                MotorcycleModel model = v.getModel();
+                if (model != null) {
+                    motoRef = new WebsiteDtos.MotorcycleRef(
+                            model.getId(),
+                            model.getBrand() != null ? model.getBrand().getName() : null,
+                            model.getName(),
+                            v.getColor(),
+                            model.getModelYear()
+                    );
+                }
             }
         }
 
@@ -1058,7 +994,7 @@ public class WebsiteServiceImpl implements WebsiteService {
                 customer != null ? customer.getPhone() : null,
                 customer != null ? customer.getEmail() : null,
                 i.getMessage(),
-                i.getMotorcycleId(), motoRef,
+                i.getVariantId(), motoRef,
                 null, null,
                 staffStatusOf(i.getStatus()),
                 i.getOutcomeNotes(),
@@ -1066,6 +1002,10 @@ public class WebsiteServiceImpl implements WebsiteService {
                 i.getChannel() == null ? null : i.getChannel().name(),
                 i.getCreatedAt(), i.getUpdatedAt());
     }
+
+    // ══════════════════════════════════════════════════════════════════════
+    // Section / banner apply helpers
+    // ══════════════════════════════════════════════════════════════════════
 
     private void applyStaffBanner(WebsiteBanner banner, WebsiteDtos.StaffBannerPatch patch) {
         if (patch.title() == null || patch.title().isBlank()) {
@@ -1083,7 +1023,8 @@ public class WebsiteServiceImpl implements WebsiteService {
         banner.setIsActive(patch.active() == null || patch.active());
     }
 
-    private void applyStaffSection(WebsiteSection section, WebsiteDtos.StaffSectionPatch patch, boolean create) {
+    private void applyStaffSection(WebsiteSection section, WebsiteDtos.StaffSectionPatch patch,
+            boolean create) {
         if (create) {
             if (patch.key() == null || patch.key().isBlank()) {
                 throw new BusinessException("SECTION_KEY_REQUIRED", "Section key is required");
@@ -1105,14 +1046,129 @@ public class WebsiteServiceImpl implements WebsiteService {
     }
 
     // ══════════════════════════════════════════════════════════════════════
-    // JSON column helpers (defensive: never 500 the public site)
+    // Inquiry helpers
+    // ══════════════════════════════════════════════════════════════════════
+
+    private static final Set<InquiryStatus> STAFF_OPEN_BACKEND = Set.of(
+            InquiryStatus.NEW, InquiryStatus.ACKNOWLEDGED, InquiryStatus.IN_PROGRESS,
+            InquiryStatus.TEST_RIDE_BOOKED);
+
+    private static final Set<InquiryStatus> STAFF_CLOSED_BACKEND = Set.of(
+            InquiryStatus.LOST, InquiryStatus.LOST_TO_COMPETITOR);
+
+    private String staffStatusOf(InquiryStatus status) {
+        if (status == null) return "NEW";
+        return switch (status) {
+            case NEW -> "NEW";
+            case ACKNOWLEDGED, IN_PROGRESS -> "CONTACTED";
+            case TEST_RIDE_BOOKED -> "TEST_SCHEDULED";
+            case CONVERTED -> "CONVERTED";
+            default -> "CLOSED";
+        };
+    }
+
+    private InquiryStatus mapStaffStatusToBackend(String staffStatus) {
+        if (staffStatus == null || staffStatus.isBlank()) return null;
+        return switch (staffStatus.trim().toUpperCase(Locale.ROOT)) {
+            case "NEW" -> InquiryStatus.NEW;
+            case "CONTACTED" -> InquiryStatus.ACKNOWLEDGED;
+            case "TEST_SCHEDULED" -> InquiryStatus.TEST_RIDE_BOOKED;
+            case "CONVERTED" -> InquiryStatus.CONVERTED;
+            case "CLOSED" -> InquiryStatus.LOST;
+            default -> throw new BusinessException("INVALID_INQUIRY_STATUS",
+                    "Unknown inquiry status: " + staffStatus);
+        };
+    }
+
+    private WebsiteDtos.InquiryCounts inquiryCountsOf(List<Inquiry> all) {
+        return new WebsiteDtos.InquiryCounts(
+                (int) all.stream().filter(i -> i.getStatus() == InquiryStatus.NEW).count(),
+                (int) all.stream().filter(i ->
+                        i.getStatus() == InquiryStatus.ACKNOWLEDGED
+                        || i.getStatus() == InquiryStatus.IN_PROGRESS).count(),
+                (int) all.stream().filter(i -> i.getStatus() == InquiryStatus.TEST_RIDE_BOOKED).count(),
+                (int) all.stream().filter(i -> i.getStatus() == InquiryStatus.CONVERTED).count(),
+                (int) all.stream().filter(i -> STAFF_CLOSED_BACKEND.contains(i.getStatus())).count(),
+                all.size());
+    }
+
+    // ══════════════════════════════════════════════════════════════════════
+    // Search/filter helpers
+    // ══════════════════════════════════════════════════════════════════════
+
+    private String websiteStatusOf(MotorcycleModel m) {
+        return Boolean.TRUE.equals(m.getIsPublished()) ? "PUBLISHED" : "UNPUBLISHED";
+    }
+
+    private boolean matchesModelSearch(MotorcycleModel m, String search) {
+        if (search == null || search.isBlank()) return true;
+        String q = search.trim().toLowerCase();
+        String brand = m.getBrand() != null ? m.getBrand().getName().toLowerCase() : "";
+        return m.getName().toLowerCase().contains(q)
+                || brand.contains(q)
+                || m.getSlug().toLowerCase().contains(q)
+                || (m.getCategory() != null && m.getCategory().toLowerCase().contains(q));
+    }
+
+    private boolean matchesStaffProductCategory(InventoryItem i, String category) {
+        if (category == null || category.isBlank()) return true;
+        String c = category.trim().toUpperCase(Locale.ROOT);
+        if ("PART".equals(c)) c = "SPARE_PART";
+        try {
+            return i.getItemType() == InventoryItemType.valueOf(c);
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+    }
+
+    private boolean matchesInquirySearch(Inquiry i, String search) {
+        if (search == null || search.isBlank()) return true;
+        String q = search.trim().toLowerCase();
+        Customer c = i.getCustomerId() != null
+                ? customerRepository.findById(i.getCustomerId()).orElse(null) : null;
+        return (c != null
+                && ((c.getName() != null && c.getName().toLowerCase().contains(q))
+                        || (c.getPhone() != null && c.getPhone().contains(q))))
+                || (i.getMessage() != null && i.getMessage().toLowerCase().contains(q));
+    }
+
+    // ══════════════════════════════════════════════════════════════════════
+    // Load helpers
+    // ══════════════════════════════════════════════════════════════════════
+
+    private MotorcycleModel loadModel(UUID id) {
+        MotorcycleModel m = modelRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("MotorcycleModel", id));
+        if (m.getDeletedAt() != null) throw new ResourceNotFoundException("MotorcycleModel", id);
+        return m;
+    }
+
+    private InventoryItem loadItem(UUID id) {
+        InventoryItem i = inventoryItemRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("InventoryItem", id));
+        if (i.getDeletedAt() != null) throw new ResourceNotFoundException("InventoryItem", id);
+        return i;
+    }
+
+    /** Lazily creates the single settings row. */
+    private WebsiteSetting getOrCreateSettings() {
+        List<WebsiteSetting> rows = settingRepository.findAllByDeletedAtIsNull();
+        if (!rows.isEmpty()) return rows.get(0);
+        WebsiteSetting s = new WebsiteSetting();
+        s.setSitePublished(true);
+        return settingRepository.save(s);
+    }
+
+    // ══════════════════════════════════════════════════════════════════════
+    // JSON column helpers (defensive — never 500 the public site)
     // ══════════════════════════════════════════════════════════════════════
 
     private List<String> parseStrings(String json) {
         if (json == null || json.isBlank()) return List.of();
         try {
             List<String> list = objectMapper.readValue(json, new TypeReference<List<String>>() {});
-            return list == null ? List.of() : list.stream().filter(v -> v != null && !v.isBlank()).toList();
+            return list == null ? List.of()
+                    : list.stream().filter(v -> v != null && !v.isBlank()).toList();
         } catch (Exception e) {
             log.warn("Corrupt JSON string list ignored: {}", e.getMessage());
             return List.of();
@@ -1155,53 +1211,38 @@ public class WebsiteServiceImpl implements WebsiteService {
         }
     }
 
-    private List<WebsiteDtos.ColorOption> parseColorOptions(String json) {
-        if (json == null || json.isBlank()) return List.of();
-        try {
-            List<WebsiteDtos.ColorOption> rows =
-                    objectMapper.readValue(json, new TypeReference<List<WebsiteDtos.ColorOption>>() {});
-            return rows == null ? List.of() : rows;
-        } catch (Exception e) {
-            log.warn("Corrupt colours JSON ignored: {}", e.getMessage());
-            return List.of();
-        }
-    }
-
-    /**
-     * Product Attributes rows. The column has historically also been written
-     * as a map ({\"Brand\": \"CFMoto\"}) or a double-encoded string, so both
-     * shapes are accepted and normalized to {name,value} rows.
-     */
     private List<WebsiteDtos.AttributeRow> parseAttributeRows(String json) {
         if (json == null || json.isBlank()) return List.of();
         String payload = json.trim();
         try {
-            // Double-encoded JSON string → unwrap once.
             if (payload.startsWith("\"")) {
                 payload = objectMapper.readValue(payload, String.class);
             }
             if (payload.startsWith("{")) {
                 var map = objectMapper.readValue(payload,
                         new TypeReference<java.util.LinkedHashMap<String, Object>>() {});
-                List<WebsiteDtos.AttributeRow> rows = new ArrayList<>();
-                map.forEach((k, v) -> rows.add(new WebsiteDtos.AttributeRow(k, v == null ? "" : String.valueOf(v))));
-                return rows;
+                return map.entrySet().stream()
+                        .map(e -> new WebsiteDtos.AttributeRow(e.getKey(),
+                                e.getValue() == null ? "" : e.getValue().toString()))
+                        .toList();
             }
             List<WebsiteDtos.AttributeRow> rows =
-                    objectMapper.readValue(payload, new TypeReference<List<WebsiteDtos.AttributeRow>>() {});
+                    objectMapper.readValue(payload,
+                            new TypeReference<List<WebsiteDtos.AttributeRow>>() {});
             return rows == null ? List.of() : rows;
         } catch (Exception e) {
-            log.warn("Corrupt product attributes JSON ignored: {}", e.getMessage());
+            log.warn("Corrupt attributes JSON ignored: {}", e.getMessage());
             return List.of();
         }
     }
 
     private String writeJson(Object value) {
+        if (value == null) return null;
         try {
             return objectMapper.writeValueAsString(value);
         } catch (Exception e) {
-            throw new BusinessException("CONTENT_SERIALIZATION_FAILED",
-                    "Could not serialize website content: " + e.getMessage());
+            log.warn("Failed to serialize value to JSON: {}", e.getMessage());
+            return null;
         }
     }
 
@@ -1213,36 +1254,35 @@ public class WebsiteServiceImpl implements WebsiteService {
                 .toList();
     }
 
-    private List<String> cleanStrings(List<String> values) {
-        if (values == null) return List.of();
-        return values.stream()
-                .filter(v -> v != null && !v.isBlank())
+    private List<String> cleanStrings(List<String> strings) {
+        if (strings == null) return List.of();
+        return strings.stream()
+                .filter(s -> s != null && !s.isBlank())
                 .map(String::trim)
                 .toList();
     }
 
-    private String trimOrNull(String value) {
-        if (value == null) return null;
-        String t = value.trim();
-        return t.isEmpty() ? null : t;
+    private String trimOrNull(String s) {
+        if (s == null) return null;
+        String trimmed = s.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 
-    private InventoryItemType parseItemType(String raw) {
-        if (raw == null || raw.isBlank()) return null;
+    private InventoryItemType parseItemType(String type) {
+        if (type == null || type.isBlank()) return null;
         try {
-            return InventoryItemType.valueOf(raw.trim().toUpperCase(Locale.ROOT));
+            return InventoryItemType.valueOf(type.trim().toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
-            throw new BusinessException("INVALID_ITEM_TYPE", "Unknown item type: " + raw);
+            return null;
         }
     }
 
-    private WebsitePage parsePage(String raw) {
-        if (raw == null || raw.isBlank()) return null;
+    private WebsitePage parsePage(String page) {
+        if (page == null || page.isBlank()) return null;
         try {
-            return WebsitePage.valueOf(raw.trim().toUpperCase(Locale.ROOT));
+            return WebsitePage.valueOf(page.trim().toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
-            throw new BusinessException("SECTION_PAGE_INVALID", "Unknown page: " + raw);
+            return null;
         }
     }
-
 }

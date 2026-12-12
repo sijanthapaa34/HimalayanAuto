@@ -54,7 +54,7 @@ public class SecurityConfig {
     private final JwtService jwtService;
     private final MyUserDetailsServiceImpl userDetailsService;
 
-    @Value("${app.cors.allowed-origins:https://himalayanauto.com,https://staff.himalayanauto.com,http://localhost:3000}")
+    @Value("${app.cors.allowed-origins:https://himalayanauto.com,https://www.himalayanauto.com,https://staff.himalayanauto.com,http://localhost:3000,http://localhost:3001}")
     private String[] allowedOrigins;
 
     @Bean
@@ -86,6 +86,7 @@ public class SecurityConfig {
                             .requestMatchers("/api/customers/**").permitAll()
                             .requestMatchers("/api/suppliers").permitAll()
 
+
                             // ---- Public website (read-only catalogue & CMS) ----
                             // TODO: align with your public catalogue controllers
                             .requestMatchers("/api/motorcycles/public").permitAll()
@@ -97,9 +98,7 @@ public class SecurityConfig {
                             .requestMatchers(HttpMethod.GET, "/api/cms/**").permitAll()
 
                             // ---- Public website FORMS (no auth by design) ----
-                            // TODO: align with your public form controllers
-                            .requestMatchers(HttpMethod.POST, "/api/public/inquiries").permitAll()
-                            .requestMatchers(HttpMethod.POST, "/api/public/test-rides").permitAll()
+                            .requestMatchers(HttpMethod.POST, "/api/public/**").permitAll()
 
                             // ---- Website Management (staff-curated content) ----
                             .requestMatchers("/api/website/**").hasAnyRole("ADMIN", "SALES", "SERVICE")

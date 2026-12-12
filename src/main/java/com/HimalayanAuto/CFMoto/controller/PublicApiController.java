@@ -1,6 +1,5 @@
 package com.HimalayanAuto.CFMoto.controller;
 
-
 import com.HimalayanAuto.CFMoto.dto.api.ApiResponse;
 import com.HimalayanAuto.CFMoto.dto.catalog.CatalogDtos;
 import com.HimalayanAuto.CFMoto.dto.inquiry.InquiryDtos;
@@ -22,17 +21,22 @@ import java.util.UUID;
 /**
  * Public API controller — consolidates ALL public-facing endpoints (no auth required).
  *
- * Every endpoint on this controller is accessible without a JWT token. It is
- * rate-limited at the edge (Cloudflare/Vercel) to prevent spam.
+ * Every endpoint on this controller is accessible without a JWT token.
  *
  * NEVER exposes: cost price, supplier info, customer PII, financial totals,
- * staff data, or any internal-only field.
+ * staff data, VINs, engine numbers, or any internal-only field.
  *
  * The public Next.js website consumes ONLY these endpoints. All admin/staff
- * functionality is on the module-specific controllers (MotorbikeController,
- * SaleController, etc.) which require JWT + RBAC.
+ * functionality is on the module-specific controllers (WebsiteController,
+ * MotorcycleModelController, etc.) which require JWT + RBAC.
  *
  * Base path: /api/public/**
+ *
+ * Motorcycle catalogue architecture: MotorcycleModel → Variant → Motorcycle
+ *   - /api/public/website/motorcycles returns PublicMotorcycleCard (model-based)
+ *   - /api/public/website/motorcycles/{id} accepts a model UUID
+ *   - /api/public/motorcycles is the legacy public listing (physical units)
+ *   - /api/public/motorcycles/{slug} returns model detail via slug
  */
 @RestController
 @RequestMapping("/api/public")
@@ -48,41 +52,38 @@ public class PublicApiController {
     private final AdvancedService advancedService;
     private final WebsiteService websiteService;
 
-    // ===== Motorcycles (public) =====
+    // ─── Motorcycles (public) ─────────────────────────────────────────────
 
-    /** GET /api/public/motorcycles — list all available motorcycles. */
+    /**
+     * GET /api/public/motorcycles
+     * Legacy public catalogue listing — physical units (preserved for backward compatibility).
+     */
     @GetMapping("/motorcycles")
     public ResponseEntity<ApiResponse<List<MotorcycleDtos.PublicMotorcycleResponse>>> listMotorcycles() {
         return ResponseEntity.ok(ApiResponse.ok(motorcycleService.listPublic()));
     }
 
-    /** GET /api/public/motorcycles/{slug} — model detail page. */
+    /**
+     * GET /api/public/motorcycles/{slug}
+     * Model detail page via slug (catalog service, includes variant details).
+     */
     @GetMapping("/motorcycles/{slug}")
-    public ResponseEntity<ApiResponse<CatalogDtos.ModelResponse>> getMotorcycleModel(@PathVariable String slug) {
+    public ResponseEntity<ApiResponse<CatalogDtos.ModelResponse>> getMotorcycleModel(
+            @PathVariable String slug) {
         return ResponseEntity.ok(ApiResponse.ok(modelService.getModelBySlug(slug)));
     }
 
-    // ===== Inventory: Accessories + Spare Parts (public) =====
+    // ─── Inventory: Accessories + Spare Parts (public) ─────────────────
 
-    /** GET /api/public/inventory?type=ACCESSORY — list published items in stock. */
+    /**
+     * GET /api/public/inventory?type=ACCESSORY
+     * Published accessory or spare part listings in stock.
+     */
     @GetMapping("/inventory")
     public ResponseEntity<ApiResponse<List<InventoryDtos.PublicInventoryItemResponse>>> listInventory(
             @RequestParam(required = false) InventoryItemType type) {
         return ResponseEntity.ok(ApiResponse.ok(inventoryService.listPublic(type)));
     }
-//
-//    /** GET /api/public/inventory/categories — all categories. */
-//    @GetMapping("/inventory/categories")
-//    public ResponseEntity<ApiResponse<List<InventoryDtos.CategoryResponse>>> inventoryCategories() {
-//        return ResponseEntity.ok(ApiResponse.ok(inventoryService.getAllCategories()));
-//    }
-//
-//    /** GET /api/public/inventory/categories/{itemType} — categories by type. */
-//    @GetMapping("/inventory/categories/{itemType}")
-//    public ResponseEntity<ApiResponse<List<InventoryDtos.CategoryResponse>>> inventoryCategoriesByType(
-//            @PathVariable InventoryItemType itemType) {
-//        return ResponseEntity.ok(ApiResponse.ok(inventoryService.listCategoriesByType(itemType)));
-//    }
 
     /** GET /api/public/accessories — list accessories only. */
     @GetMapping("/accessories")
@@ -96,51 +97,68 @@ public class PublicApiController {
         return ResponseEntity.ok(ApiResponse.ok(inventoryService.listPublic(InventoryItemType.SPARE_PART)));
     }
 
-    // ===== Website Management (public reads of staff-curated content) =====
+    // ─── Website Management public reads ─────────────────────────────────
 
-    /** GET /api/public/website/home — homepage bundle: settings + banners + featured + sections. */
+    /**
+     * GET /api/public/website/home
+     * Homepage bundle: settings + banners + featured motorcycles +
+     * featured accessories + featured spare parts + sections.
+     */
     @GetMapping("/website/home")
     public ResponseEntity<ApiResponse<WebsiteDtos.PublicWebsiteHome>> websiteHome() {
         return ResponseEntity.ok(ApiResponse.ok(websiteService.getHomeBundle()));
     }
 
-    /** GET /api/public/website/motorcycles — published, sellable listings (staff-curated cards). */
+    /**
+     * GET /api/public/website/motorcycles
+     * Published model-based catalogue cards. id = model UUID.
+     */
     @GetMapping("/website/motorcycles")
     public ResponseEntity<ApiResponse<List<WebsiteDtos.PublicMotorcycleCard>>> websiteMotorcycles() {
         return ResponseEntity.ok(ApiResponse.ok(websiteService.listPublishedMotorcycles()));
     }
 
-    /** GET /api/public/website/motorcycles/{id} — one listing's full 8-chapter detail content. */
+    /**
+     * GET /api/public/website/motorcycles/{id}
+     * Full model detail page. {id} = model UUID.
+     * Returns shared model content + nested published variants with their specifications.
+     */
     @GetMapping("/website/motorcycles/{id}")
     public ResponseEntity<ApiResponse<WebsiteDtos.PublicMotorcycleDetail>> websiteMotorcycleDetail(
             @PathVariable UUID id) {
         return ResponseEntity.ok(ApiResponse.ok(websiteService.getPublishedMotorcycleDetail(id)));
     }
 
-    /** GET /api/public/website/products?type=ACCESSORY — visible products (spare parts / accessories). */
+    /**
+     * GET /api/public/website/products?type=ACCESSORY
+     * Visible products (spare parts / accessories).
+     */
     @GetMapping("/website/products")
     public ResponseEntity<ApiResponse<List<WebsiteDtos.PublicProductCard>>> websiteProducts(
             @RequestParam(required = false) String type) {
         return ResponseEntity.ok(ApiResponse.ok(websiteService.listVisibleProducts(type)));
     }
 
-    /** GET /api/public/website/products/{id} — one product's detail incl. Product Attributes. */
+    /**
+     * GET /api/public/website/products/{id}
+     * One product's detail including Product Attributes.
+     */
     @GetMapping("/website/products/{id}")
     public ResponseEntity<ApiResponse<WebsiteDtos.PublicProductDetail>> websiteProductDetail(
             @PathVariable UUID id) {
         return ResponseEntity.ok(ApiResponse.ok(websiteService.getVisibleProductDetail(id)));
     }
 
-    // ===== Inquiries (public submission) =====
+    // ─── Inquiries (public submission) ───────────────────────────────────
 
-    /** POST /api/public/inquiries — submit an inquiry (auto round-robin to salesperson). */
+    /** POST /api/public/inquiries — submit an inquiry. */
     @PostMapping("/inquiries")
     public ResponseEntity<ApiResponse<InquiryDtos.InquiryResponse>> submitInquiry(
             @Valid @RequestBody InquiryDtos.PublicInquiryRequest request) {
         return ResponseEntity.ok(ApiResponse.created(inquiryService.submitPublic(request)));
     }
 
-    // ===== Test Rides (public booking) =====
+    // ─── Test Rides (public booking) ──────────────────────────────────────
 
     /** POST /api/public/test-rides — book a test ride. */
     @PostMapping("/test-rides")
@@ -149,21 +167,22 @@ public class PublicApiController {
         return ResponseEntity.ok(ApiResponse.created(testRideService.submitPublic(request)));
     }
 
-    // ===== CMS Pages (public) =====
+    // ─── CMS Pages (public) ──────────────────────────────────────────────
 
-    /** GET /api/public/pages/{slug} — get a published CMS page (About, Contact, Privacy). */
+    /** GET /api/public/pages/{slug} — a published CMS page (About, Contact, Privacy). */
     @GetMapping("/pages/{slug}")
-    public ResponseEntity<ApiResponse<MiscDtos.CmsPageResponse>> getCmsPage(@PathVariable String slug) {
+    public ResponseEntity<ApiResponse<MiscDtos.CmsPageResponse>> getCmsPage(
+            @PathVariable String slug) {
         return ResponseEntity.ok(ApiResponse.ok(cmsService.getPublicPage(slug)));
     }
 
-    /** GET /api/public/pages/footer — list footer navigation pages. */
+    /** GET /api/public/pages/footer — footer navigation pages. */
     @GetMapping("/pages/footer")
     public ResponseEntity<ApiResponse<List<MiscDtos.CmsPageResponse>>> footerPages() {
         return ResponseEntity.ok(ApiResponse.ok(cmsService.listFooterPages()));
     }
 
-    // ===== Advanced Tools (public) =====
+    // ─── Advanced Tools (public) ─────────────────────────────────────────
 
     /** POST /api/public/tools/emi-calculator — calculate EMI. */
     @PostMapping("/tools/emi-calculator")

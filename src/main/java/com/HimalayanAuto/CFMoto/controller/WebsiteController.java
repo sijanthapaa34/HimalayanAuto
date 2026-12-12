@@ -8,7 +8,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 import java.util.UUID;
 
 /**
@@ -37,8 +36,9 @@ import java.util.UUID;
  *   PATCH  /api/website/inquiries                → { inquiry }
  *   DELETE /api/website/inquiries?id=            → { ok }
  *
+ * Motorcycles: staff curate MotorcycleModel website content, not physical units.
  * Roles: ADMIN everywhere; SALES curates listing/product content;
- * SERVICE manages banners/sections/settings/inquiries.
+ *        SERVICE manages banners/sections/settings/inquiries.
  */
 @RestController
 @RequestMapping("/api/website")
@@ -55,7 +55,7 @@ public class WebsiteController {
         return ResponseEntity.ok(ApiResponse.ok(websiteService.staffOverview()));
     }
 
-    // ─── Motorcycles (website listing content) ────────────────────────────
+    // ─── Motorcycles (model website content) ──────────────────────────────
 
     @GetMapping("/motorcycles")
     @PreAuthorize("hasAnyRole('ADMIN', 'SALES', 'SERVICE')")
@@ -64,7 +64,8 @@ public class WebsiteController {
             @RequestParam(required = false) String status,
             @RequestParam(required = false) Boolean featured) {
         return ResponseEntity.ok(ApiResponse.ok(
-                new WebsiteDtos.ItemsResponse<>(websiteService.staffListMotorcycles(search, status, featured))));
+                new WebsiteDtos.ItemsResponse<>(
+                        websiteService.staffListMotorcycles(search, status, featured))));
     }
 
     @PatchMapping("/motorcycles")
@@ -72,7 +73,8 @@ public class WebsiteController {
     public ResponseEntity<ApiResponse<WebsiteDtos.MotorcycleRefWrapper>> patchMotorcycle(
             @RequestBody WebsiteDtos.StaffMotorcyclePatch patch) {
         return ResponseEntity.ok(ApiResponse.ok(
-                new WebsiteDtos.MotorcycleRefWrapper(websiteService.staffPatchMotorcycle(patch))));
+                new WebsiteDtos.MotorcycleRefWrapper(
+                        websiteService.staffPatchMotorcycle(patch))));
     }
 
     // ─── Products (website visibility + Product Attributes surface) ───────
@@ -84,7 +86,8 @@ public class WebsiteController {
             @RequestParam(required = false) String category,
             @RequestParam(required = false) Boolean visible) {
         return ResponseEntity.ok(ApiResponse.ok(
-                new WebsiteDtos.ItemsResponse<>(websiteService.staffListProducts(search, category, visible))));
+                new WebsiteDtos.ItemsResponse<>(
+                        websiteService.staffListProducts(search, category, visible))));
     }
 
     @PatchMapping("/products")
@@ -92,7 +95,8 @@ public class WebsiteController {
     public ResponseEntity<ApiResponse<WebsiteDtos.ProductRefWrapper>> patchProduct(
             @RequestBody WebsiteDtos.StaffProductPatch patch) {
         return ResponseEntity.ok(ApiResponse.ok(
-                new WebsiteDtos.ProductRefWrapper(websiteService.staffPatchProduct(patch))));
+                new WebsiteDtos.ProductRefWrapper(
+                        websiteService.staffPatchProduct(patch))));
     }
 
     // ─── Hero banners ─────────────────────────────────────────────────────
@@ -185,7 +189,8 @@ public class WebsiteController {
             @RequestParam(required = false) String status,
             @RequestParam(required = false) String type,
             @RequestParam(required = false) String search) {
-        return ResponseEntity.ok(ApiResponse.ok(websiteService.staffListInquiries(status, type, search)));
+        return ResponseEntity.ok(ApiResponse.ok(
+                websiteService.staffListInquiries(status, type, search)));
     }
 
     @PatchMapping("/inquiries")
@@ -193,7 +198,8 @@ public class WebsiteController {
     public ResponseEntity<ApiResponse<WebsiteDtos.InquiryRefWrapper>> patchInquiry(
             @RequestBody WebsiteDtos.StaffInquiryPatch patch) {
         return ResponseEntity.ok(ApiResponse.ok(
-                new WebsiteDtos.InquiryRefWrapper(websiteService.staffPatchInquiry(patch))));
+                new WebsiteDtos.InquiryRefWrapper(
+                        websiteService.staffPatchInquiry(patch))));
     }
 
     @DeleteMapping("/inquiries")

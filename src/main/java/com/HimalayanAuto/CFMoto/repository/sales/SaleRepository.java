@@ -186,4 +186,6 @@ public interface SaleRepository extends JpaRepository<Sale, UUID> {
                 @Param("end") Instant end,
                 Pageable pageable
         );
+
+        List<Sale> findAllByDeletedAtIsNull();
     }

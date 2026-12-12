@@ -10,14 +10,20 @@ import java.util.UUID;
  * public website.
  *
  * PUBLIC surface (no auth; served through PublicApiController):
- *   - home bundle (settings + banners + featured + sections)
- *   - published motorcycle listings (cards + 8-chapter detail)
+ *   - home bundle (settings + banners + featured motorcycles + featured
+ *     accessories + featured spare parts + sections)
+ *   - published motorcycle catalogue (model cards + model detail with
+ *     nested variant details and specifications)
  *   - visible products (cards + detail with Product Attributes)
  *
  * STAFF surface (JWT + roles; served through WebsiteController):
  *   - hero banners CRUD, page sections CRUD, global settings
- *   - per-listing Website Content editor (8 chapters)
+ *   - per-model website content editor
  *   - per-product website editor incl. Product Attributes rows
+ *
+ * Motorcycle catalogue architecture: MotorcycleModel → Variant → Motorcycle
+ *   Public motorcycle listing and detail use MotorcycleModel UUIDs.
+ *   Physical Motorcycle UUIDs are never exposed through the public catalogue.
  */
 public interface WebsiteService {
 
@@ -27,7 +33,7 @@ public interface WebsiteService {
 
     List<WebsiteDtos.PublicMotorcycleCard> listPublishedMotorcycles();
 
-    WebsiteDtos.PublicMotorcycleDetail getPublishedMotorcycleDetail(UUID id);
+    WebsiteDtos.PublicMotorcycleDetail getPublishedMotorcycleDetail(UUID modelId);
 
     List<WebsiteDtos.PublicProductCard> listVisibleProducts(String itemType);
 
@@ -59,13 +65,13 @@ public interface WebsiteService {
 
     void deleteSection(UUID id);
 
-    // ─── Staff: motorcycle website content ────────────────────────────────
+    // ─── Staff: motorcycle model website content ───────────────────────────
 
     List<WebsiteDtos.MotorcycleContentView> listMotorcycleContent();
 
-    WebsiteDtos.MotorcycleContentView getMotorcycleContent(UUID id);
+    WebsiteDtos.MotorcycleContentView getMotorcycleContent(UUID modelId);
 
-    WebsiteDtos.MotorcycleContentView saveMotorcycleContent(UUID id, WebsiteDtos.MotorcycleContentRequest request);
+    WebsiteDtos.MotorcycleContentView saveMotorcycleContent(UUID modelId, WebsiteDtos.MotorcycleContentRequest request);
 
     // ─── Staff: product website content ───────────────────────────────────
 

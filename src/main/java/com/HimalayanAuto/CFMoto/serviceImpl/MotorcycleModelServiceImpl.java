@@ -13,15 +13,16 @@ import com.HimalayanAuto.CFMoto.repository.catalog.MotorcycleModelRepository;
 import com.HimalayanAuto.CFMoto.service.BrandService;
 import com.HimalayanAuto.CFMoto.service.MotorcycleModelService;
 import com.HimalayanAuto.CFMoto.service.VariantService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
@@ -30,8 +31,6 @@ public class MotorcycleModelServiceImpl implements MotorcycleModelService {
 
     private final Helper helper;
     private final MotorcycleModelRepository modelRepo;
-    private final BrandService brandService;
-    private final VariantService variantService;
     private final MotorcycleMapper mapper;
     private final BrandRepository brandRepository;
 
@@ -113,7 +112,42 @@ public class MotorcycleModelServiceImpl implements MotorcycleModelService {
 
     @Override
     public List<CatalogDtos.ModelResponse> list() {
-        return modelRepo.findAll().stream().map(mapper::toModelResponse).toList();
+        return modelRepo.findAllByDeletedAtIsNull().stream().map(mapper::toModelResponse).toList();
     }
 
+    @Override
+    @Transactional
+    public CatalogDtos.ModelResponse update(UUID id, CatalogDtos.UpdateModelRequest req
+    ) {
+        MotorcycleModel model = modelRepo.findById(id).orElseThrow(() ->
+                        new ResourceNotFoundException("Motorcycle model not found"));
+        if (req.name() != null) {model.setName(req.name().trim());}
+        if (req.modelYear() != null) {model.setModelYear(req.modelYear());}
+        if (req.displacement() != null) {model.setDisplacement(req.displacement());}
+        if (req.category() != null) {model.setCategory(req.category().trim());}
+        if (req.warranty() != null) {model.setWarranty(req.warranty());}
+        if (req.description() != null) {model.setDescription(req.description());}
+        if (req.websiteDescription() != null) {model.setWebsiteDescription(req.websiteDescription());}
+        if (req.isActive() != null) {model.setIsActive(req.isActive());}
+        if (req.isPublished() != null) {model.setIsPublished(req.isPublished());}
+        MotorcycleModel updatedModel = modelRepo.save(model);
+        return mapper.toModelResponse(updatedModel);
+    }
+
+    @Override
+    @Transactional
+    public void delete(UUID id) {
+        MotorcycleModel model = modelRepo.findById(id)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Motorcycle model not found"));
+
+        if (model.getDeletedAt() != null) {
+            throw new IllegalStateException("Motorcycle model is already deleted");
+        }
+
+        model.setDeletedAt(LocalDateTime.now()
+                .atZone(ZoneId.of("Asia/Kathmandu"))
+                .toInstant());
+        modelRepo.save(model);
+    }
 }

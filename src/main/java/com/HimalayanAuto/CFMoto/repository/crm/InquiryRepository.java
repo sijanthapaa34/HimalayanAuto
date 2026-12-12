@@ -25,4 +25,7 @@ public interface InquiryRepository extends JpaRepository<Inquiry, UUID> {
            "AND i.status NOT IN ('CONVERTED','LOST','LOST_TO_COMPETITOR','INVALID','DUPLICATE') " +
            "ORDER BY i.followUpAt ASC")
     List<Inquiry> findPendingFollowUps();
+
+    @Query("SELECT i FROM Inquiry i WHERE i.deletedAt IS NULL ORDER BY i.createdAt DESC")
+    List<Inquiry> findAllByDeletedAtIsNull();
 }

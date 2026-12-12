@@ -423,9 +423,7 @@ public class SaleServiceImpl implements SaleService {
     @Override
     @Transactional(readOnly = true)
     public SaleDtos.StatisticsResponse getStatistics() {
-        List<Sale> activeSales = saleRepo.findAll().stream()
-                .filter(sale -> sale.getDeletedAt() == null)
-                .toList();
+        List<Sale> activeSales = saleRepo.findAllByDeletedAtIsNull();
         long totalSales = activeSales.size();
         long pending = 0;
         long completed = 0;

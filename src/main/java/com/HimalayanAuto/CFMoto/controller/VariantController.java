@@ -29,6 +29,18 @@ public class VariantController {
         return ResponseEntity.status(HttpStatus.OK).body(variantService.list());
     }
 
+    @PatchMapping("/{id}")
+    public ResponseEntity<CatalogDtos.VariantResponse> update(
+            @PathVariable UUID id,
+            @Valid @RequestBody CatalogDtos.UpdateVariantRequest req) {
+        return ResponseEntity.ok(variantService.update(id, req));
+    }
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(@PathVariable UUID id) {
+        variantService.delete(id);
+        return ResponseEntity.noContent().build();
+    }
+
     @GetMapping("/{model_slug}")
     public ResponseEntity<List<CatalogDtos.VariantResponse>> listByModel(@PathVariable String model_slug) {
         return ResponseEntity.status(HttpStatus.OK).body(variantService.getVariantsByModelSlug(model_slug));

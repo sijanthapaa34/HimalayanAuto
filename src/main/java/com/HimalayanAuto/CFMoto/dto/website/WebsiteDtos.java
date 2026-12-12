@@ -2,7 +2,6 @@ package com.HimalayanAuto.CFMoto.dto.website;
 
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -18,8 +17,13 @@ import java.util.UUID;
  *
  * 2. STAFF MANAGEMENT (served by WebsiteController under /api/website/**,
  *    JWT + role protected) — editor payloads the staff Website Management
- *    module submits (banners, page sections, settings, per-listing content,
- *    per-product content with the Product Attributes table).
+ *    module submits (banners, page sections, settings, per-model content,
+ *    per-product content).
+ *
+ * Motorcycle catalogue architecture: MotorcycleModel → Variant → Motorcycle
+ *   - Public motorcycle cards/details represent MotorcycleModel records.
+ *   - Variants are nested under models.
+ *   - Physical Motorcycle (inventory) IDs are never used as catalogue identities.
  */
 public record WebsiteDtos() {
 
@@ -80,51 +84,93 @@ public record WebsiteDtos() {
             Integer sortOrder
     ) {}
 
-    /** One published motorcycle listing card (cards, rails, slideshows). */
+    // ─── Public motorcycle catalogue (MotorcycleModel-based) ──────────────
+
+    /**
+     * One variant summary nested under a model card.
+     * Provides color swatch, price and variant identity for the selector.
+     */
+    public record PublicVariantSummary(
+            UUID id,
+            String name,
+            String color,
+            String colorHex,
+            BigDecimal priceNpr,
+            Integer displayOrder
+    ) {}
+
+    /**
+     * One published motorcycle model card (catalogue listings, homepage featured,
+     * slideshows).
+     *
+     * Represents a MotorcycleModel, not a physical inventory unit.
+     * id = model UUID; variants are nested for the color/price selector.
+     */
     public record PublicMotorcycleCard(
             UUID id,
             String brand,
             String model,
-            String variant,
+            String slug,
             Integer year,
-            String color,
-            BigDecimal price,
-            BigDecimal basePrice,
-            Integer discountPercent,
+            BigDecimal basePrice,         // lowest variant price
             List<String> images,
             List<String> highlights,
             String tagline,
             String description,
-            String availability,   // AVAILABLE | RESERVED
-            boolean featured
+            boolean featured,
+            List<PublicVariantSummary> variants
     ) {}
 
-    /** Full detail-page payload — card fields + the 8 content chapters. */
+    /**
+     * Full model detail page — shared model content + nested published variants
+     * with their specifications.
+     *
+     * The frontend renders the model content once; variant selection updates
+     * color, price and specifications without re-fetching the model.
+     */
+    public record PublicVariantDetail(
+            UUID id,
+            String name,
+            String color,
+            String colorHex,
+            BigDecimal priceNpr,
+            Integer displayOrder,
+            List<PublicSpecRow> specifications
+    ) {}
+
+    public record PublicSpecRow(
+            String key,
+            String value,
+            String unit,
+            String group,
+            Integer displayOrder
+    ) {}
+
     public record PublicMotorcycleDetail(
+            // Model identity
             UUID id,
             String brand,
             String model,
-            String variant,
+            String slug,
             Integer year,
-            String color,
-            BigDecimal price,
-            BigDecimal basePrice,
-            Integer discountPercent,
-            List<String> images,
-            List<String> highlights,
-            String tagline,
+            String category,
+            BigDecimal displacement,
+            String warranty,
+            // Shared editorial content
             String description,
-            String availability,
-            boolean featured,
-            // detail-only chapters
+            String tagline,
             String heroImage,
             String overview,
+            List<String> images,
             List<String> designGallery,
             List<SpecRow> engineSpecs,
             List<FeatureItem> features,
             List<String> lifestyleImages,
-            List<ColorOption> colors,
-            List<GroupedSpecRow> techSpecs
+            List<GroupedSpecRow> techSpecs,
+            List<String> highlights,
+            boolean featured,
+            // Variants (each with their own specs and color)
+            List<PublicVariantDetail> variants
     ) {}
 
     /** One visible product card (spare part / accessory). */
@@ -164,12 +210,17 @@ public record WebsiteDtos() {
             List<AttributeRow> attributes
     ) {}
 
-    /** Homepage bundle — everything the landing page renders in one round trip. */
+    /**
+     * Homepage bundle — everything the landing page renders in one round trip.
+     * Featured motorcycles, accessories and spare parts are separate collections
+     * so the frontend does not need to guess content type.
+     */
     public record PublicWebsiteHome(
             PublicWebsiteSettings settings,
             List<PublicBanner> banners,
             List<PublicMotorcycleCard> featuredMotorcycles,
-            List<PublicProductCard> featuredProducts,
+            List<PublicProductCard> featuredAccessories,
+            List<PublicProductCard> featuredSpareparts,
             List<PublicSection> sections
     ) {}
 
@@ -215,53 +266,12 @@ public record WebsiteDtos() {
     ) {}
 
     /**
-     * The full Website Content editor payload for ONE motorcycle listing —
-     * mirrors the 8 chapters of the public detail page.
+     * Website content editor payload for ONE motorcycle model.
+     * Updates model-level shared content (not physical inventory fields).
      */
     public record MotorcycleContentRequest(
             Boolean published,
             Boolean featured,
-            BigDecimal publicPrice,
-            Integer discountPercent,
-            String heroImage,
-            String tagline,
-            String overview,
-            List<String> images,          // first photo is the cover
-            List<String> designGallery,
-            List<SpecRow> engineSpecs,    // 'Add row' — any number
-            List<FeatureItem> features,
-            List<String> lifestyleImages,
-            List<ColorOption> colors,     // name + hex swatch + optional photo
-            List<GroupedSpecRow> techSpecs,
-            List<String> highlights,
-            String description            // public listing description
-    ) {}
-
-    /** The website editor payload for ONE accessory / spare part. */
-    public record ProductContentRequest(
-            Boolean published,
-            Boolean featured,
-            BigDecimal publicPrice,
-            List<String> images,          // 1/8 · first photo is the cover
-            List<AttributeRow> attributes // Attribute | Value table rows
-    ) {}
-
-    // ─── Staff management: views ──────────────────────────────────────────
-
-    /** Staff view of one listing's website content (editor round-trip). */
-    public record MotorcycleContentView(
-            UUID id,
-            String stockId,
-            String brand,
-            String model,
-            String variant,
-            Integer year,
-            String status,
-            BigDecimal sellingPrice,
-            Boolean published,
-            Boolean featured,
-            BigDecimal publicPrice,
-            Integer discountPercent,
             String heroImage,
             String tagline,
             String overview,
@@ -270,7 +280,42 @@ public record WebsiteDtos() {
             List<SpecRow> engineSpecs,
             List<FeatureItem> features,
             List<String> lifestyleImages,
-            List<ColorOption> colors,
+            List<GroupedSpecRow> techSpecs,
+            List<String> highlights,
+            String description
+    ) {}
+
+    /** The website editor payload for ONE accessory / spare part. */
+    public record ProductContentRequest(
+            Boolean published,
+            Boolean featured,
+            BigDecimal publicPrice,
+            List<String> images,
+            List<AttributeRow> attributes
+    ) {}
+
+    // ─── Staff management: views ──────────────────────────────────────────
+
+    /**
+     * Staff view of one motorcycle MODEL's website content (editor round-trip).
+     * Represents a MotorcycleModel, not a physical inventory unit.
+     */
+    public record MotorcycleContentView(
+            UUID id,
+            String brand,
+            String model,
+            String slug,
+            Integer year,
+            Boolean published,
+            Boolean featured,
+            String heroImage,
+            String tagline,
+            String overview,
+            List<String> images,
+            List<String> designGallery,
+            List<SpecRow> engineSpecs,
+            List<FeatureItem> features,
+            List<String> lifestyleImages,
             List<GroupedSpecRow> techSpecs,
             List<String> highlights,
             String description
@@ -304,7 +349,7 @@ public record WebsiteDtos() {
         public static final OkResponse INSTANCE = new OkResponse(true);
     }
 
-    /** { motorcycle: ... } mutation wrappers (staff hooks read .data.motorcycle). */
+    /** Mutation wrappers (staff hooks read .data.motorcycle / .data.product / ...). */
     public record MotorcycleRefWrapper(StaffMotorcycle motorcycle) {}
     public record ProductRefWrapper(StaffProduct product) {}
     public record BannerRefWrapper(StaffBanner banner) {}
@@ -312,7 +357,7 @@ public record WebsiteDtos() {
     public record SettingsRefWrapper(StaffSetting settings) {}
     public record InquiryRefWrapper(StaffInquiry inquiry) {}
 
-    /** Staff banner row (entity naming: active instead of isActive). */
+    /** Staff banner row. */
     public record StaffBanner(
             UUID id,
             String title,
@@ -359,49 +404,35 @@ public record WebsiteDtos() {
     ) {}
 
     /**
-     * Staff motorcycle row = inventory record + website fields. Structured
-     * website collections are returned as the RAW JSON strings (the staff
-     * app parses them client-side with parseImages/parseJsonArray).
+     * Staff motorcycle row — represents a MotorcycleModel, not a physical unit.
+     * Website content fields are returned as typed objects (not raw JSON),
+     * matching the refactored model-based architecture.
      */
     public record StaffMotorcycle(
             UUID id,
-            String stockId,
             String brand,
             String model,
-            String variant,
+            String slug,
             Integer year,
-            Integer modelYear,
             BigDecimal displacement,
-            String color,
-            String vin,
-            String engineNo,
-            String regNo,
-            BigDecimal costPrice,
-            BigDecimal sellingPrice,
-            Integer discount,
-            String status,
-            Boolean isPricePublished,
-            LocalDate purchaseDate,
-            String notes,
+            String category,
+            String warranty,
             Instant createdAt,
             // website fields
-            String websiteStatus,
+            String websiteStatus,       // PUBLISHED | UNPUBLISHED
             boolean websiteFeatured,
             String websiteDescription,
-            String websiteImages,
-            String websiteHighlights,
-            BigDecimal websitePrice,
-            Integer websiteDiscountPercent,
+            String websiteImages,       // JSON string — parsed client-side
+            String websiteHighlights,   // JSON string — parsed client-side
             Instant websitePublishedAt,
             String websiteHeroImage,
             String websiteTagline,
             String websiteOverview,
-            String websiteDesignGallery,
-            String websiteEngineSpecs,
-            String websiteFeatures,
-            String websiteLifestyleImages,
-            String websiteColors,
-            String websiteTechSpecs
+            String websiteDesignGallery,  // JSON string — parsed client-side
+            String websiteEngineSpecs,    // JSON string — parsed client-side
+            String websiteFeatures,       // JSON string — parsed client-side
+            String websiteLifestyleImages, // JSON string — parsed client-side
+            String websiteTechSpecs       // JSON string — parsed client-side
     ) {}
 
     /** Staff product row = inventory item + website visibility fields. */
@@ -436,7 +467,6 @@ public record WebsiteDtos() {
             String websiteDescription,
             String websiteImages,
             BigDecimal websitePrice,
-            /** Product Attributes rows as the RAW JSON string (staff app parses client-side). */
             String attributes
     ) {}
 
@@ -478,17 +508,13 @@ public record WebsiteDtos() {
     /** Staff inquiries list response: { items, counts }. */
     public record StaffInquiryList(List<StaffInquiry> items, InquiryCounts counts) {}
 
-    /** Homepage dashboard top-listing row. */
+    /** Homepage dashboard top-listing row (model-based). */
     public record StaffTopMotorcycle(
             UUID id,
             String brand,
             String model,
+            String slug,
             Integer year,
-            String color,
-            String variant,
-            BigDecimal sellingPrice,
-            BigDecimal websitePrice,
-            Integer websiteDiscountPercent,
             String websiteStatus,
             boolean websiteFeatured
     ) {}
@@ -501,10 +527,12 @@ public record WebsiteDtos() {
     ) {}
 
     public record StaffOverviewStats(
-            long publishedMotorcycles,
-            long featuredMotorcycles,
-            long visibleProducts,
-            long featuredProducts,
+            long publishedModels,
+            long featuredModels,
+            long visibleAccessories,
+            long featuredAccessories,
+            long visibleSpareparts,
+            long featuredSpareparts,
             long activeBanners,
             long publishedSections,
             long newInquiries,
@@ -515,7 +543,7 @@ public record WebsiteDtos() {
 
     // ─── Staff PATCH payloads (field names match the staff hooks) ─────────
 
-    /** PATCH /api/website/motorcycles body. */
+    /** PATCH /api/website/motorcycles body — updates model website content. */
     public record StaffMotorcyclePatch(
             UUID id,
             String websiteStatus,
@@ -523,8 +551,6 @@ public record WebsiteDtos() {
             String websiteDescription,
             List<String> websiteImages,
             List<String> websiteHighlights,
-            BigDecimal websitePrice,
-            Integer websiteDiscountPercent,
             String websiteHeroImage,
             String websiteTagline,
             String websiteOverview,
@@ -532,7 +558,6 @@ public record WebsiteDtos() {
             List<SpecRow> websiteEngineSpecs,
             List<FeatureItem> websiteFeatures,
             List<String> websiteLifestyleImages,
-            List<ColorOption> websiteColors,
             List<GroupedSpecRow> websiteTechSpecs
     ) {}
 

@@ -3,7 +3,10 @@ package com.HimalayanAuto.CFMoto.repository.catalog;
 import com.HimalayanAuto.CFMoto.model.catalog.Variant;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.Collection;
 import java.util.List;
@@ -17,7 +20,11 @@ public interface VariantRepository extends JpaRepository<Variant, UUID> {
 
     Optional<Variant> findByIdAndDeletedAtIsNull(UUID uuid);
 
-    boolean existsByModel_IdAndDeletedAtIsNull(UUID modelId);
+    List<Variant> findAllByDeletedAtIsNull();
 
     boolean existsByModel_IdAndNameIgnoreCaseAndColorIgnoreCaseAndDeletedAtIsNull(UUID id, @NotBlank String name, @NotBlank String color);
+
+    @EntityGraph(attributePaths = "specifications")
+    @Query("SELECT v FROM Variant v WHERE v.id = :id")
+    Optional<Variant> findByIdWithSpecifications(@Param("id") UUID id);
 }

@@ -23,4 +23,9 @@ public interface WebsiteSectionRepository extends JpaRepository<WebsiteSection, 
     List<WebsiteSection> findAllByPage(@Param("page") WebsitePage page);
 
     Optional<WebsiteSection> findByIdAndDeletedAtIsNull(UUID id);
+
+    /** All non-deleted sections (staff management, all pages). */
+    @Query("SELECT s FROM WebsiteSection s WHERE s.deletedAt IS NULL " +
+           "ORDER BY s.page ASC, s.sortOrder ASC, s.createdAt ASC")
+    List<WebsiteSection> findAllByDeletedAtIsNull();
 }

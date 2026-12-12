@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/catalog/models")
@@ -27,6 +28,19 @@ public class MotorcycleModelController {
     @GetMapping
     public ResponseEntity<List<CatalogDtos.ModelResponse>> list() {
         return ResponseEntity.ok(modelService.list());
+    }
+
+    @PatchMapping("/{id}")
+    public ResponseEntity<CatalogDtos.ModelResponse> update(
+            @PathVariable UUID id,
+            @Valid @RequestBody CatalogDtos.UpdateModelRequest req) {
+        return ResponseEntity.ok(modelService.update(id, req));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(@PathVariable UUID id) {
+        modelService.delete(id);
+        return ResponseEntity.noContent().build();
     }
 
     // GET /api/catalog/models/by-brand/acme-slug  ->  { "450sr": "450SR", "800mt": "800MT" }

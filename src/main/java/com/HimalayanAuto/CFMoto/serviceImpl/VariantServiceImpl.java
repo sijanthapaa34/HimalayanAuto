@@ -6,16 +6,21 @@ import com.HimalayanAuto.CFMoto.exception.BusinessException;
 import com.HimalayanAuto.CFMoto.exception.ResourceNotFoundException;
 import com.HimalayanAuto.CFMoto.mapper.MotorcycleMapper;
 import com.HimalayanAuto.CFMoto.model.catalog.MotorcycleModel;
+import com.HimalayanAuto.CFMoto.model.catalog.Specification;
 import com.HimalayanAuto.CFMoto.model.catalog.Variant;
 import com.HimalayanAuto.CFMoto.repository.catalog.MotorcycleModelRepository;
 import com.HimalayanAuto.CFMoto.repository.catalog.VariantRepository;
 import com.HimalayanAuto.CFMoto.service.SpecsService;
 import com.HimalayanAuto.CFMoto.service.VariantService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.*;
 
 @Service
@@ -80,7 +85,7 @@ public class VariantServiceImpl implements VariantService {
         specsService.validateUniqueKeys(req.specifications());
 
         Variant v = createInternal(model, req.name(), req.color(), req.colorHex(),
-                req.priceNpr(),req.sellingPrice(), Boolean.TRUE.equals(req.isPublished()), req.displayOrder());
+                req.priceNpr(), Boolean.TRUE.equals(req.isPublished()), req.displayOrder());
 
         specsService.replaceForVariant(v, req.specifications());
 
@@ -89,31 +94,81 @@ public class VariantServiceImpl implements VariantService {
 
     @Override
     public List<CatalogDtos.VariantResponse> list() {
-        return variantRepo.findAll().stream().map(motorcycleMapper::toVariantResponse).toList();
+        return variantRepo.findAllByDeletedAtIsNull().stream().map(motorcycleMapper::toVariantResponse).toList();
     }
-
     @Transactional
-    @Override
-    public CatalogDtos.VariantResponse update(CatalogDtos.UpdateVariantRequest variantRequest, UUID variantId){
-        Variant variant=variantRepo.findByIdAndDeletedAtIsNull(variantId).orElseThrow(()-> new ResourceNotFoundException("VARIANT", variantId));
-        variant.setName(variantRequest.name());
-        variant.setSlug(helper.convertToSlug(variantRequest.name() + " " + variantRequest.color()));
-        variant.setColor(variantRequest.color());
-        variant.setColorHex(variantRequest.colorHex());
-        variant.setPriceNpr(variantRequest.priceNpr());
-        variant.setSellingPrice(variantRequest.sellingPrice());
+    public CatalogDtos.VariantResponse update(
+            UUID id,
+            CatalogDtos.UpdateVariantRequest req
+    ) {
+        Variant variant = variantRepo.findByIdWithSpecifications(id)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Variant not found"));
 
-        variant.setIsPublished(
-                variantRequest.isPublished() != null && variantRequest.isPublished()
-        );
+        // Update variant fields only when provided
+        if (req.name() != null) {variant.setName(req.name());}
+        if (req.color() != null) {variant.setColor(req.color());}
+        if (req.colorHex() != null) {variant.setColorHex(req.colorHex());}
+        if (req.priceNpr() != null) {variant.setPriceNpr(req.priceNpr());}
+        if (req.isPublished() != null) {variant.setIsPublished(req.isPublished());}
+        if (req.displayOrder() != null) {variant.setDisplayOrder(req.displayOrder());}
+        // Update specifications only when supplied
+        if (req.specifications() != null) {
+            Map<String, Specification> existingSpecs =
+                    variant.getSpecifications().stream()
+                            .collect(Collectors.toMap(
+                                    Specification::getKey,
+                                    Function.identity()
+                            ));
 
-        variant.setDisplayOrder(
-                variantRequest.displayOrder() != null
-                        ? variantRequest.displayOrder()
-                        : 0
-        );
+            Set<String> requestKeys = new HashSet<>();
+            for (CatalogDtos.SpecRequest specReq : req.specifications()) {
+                if (!requestKeys.add(specReq.key())) {
+                    throw new IllegalArgumentException(
+                            "Duplicate specification key: " + specReq.key());
+                }
+                Specification specification =
+                        existingSpecs.get(specReq.key());
+                // Create if key doesn't exist
+                if (specification == null) {
+                    specification = new Specification();
+                    specification.setVariant(variant);
+                    specification.setKey(specReq.key());
+                    specification.setDisplayOrder(
+                            specReq.displayOrder() != null
+                                    ? specReq.displayOrder()
+                                    : 0
+                    );
+                    variant.getSpecifications().add(specification);
+                }
+                // Update specification fields
+                specification.setValue(specReq.value());
+                specification.setUnit(specReq.unit());
+                specification.setGroup(specReq.group());
 
-        return motorcycleMapper.toVariantResponse(variantRepo.save(variant));
+                if (specReq.displayOrder() != null) {
+                    specification.setDisplayOrder(specReq.displayOrder());
+                }
+            }
+        }
+        variantRepo.save(variant);
+        return motorcycleMapper.toVariantResponse(variant);
     }
 
+    @Override
+    @Transactional
+    public void delete(UUID id) {
+        Variant variant = variantRepo.findById(id)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Variant not found"));
+
+        if (variant.getDeletedAt() != null) {
+            throw new IllegalStateException("Variant is already deleted");
+        }
+
+        variant.setDeletedAt(LocalDateTime.now()
+                .atZone(ZoneId.of("Asia/Kathmandu"))
+                .toInstant());
+        variantRepo.save(variant);
+    }
 }

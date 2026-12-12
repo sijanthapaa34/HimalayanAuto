@@ -55,7 +55,7 @@ public class BrandServiceImpl implements BrandService {
 
     @Override
     public Map<String, String> getAllBrands() {
-        return brandRepository.findAll()
+        return brandRepository.findAllByDeletedAtIsNull()
                 .stream()
                 .collect(Collectors.toMap(
                         Brand::getSlug,
@@ -76,7 +76,7 @@ public class BrandServiceImpl implements BrandService {
 
     @Override
     public List<CatalogDtos.BrandResponse> list() {
-        return brandRepository.findAll().stream().map(motorcycleMapper::toBrandResponse).toList();
+        return brandRepository.findAllByDeletedAtIsNull().stream().map(motorcycleMapper::toBrandResponse).toList();
     }
 
     @Transactional

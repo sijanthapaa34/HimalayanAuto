@@ -474,29 +474,81 @@ public class WebsiteServiceImpl implements WebsiteService {
 
     @Override
     @Transactional
-    public WebsiteDtos.StaffMotorcycle staffPatchMotorcycle(WebsiteDtos.StaffMotorcyclePatch patch) {
+    public WebsiteDtos.StaffMotorcycle staffPatchMotorcycle(
+            WebsiteDtos.StaffMotorcyclePatch patch) {
+
         if (patch.id() == null) {
-            throw new BusinessException("MOTORCYCLE_ID_REQUIRED", "Patch payload requires an id");
+            throw new BusinessException(
+                    "MOTORCYCLE_ID_REQUIRED",
+                    "Patch payload requires an id"
+            );
         }
+
         MotorcycleModel m = loadModel(patch.id());
 
         if (patch.websiteStatus() != null) {
-            boolean publish = "PUBLISHED".equalsIgnoreCase(patch.websiteStatus().trim());
+            boolean publish = "PUBLISHED".equalsIgnoreCase(
+                    patch.websiteStatus().trim()
+            );
+
             m.setIsPublished(publish);
-            if (publish) m.setWebsitePublishedAt(Instant.now());
+
+            if (publish) {
+                m.setWebsitePublishedAt(Instant.now());
+            }
         }
-        if (patch.websiteFeatured() != null) m.setIsFeatured(patch.websiteFeatured());
-        if (patch.websiteDescription() != null) m.setWebsiteDescription(trimOrNull(patch.websiteDescription()));
-        if (patch.websiteImages() != null) m.setWebsiteImages(writeJson(cleanUrls(patch.websiteImages())));
-        if (patch.websiteHighlights() != null) m.setHighlights(writeJson(cleanStrings(patch.websiteHighlights())));
-        if (patch.websiteHeroImage() != null) m.setHeroImageUrl(trimOrNull(patch.websiteHeroImage()));
-        if (patch.websiteTagline() != null) m.setTagline(trimOrNull(patch.websiteTagline()));
-        if (patch.websiteOverview() != null) m.setOverview(trimOrNull(patch.websiteOverview()));
-        if (patch.websiteDesignGallery() != null) m.setDesignGallery(writeJson(cleanUrls(patch.websiteDesignGallery())));
-        if (patch.websiteEngineSpecs() != null) m.setEngineSpecs(writeJson(patch.websiteEngineSpecs()));
-        if (patch.websiteFeatures() != null) m.setFeatures(writeJson(patch.websiteFeatures()));
-        if (patch.websiteLifestyleImages() != null) m.setLifestyleImages(writeJson(cleanUrls(patch.websiteLifestyleImages())));
-        if (patch.websiteTechSpecs() != null) m.setTechSpecs(writeJson(patch.websiteTechSpecs()));
+
+        if (patch.websiteFeatured() != null) {
+            m.setIsFeatured(patch.websiteFeatured());
+        }
+
+        // Website listing fields — frontend sends the complete payload.
+        // Null values clear existing text/image fields.
+        // Empty arrays clear existing collections.
+
+        m.setWebsiteDescription(
+                trimOrNull(patch.websiteDescription())
+        );
+
+        m.setWebsiteImages(
+                writeJson(cleanUrls(patch.websiteImages()))
+        );
+
+        m.setHighlights(
+                writeJson(cleanStrings(patch.websiteHighlights()))
+        );
+
+        m.setHeroImageUrl(
+                trimOrNull(patch.websiteHeroImage())
+        );
+
+        m.setTagline(
+                trimOrNull(patch.websiteTagline())
+        );
+
+        m.setOverview(
+                trimOrNull(patch.websiteOverview())
+        );
+
+        m.setDesignGallery(
+                writeJson(cleanUrls(patch.websiteDesignGallery()))
+        );
+
+        m.setEngineSpecs(
+                writeJson(patch.websiteEngineSpecs())
+        );
+
+        m.setFeatures(
+                writeJson(patch.websiteFeatures())
+        );
+
+        m.setLifestyleImages(
+                writeJson(cleanUrls(patch.websiteLifestyleImages()))
+        );
+
+        m.setTechSpecs(
+                writeJson(patch.websiteTechSpecs())
+        );
 
         return toStaffMotorcycle(modelRepository.save(m));
     }

@@ -49,6 +49,6 @@ public class VariantController {
     @PostMapping("/{id}/update")
     public ResponseEntity<CatalogDtos.VariantResponse> update(
             @Valid @RequestBody CatalogDtos.UpdateVariantRequest req, @PathVariable UUID id) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(variantService.update(req, id));
+        return ResponseEntity.status(HttpStatus.CREATED).body(variantService.update(id, req));
     }
 }

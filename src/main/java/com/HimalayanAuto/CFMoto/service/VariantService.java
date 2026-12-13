@@ -3,6 +3,7 @@ package com.HimalayanAuto.CFMoto.service;
 import com.HimalayanAuto.CFMoto.dto.catalog.CatalogDtos;
 import com.HimalayanAuto.CFMoto.model.catalog.MotorcycleModel;
 import com.HimalayanAuto.CFMoto.model.catalog.Variant;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,6 +21,7 @@ public interface VariantService {
                            @Size(max = 40) String color,
                            @Pattern(regexp = "^#[0-9A-Fa-f]{6}$") String colorHex,
                            @NotNull @Positive BigDecimal priceNpr,
+                           BigDecimal sellingPrice,
                            Boolean isPublished,
                            @Min(0) Integer intedisplayOrderger);
 

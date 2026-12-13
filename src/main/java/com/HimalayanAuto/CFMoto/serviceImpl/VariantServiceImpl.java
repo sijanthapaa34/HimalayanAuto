@@ -18,10 +18,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -85,7 +86,7 @@ public class VariantServiceImpl implements VariantService {
         specsService.validateUniqueKeys(req.specifications());
 
         Variant v = createInternal(model, req.name(), req.color(), req.colorHex(),
-                req.priceNpr(), Boolean.TRUE.equals(req.isPublished()), req.displayOrder());
+                req.priceNpr(), req.sellingPrice() ,Boolean.TRUE.equals(req.isPublished()), req.displayOrder());
 
         specsService.replaceForVariant(v, req.specifications());
 

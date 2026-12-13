@@ -110,6 +110,18 @@ public class PublicApiController {
     }
 
     /**
+     * GET /api/public/website/sections?page=ABOUT
+     * Returns published sections for a public website page.
+     */
+    @GetMapping("/website/sections")
+    public ResponseEntity<ApiResponse<List<WebsiteDtos.PublicSection>>> websiteSections(
+            @RequestParam String page) {
+        return ResponseEntity.ok(
+                ApiResponse.ok(websiteService.listSections(page))
+        );
+    }
+
+    /**
      * GET /api/public/website/motorcycles
      * Published model-based catalogue cards. id = model UUID.
      */

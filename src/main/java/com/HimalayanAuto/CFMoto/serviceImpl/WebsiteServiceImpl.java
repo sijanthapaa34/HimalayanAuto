@@ -745,8 +745,10 @@ public class WebsiteServiceImpl implements WebsiteService {
         return variantRepository
                 .findByModelIdAndIsPublishedTrueAndDeletedAtIsNullOrderByDisplayOrder(model.getId());
     }
-
-    private WebsiteDtos.PublicMotorcycleCard toPublicCard(MotorcycleModel m, List<Variant> variants) {
+    private WebsiteDtos.PublicMotorcycleCard toPublicCard(
+            MotorcycleModel m,
+            List<Variant> variants
+    ) {
         BigDecimal basePrice = variants.stream()
                 .map(Variant::getPriceNpr)
                 .filter(Objects::nonNull)
@@ -759,6 +761,20 @@ public class WebsiteServiceImpl implements WebsiteService {
                         v.getPriceNpr(), v.getDisplayOrder()))
                 .toList();
 
+        // Hero image first, followed by gallery images.
+        List<String> images = new ArrayList<>();
+
+        if (m.getHeroImageUrl() != null
+                && !m.getHeroImageUrl().isBlank()) {
+            images.add(m.getHeroImageUrl());
+        }
+
+        for (String image : parseStrings(m.getWebsiteImages())) {
+            if (image != null && !image.isBlank() && !images.contains(image)) {
+                images.add(image);
+            }
+        }
+
         return new WebsiteDtos.PublicMotorcycleCard(
                 m.getId(),
                 m.getBrand() != null ? m.getBrand().getName() : null,
@@ -766,7 +782,7 @@ public class WebsiteServiceImpl implements WebsiteService {
                 m.getSlug(),
                 m.getModelYear(),
                 basePrice,
-                parseStrings(m.getWebsiteImages()),
+                images,
                 parseStrings(m.getHighlights()),
                 m.getTagline(),
                 m.getWebsiteDescription(),

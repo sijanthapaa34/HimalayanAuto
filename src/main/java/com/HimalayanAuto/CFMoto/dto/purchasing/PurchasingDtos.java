@@ -1,5 +1,6 @@
 package com.HimalayanAuto.CFMoto.dto.purchasing;
 
+import com.HimalayanAuto.CFMoto.model.common.enums.PaymentStatus;
 import jakarta.validation.constraints.*;
 
 import java.math.BigDecimal;
@@ -149,5 +150,17 @@ public record PurchasingDtos() {
 
     public record ApprovePurchaseOrderRequest(
             String notes
+    ) {}
+
+    public record UpdatePaymentStatusRequest(
+            @NotNull(message = "Payment status is required")
+            PaymentStatus paymentStatus,
+
+            @DecimalMin(
+                    value = "0.01",
+                    message = "Partial payment must be greater than zero"
+            )
+            BigDecimal paidAmount
+
     ) {}
 }

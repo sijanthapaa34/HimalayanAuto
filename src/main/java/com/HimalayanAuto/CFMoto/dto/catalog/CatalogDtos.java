@@ -72,6 +72,7 @@ public final class CatalogDtos {
             String color,
             String colorHex,
             @Positive BigDecimal priceNpr,
+            @Positive BigDecimal sellingPrice,
             Boolean isPublished,
             Integer displayOrder,
             @Valid List<SpecRequest> specifications

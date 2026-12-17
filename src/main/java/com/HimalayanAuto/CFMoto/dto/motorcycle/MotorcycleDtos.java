@@ -157,11 +157,10 @@ public record MotorcycleDtos() {
         ) {}
     }
     public record UpdateMotorcycleRequest(
-            String color,
             String regNo,
-            String location,
             String notes,
-            Boolean isPricePublished
+            Boolean isPricePublished,
+            Integer modelYear
     ) {}
 
     public record UpdateSellPriceRequest(

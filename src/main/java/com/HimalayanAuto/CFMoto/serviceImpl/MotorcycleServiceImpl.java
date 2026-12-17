@@ -290,7 +290,7 @@ public class MotorcycleServiceImpl implements MotorcycleService {
         bike.setModelYear(req.modelYear());
         bike.setPurchaseDate(req.receivedDate() != null ? req.receivedDate() : LocalDate.now());
         bike.setCostPrice(item.getUnitCost());
-        bike.setStatus(MotorcycleStatus.RECEIVED);
+        bike.setStatus(MotorcycleStatus.AVAILABLE);
         bike.setNotes(req.notes());
         // sellingPrice left null until a manager sets it; regNo is set after transport office registration
 
@@ -321,10 +321,10 @@ public class MotorcycleServiceImpl implements MotorcycleService {
         Motorcycle m = motorcycleRepo.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Motorcycle", id));
 
-//        if (req.color() != null) m.setColor(req.color());
         if (req.regNo() != null) m.setRegNo(req.regNo());
         if (req.notes() != null) m.setNotes(req.notes());
         if (req.isPricePublished() != null) m.setIsPricePublished(req.isPricePublished());
+        if (req.modelYear() != null) m.setModelYear(req.modelYear());
 
         m = motorcycleRepo.save(m);
         return mapper.toResponse(m);

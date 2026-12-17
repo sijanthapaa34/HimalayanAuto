@@ -21,6 +21,7 @@ import com.HimalayanAuto.CFMoto.repository.purchasing.PurchaseOrderItemRepositor
 import com.HimalayanAuto.CFMoto.repository.purchasing.PurchaseOrderRepository;
 import com.HimalayanAuto.CFMoto.repository.purchasing.SupplierRepository;
 import com.HimalayanAuto.CFMoto.service.*;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -30,6 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -296,6 +298,126 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
         );
     }
     @Override
+    public PurchasingDtos.PurchaseOrderResponse updatePaymentStatus(
+            UUID id,
+            PurchasingDtos.@Valid UpdatePaymentStatusRequest request,
+            UserPrincipal actor
+    ) {
+        PurchaseOrder po = poRepo.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Purchase order not found: " + id
+                ));
+
+        PaymentStatus currentStatus = po.getPaymentStatus() != null
+                ? po.getPaymentStatus()
+                : PaymentStatus.UNPAID;
+
+        PaymentStatus newStatus = request.paymentStatus();
+
+        if (newStatus == null) {
+            throw new IllegalArgumentException(
+                    "Payment status is required"
+            );
+        }
+
+        // Validate allowed status transitions.
+        boolean allowed = switch (currentStatus) {
+            case UNPAID ->
+                    newStatus == PaymentStatus.PENDING
+                            || newStatus == PaymentStatus.PARTIAL
+                            || newStatus == PaymentStatus.CLEARED;
+
+            case PENDING ->
+                    newStatus == PaymentStatus.PARTIAL
+                            || newStatus == PaymentStatus.CLEARED
+                            || newStatus == PaymentStatus.BOUNCED;
+
+            case PARTIAL ->
+                    newStatus == PaymentStatus.PARTIAL
+                            || newStatus == PaymentStatus.CLEARED
+                            || newStatus == PaymentStatus.BOUNCED;
+
+            case CLEARED ->
+                    newStatus == PaymentStatus.REFUNDED;
+
+            case BOUNCED ->
+                    newStatus == PaymentStatus.PENDING
+                            || newStatus == PaymentStatus.UNPAID;
+
+            case REFUNDED -> false;
+        };
+
+        if (!allowed) {
+            throw new IllegalArgumentException(
+                    "Invalid payment status transition: "
+                            + currentStatus + " -> " + newStatus
+            );
+        }
+
+        BigDecimal grandTotal = po.getGrandTotal() != null
+                ? po.getGrandTotal()
+                : BigDecimal.ZERO;
+
+        BigDecimal currentPaidAmount = po.getPaidAmount() != null
+                ? po.getPaidAmount()
+                : BigDecimal.ZERO;
+
+        // Apply payment amount according to selected status.
+        switch (newStatus) {
+
+            case PARTIAL -> {
+                BigDecimal newPaidAmount = request.paidAmount();
+
+                if (newPaidAmount == null) {
+                    throw new IllegalArgumentException(
+                            "Paid amount is required for partial payment"
+                    );
+                }
+
+                if (newPaidAmount.compareTo(BigDecimal.ZERO) <= 0) {
+                    throw new IllegalArgumentException(
+                            "Partial payment must be greater than zero"
+                    );
+                }
+
+                if (newPaidAmount.compareTo(currentPaidAmount) < 0) {
+                    throw new IllegalArgumentException(
+                            "Paid amount cannot be less than the previously recorded amount"
+                    );
+                }
+
+                if (newPaidAmount.compareTo(grandTotal) >= 0) {
+                    throw new IllegalArgumentException(
+                            "For a fully paid purchase, select CLEARED instead"
+                    );
+                }
+
+                po.setPaidAmount(newPaidAmount);
+            }
+
+            case CLEARED -> {
+                // Fully settle the purchase order.
+                po.setPaidAmount(grandTotal);
+            }
+
+            case UNPAID -> {
+                // Reset the recorded paid amount.
+                po.setPaidAmount(BigDecimal.ZERO);
+            }
+
+            case PENDING, BOUNCED, REFUNDED -> {
+                // Keep the previously recorded amount unchanged.
+            }
+        }
+
+        po.setPaymentStatus(newStatus);
+
+        PurchaseOrder updated = poRepo.save(po);
+
+        return toResponse(updated);
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public PurchasingDtos.StatisticsResponse getStatistics() {return new PurchasingDtos.StatisticsResponse(
             poRepo.countActivePurchaseOrders(),
@@ -365,7 +487,7 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
         );
     }
     private String generatePoNo() {
-        return "PO-" + java.time.LocalDate.now().getYear() + "-" + System.currentTimeMillis() % 100000;
+        return "PO-" + LocalDate.now().getYear() + "-" + System.currentTimeMillis() % 100000;
     }
 
     private PurchaseOrder findPo(UUID id) {

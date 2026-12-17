@@ -15,11 +15,13 @@ import com.HimalayanAuto.CFMoto.model.identity.User;
 import com.HimalayanAuto.CFMoto.model.identity.UserPrincipal;
 import com.HimalayanAuto.CFMoto.model.inventory.InventoryItem;
 import com.HimalayanAuto.CFMoto.model.inventory.Motorcycle;
+import com.HimalayanAuto.CFMoto.model.inventory.StockMovement;
 import com.HimalayanAuto.CFMoto.model.service.*;
 import com.HimalayanAuto.CFMoto.repository.crm.CustomerRepository;
 import com.HimalayanAuto.CFMoto.repository.identity.UserRepository;
 import com.HimalayanAuto.CFMoto.repository.inventory.InventoryItemRepository;
 import com.HimalayanAuto.CFMoto.repository.inventory.MotorcycleRepository;
+import com.HimalayanAuto.CFMoto.repository.inventory.StockMovementRepository;
 import com.HimalayanAuto.CFMoto.repository.service.JobCardPartRepository;
 import com.HimalayanAuto.CFMoto.repository.service.JobCardRepository;
 import com.HimalayanAuto.CFMoto.repository.service.TechnicianRepository;
@@ -78,6 +80,7 @@ public class JobCardServiceImpl implements JobCardService {
     private final ServiceMapper mapper;
     private final InventoryService inventoryService;
     private final TechnicianRepository technicianRepo;
+    private final StockMovementRepository stockMovementRepo;
     private final Helper helper;
     private final UserRepository userRepo;
 
@@ -108,7 +111,6 @@ public class JobCardServiceImpl implements JobCardService {
 
     @Transactional
     public ServiceDtos.JobCardResponse create(ServiceDtos.CreateJobCardRequest req, UserPrincipal currentUser) {
-
         Customer customer = customerRepo.findById(req.customerId())
                 .orElseThrow(() -> new ResourceNotFoundException("Customer not found", id));
 
@@ -241,6 +243,7 @@ public class JobCardServiceImpl implements JobCardService {
                 break;
             case CANCELLED_BY_CUSTOMER:
             case CANCELLED_BY_SHOWROOM:
+                restockJobCardParts(jc, actor);
                 jc.setInternalNotes(appendNote(jc.getInternalNotes(),
                         "Cancelled (" + to + ")" + (isBlank(req.reason()) ? "" : ": " + req.reason())));
                 break;
@@ -253,6 +256,48 @@ public class JobCardServiceImpl implements JobCardService {
         log.info("Job card {} status {} → {} by {}",
                 jc.getJobCardNo(), from, to, actor == null ? "system" : actor.getUsername());
         return toResponse(jc);
+    }
+
+    private void restockJobCardParts(JobCard jc, UserPrincipal actor) {
+
+        List<StockMovement> issuedMovements =
+                stockMovementRepo.findByRefTypeAndRefIdAndMovementType(
+                        "JOB_CARD",
+                        jc.getId(),
+                        StockMovementType.ISSUE
+                );
+
+        for (StockMovement movement : issuedMovements) {
+
+            // ISSUE movements must have a negative quantity.
+            if (movement.getQtyDelta() >= 0) {
+                continue;
+            }
+
+            int returnQty = Math.negateExact(movement.getQtyDelta());
+
+            inventoryService.recordMovement(
+                    new InventoryDtos.StockMovementRequest(
+                            movement.getItem().getId(),
+                            StockMovementType.RETURN,
+                            returnQty,
+                            "Returned due to job card cancellation: "
+                                    + jc.getJobCardNo(),
+                            null,
+                            jc.getId(),
+                            "JOB_CARD",
+                            jc.getJobCardNo()
+                    ),
+                    actor
+            );
+
+            log.info(
+                    "Restocked {} units of {} for cancelled job card {}",
+                    returnQty,
+                    movement.getItem().getSku(),
+                    jc.getJobCardNo()
+            );
+        }
     }
 
     @Override

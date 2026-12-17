@@ -95,4 +95,23 @@ public class PurchaseOrderController {
             @AuthenticationPrincipal UserPrincipal actor) {
         return ResponseEntity.ok(ApiResponse.ok(purchaseOrderService.close(id, actor)));
     }
+
+    @PatchMapping("/{id}/payment-status")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SERVICE')")
+    public ResponseEntity<ApiResponse<PurchasingDtos.PurchaseOrderResponse>>
+    updatePaymentStatus(
+            @PathVariable UUID id,
+            @Valid @RequestBody PurchasingDtos.UpdatePaymentStatusRequest request,
+            @AuthenticationPrincipal UserPrincipal actor
+    ) {
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        purchaseOrderService.updatePaymentStatus(
+                                id,
+                                request,
+                                actor
+                        )
+                )
+        );
+    }
 }

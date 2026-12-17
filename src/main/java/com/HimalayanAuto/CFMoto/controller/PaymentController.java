@@ -63,7 +63,6 @@ public class PaymentController {
     }
 
     @PatchMapping("/{id}/clear")
-    @PreAuthorize("hasAuthority('payments.clear')")
     public ResponseEntity<ApiResponse<SaleDtos.PaymentResponse>> clearCheque(
             @PathVariable UUID id,
             @AuthenticationPrincipal UserPrincipal actor) {
@@ -71,7 +70,6 @@ public class PaymentController {
     }
 
     @PatchMapping("/{id}/bounce")
-    @PreAuthorize("hasAuthority('payments.clear')")
     public ResponseEntity<ApiResponse<SaleDtos.PaymentResponse>> bounceCheque(
             @PathVariable UUID id,
             @RequestParam String reason,

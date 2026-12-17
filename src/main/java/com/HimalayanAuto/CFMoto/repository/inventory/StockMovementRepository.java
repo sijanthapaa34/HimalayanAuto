@@ -22,4 +22,9 @@ public interface StockMovementRepository extends JpaRepository<StockMovement, UU
             org.springframework.data.domain.Pageable pageable);
 
     List<StockMovement> findByItemIdOrderByCreatedAtDesc(UUID itemId);
+    List<StockMovement> findByRefTypeAndRefIdAndMovementType(
+            String refType,
+            UUID refId,
+            StockMovementType movementType
+    );
 }

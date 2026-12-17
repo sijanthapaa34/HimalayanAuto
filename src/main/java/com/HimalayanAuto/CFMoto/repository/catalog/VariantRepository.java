@@ -16,8 +16,6 @@ import java.util.UUID;
 public interface VariantRepository extends JpaRepository<Variant, UUID> {
     List<Variant> findByModelIdAndIsPublishedTrueAndDeletedAtIsNullOrderByDisplayOrder(UUID modelId);
     Optional<Variant> findByModel_IdAndName(UUID id, @NotBlank @Size(max = 80) String name);
-    Collection<Variant> findByModel_Slug(String slug);
-
     Optional<Variant> findByIdAndDeletedAtIsNull(UUID uuid);
 
     List<Variant> findAllByDeletedAtIsNull();
@@ -27,4 +25,5 @@ public interface VariantRepository extends JpaRepository<Variant, UUID> {
     @EntityGraph(attributePaths = "specifications")
     @Query("SELECT v FROM Variant v WHERE v.id = :id")
     Optional<Variant> findByIdWithSpecifications(@Param("id") UUID id);
+    Collection<Variant> findByModel_SlugAndDeletedAtIsNull(String slug);
 }

@@ -14,6 +14,8 @@ public enum PaymentStatus {
     /** Recorded but not yet confirmed (e.g., cheque deposited, awaiting clearance). */
     PENDING,
 
+    PARTIAL,
+
     /** Funds confirmed in showroom account. */
     CLEARED,
 

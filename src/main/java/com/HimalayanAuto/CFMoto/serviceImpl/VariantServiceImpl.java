@@ -68,8 +68,10 @@ public class VariantServiceImpl implements VariantService {
 
     @Override
     public List<CatalogDtos.VariantResponse> getVariantsByModelSlug(String slug) {
-        return variantRepo.findByModel_Slug(slug)
-                .stream().map(motorcycleMapper::toVariantResponse).toList();
+        return variantRepo.findByModel_SlugAndDeletedAtIsNull(slug)
+                .stream()
+                .map(motorcycleMapper::toVariantResponse)
+                .toList();
     }
 
     @Transactional
@@ -111,6 +113,7 @@ public class VariantServiceImpl implements VariantService {
         if (req.color() != null) {variant.setColor(req.color());}
         if (req.colorHex() != null) {variant.setColorHex(req.colorHex());}
         if (req.priceNpr() != null) {variant.setPriceNpr(req.priceNpr());}
+        if (req.sellingPrice() != null) {variant.setSellingPrice(req.sellingPrice());}
         if (req.isPublished() != null) {variant.setIsPublished(req.isPublished());}
         if (req.displayOrder() != null) {variant.setDisplayOrder(req.displayOrder());}
         // Update specifications only when supplied

@@ -67,7 +67,9 @@ public interface MotorcycleMapper {
 
     CatalogDtos.BrandResponse toBrandResponse(Brand brand);
 
-    @Mapping(target="sellingPrice", source="variant.sellingPrice")
+    @Mapping(target="sellingPrice", source="motorcycle.variant.sellingPrice")
+    @Mapping(target="modelName", source="motorcycle.variant.model.name")
+    @Mapping(target="color", source="motorcycle.variant.color")
     MotorcycleDtos.MotorcycleListResponse toListResponse(Motorcycle motorcycle);
 
     @Mapping(target = "brandId", source = "m.brand.id")
